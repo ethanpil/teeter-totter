@@ -101,6 +101,13 @@ Each model has a description file listing its downloads, memory needs, voices, c
 - Cloned voices carry over between Pocket and Chatterbox.
 - Anything not in use gets a short note, such as "Instructions: kept, but Kokoro doesn't use them".
 
+### Every setting is reachable, nothing is filtered
+
+- **No word filter.** The app never blocks, bleeps, softens or warns about profanity or any other wording, and neither does the text check. The pronunciation check must not single out swear words.
+- If a model or its reference code limits or alters what is said (a word filter, a safety rule, a watermark), the app leaves that step out, or offers it as a switch and says what it does. A model that simply never learned a word cannot be fixed by a switch; the model's tips say so where we have measured it.
+- **Every knob a model has becomes a control**, including the ones upstream hides in command-line flags or constants (temperature, top-k, top-p, repetition penalty, steps, end-of-speech threshold, noise, length limits, seed). Common ones are shown first, the rest under Advanced, each with its default, a safe range and a reset.
+- **Everything the app itself does to text or sound has a switch**: tidying text, converting tags, trimming silence, gaps between sections, and levelling a cloning recording. Off means the model gets exactly what was typed.
+
 ### Tags, pauses and pronunciation
 
 - Typed tags are only for things that happen mid-sentence. Everything else is a control.
