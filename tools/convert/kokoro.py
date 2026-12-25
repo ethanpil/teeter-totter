@@ -4,12 +4,9 @@ Every large table of weights is stored as 8-bit numbers with one scale per outpu
 channel, and turned back into 32-bit numbers when the model is loaded. The
 arithmetic does not change, so speed and sound stay nearly the same.
 
-    pip install onnx==1.24.0 numpy
-    python kokoro_small.py model.onnx kokoro-v1.0-w8.onnx
-
-Another version of onnx may write other bytes. Then update files.json.
-Set "ownPublished" there once the file is in the models release.
+    python kokoro.py <folder with onnx/model.onnx> <output folder>
 """
+import os
 import sys
 
 import numpy as np
@@ -67,10 +64,10 @@ def shrink(graph):
 
 
 def main(source, target):
-    model = onnx.load(source)
+    model = onnx.load(os.path.join(source, "onnx", "model.onnx"))
     shrink(model.graph)
     onnx.checker.check_model(model)
-    onnx.save(model, target)
+    onnx.save(model, os.path.join(target, "kokoro-v1.0-w8.onnx"))
 
 
 if __name__ == "__main__":

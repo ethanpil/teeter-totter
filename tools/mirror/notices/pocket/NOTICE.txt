@@ -1,0 +1,30 @@
+Pocket TTS
+
+Pocket TTS by Kyutai, https://huggingface.co/kyutai/pocket-tts
+Licence: Creative Commons Attribution 4.0 International (CC BY 4.0),
+https://creativecommons.org/licenses/by/4.0/legalcode
+
+Changes: btxev3 converted the models to ONNX and compressed them to 8-bit
+numbers, https://huggingface.co/btxev3/pocket-tts-onnx
+The files here are unchanged copies of that version. They are unofficial and not
+endorsed by Kyutai.
+
+Voices. Each voice file was computed from a recording in
+https://huggingface.co/kyutai/tts-voices or https://huggingface.co/kyutai/pocket-tts
+- alba: voice by Alba MacKenna, CC BY 4.0
+- anna, vera, fantine, charles, paul, eponine, azelma, george, mary, jane,
+  michael, eve: VCTK corpus, CSTR, University of Edinburgh, CC BY 4.0,
+  https://datashare.ed.ac.uk/handle/10283/3443
+- daan: CML-TTS dataset, CC BY 4.0, https://www.openslr.org/146/
+- giovanni, lola: Mozilla Common Voice, CC0
+- bill_boerst, peter_yearsley, stuart_bell, caro_davy: Voice-Zero, from LibriVox, CC0
+- marius, javert, estelle: recordings published by Kyutai, CC0
+
+The makers ask users to follow these rules, from the model card of Pocket TTS:
+Use must comply with all applicable laws and must not result in, involve, or
+facilitate any illegal, harmful, deceptive, fraudulent, or unauthorized activity.
+Prohibited uses include voice impersonation or cloning without explicit and
+lawful consent; misinformation, disinformation, or deception (including fake
+news, fraudulent calls, or presenting generated content as genuine recordings of
+real people or events); and the generation of unlawful, harmful, libelous,
+abusive, harassing, discriminatory, hateful, or privacy-invasive content.

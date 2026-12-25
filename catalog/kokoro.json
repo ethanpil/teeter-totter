@@ -10,7 +10,7 @@
     "name": "Apache 2.0",
     "url": "https://huggingface.co/hexgrad/Kokoro-82M/blob/main/README.md",
     "nonCommercial": false,
-    "attribution": "Kokoro-82M by hexgrad. ONNX version by onnx-community. Trained partly on the SIWIS French Speech Synthesis Database (CC BY 4.0, https://datashare.ed.ac.uk/handle/10283/2353) and on Koniwa (CC BY 3.0, https://github.com/koniwa/koniwa)."
+    "attribution": "Kokoro-82M by hexgrad. ONNX version by onnx-community. Trained partly on the SIWIS French Speech Synthesis Database (CC BY 4.0, https://datashare.ed.ac.uk/handle/10283/2353) and on Koniwa (CC BY 3.0, https://github.com/koniwa/koniwa). The small version was made from the ONNX version by Teeter Totter."
   },
   "sampleRate": 24000,
   "preferMirror": false,
@@ -78,6 +78,14 @@
       "peakMemoryMB": 1300,
       "rtf": 0.75,
       "recommended": true
+    },
+    {
+      "id": "small",
+      "label": "Small",
+      "help": "Less than a third of the download, with nearly the same sound and speed.",
+      "peakMemoryMB": 1030,
+      "rtf": 0.75,
+      "recommended": false
     }
   ],
   "voices": [
@@ -171,7 +179,8 @@
     {"path":"voices/im_nicola.bin","bytes":522240,"sha256":"bc578e510d52a96d6940d46f12e96d7b3df00905dbea075113226d100e6e1ab0","source":"hf","mirror":"kokoro-voices-im_nicola.bin"},
     {"path":"voices/pf_dora.bin","bytes":522240,"sha256":"3da7b5b2d91847ebf5646f57631af6ececae3c29a89cd300f06edf9aa6cfe9ee","source":"hf","mirror":"kokoro-voices-pf_dora.bin"},
     {"path":"voices/pm_alex.bin","bytes":522240,"sha256":"0175c753f59c54e7fd5a995bedef0c5ff2fb67e0043dd3dcb2ae74ec2acbeb2a","source":"hf","mirror":"kokoro-voices-pm_alex.bin"},
-    {"path":"voices/pm_santa.bin","bytes":522240,"sha256":"8b012db3185778afe2e45a62cbad69db73021774fe68dda634bcc748a982eede","source":"hf","mirror":"kokoro-voices-pm_santa.bin"}
+    {"path":"voices/pm_santa.bin","bytes":522240,"sha256":"8b012db3185778afe2e45a62cbad69db73021774fe68dda634bcc748a982eede","source":"hf","mirror":"kokoro-voices-pm_santa.bin"},
+    {"path":"kokoro-v1.0-w8.onnx","bytes":82947038,"sha256":"19b2a7e91b4f3044041023f2ae9524722abc0ce35e430a94704542dfff0741c1","mirror":"kokoro-v1.0-w8.onnx","variants":["small"]}
   ],
   "chunk": {
     "target": 200,

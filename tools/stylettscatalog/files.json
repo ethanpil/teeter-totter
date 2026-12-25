@@ -49,7 +49,7 @@
   "own": [
    ["kokoro-v1.0-w8.onnx", 82947038, "19b2a7e91b4f3044041023f2ae9524722abc0ce35e430a94704542dfff0741c1"]
   ],
-  "ownPublished": false
+  "ownPublished": true
  },
  "kitten": {
   "repo": "KittenML/kitten-tts-2-nano",

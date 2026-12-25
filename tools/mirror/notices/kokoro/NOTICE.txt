@@ -1,0 +1,21 @@
+Kokoro 82M
+
+Kokoro-82M v1.0 by hexgrad, https://huggingface.co/hexgrad/Kokoro-82M
+Licence: Apache License 2.0. The text is below.
+
+ONNX version by onnx-community,
+https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX
+
+Kokoro was trained partly on these recordings:
+- SIWIS French Speech Synthesis Database, CC BY 4.0,
+  https://datashare.ed.ac.uk/handle/10283/2353
+  (the voice ff_siwis is made from it)
+- Koniwa, CC BY 3.0, https://github.com/koniwa/koniwa
+
+Changes: kokoro-v1.0-w8.onnx was made by the Teeter Totter project from the ONNX
+version. Its large tables of weights are stored as 8-bit numbers and turned back
+into 32-bit numbers when the model is loaded. The program that does it is
+tools/convert/kokoro.py in https://github.com/ethanpil/teeter-totter.
+All other files are unchanged copies.
+
+These copies are not endorsed by hexgrad or onnx-community.

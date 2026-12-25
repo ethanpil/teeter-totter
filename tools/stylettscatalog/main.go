@@ -23,7 +23,7 @@ type repository struct {
 	Repo     string `json:"repo"`
 	Revision string `json:"revision"`
 	Files    []file `json:"files"`
-	// Own lists files that we made ourselves, so that only our models release has
+	// Own lists files that tools/convert makes, so that only our models release has
 	// them. What needs them is left out of the catalog until OwnPublished is true.
 	Own          []file `json:"own"`
 	OwnPublished bool   `json:"ownPublished"`

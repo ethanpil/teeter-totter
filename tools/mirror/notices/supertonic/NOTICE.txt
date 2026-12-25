@@ -1,0 +1,16 @@
+Supertonic 3
+
+Supertonic 3, Copyright (c) 2026 Supertone Inc.,
+https://huggingface.co/Supertone/supertonic-3
+Licence: BigScience Open RAIL-M. The text is below.
+
+The licence restricts what the model may be used for. Its Attachment A lists the
+uses that are not allowed. Whoever uses or passes on these files must keep to
+these restrictions, and must pass them on with the files.
+
+Changes: nadare compressed some of the files to 4-bit numbers,
+https://huggingface.co/nadare/supertonic-3-onnx-q4
+What was changed is described below in MODIFICATIONS.md.
+The files here are unchanged copies of the original and of that version.
+
+These copies are unofficial. Supertone Inc. did not make or endorse them.

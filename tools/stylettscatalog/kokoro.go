@@ -77,10 +77,10 @@ func kokoroSpec(src repository) (core.ModelSpec, error) {
 	return spec, nil
 }
 
-// addKokoroSmall adds the version made by kokoro_small.py.
+// addKokoroSmall adds the version made by tools/convert/kokoro.py.
 func addKokoroSmall(spec *core.ModelSpec, own []file) {
 	spec.Variants = append(spec.Variants, core.Variant{
-		ID: "small", Label: "Small", Help: "A quarter of the download, with nearly the same sound and speed.", PeakMemoryMB: 1030, RTF: 0.75,
+		ID: "small", Label: "Small", Help: "Less than a third of the download, with nearly the same sound and speed.", PeakMemoryMB: 1030, RTF: 0.75,
 	})
 	spec.Licence.Attribution += " The small version was made from the ONNX version by Teeter Totter."
 	for _, f := range own {

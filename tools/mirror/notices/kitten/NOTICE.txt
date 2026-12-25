@@ -1,0 +1,6 @@
+Kitten TTS 2 Nano
+
+Kitten TTS 2 Nano by KittenML, https://huggingface.co/KittenML/kitten-tts-2-nano
+Licence: Apache License 2.0. The text is below.
+
+All files are unchanged copies. They are not endorsed by KittenML.
