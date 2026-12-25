@@ -12,16 +12,21 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+
+	"github.com/ethanpil/teeter-totter/internal/voices"
 )
 
 const (
-	mediaPath   = "/media/"   // /media/<clip id>/<version>.mp3
-	samplesPath = "/samples/" // /samples/<file of a tag>
+	mediaPath    = "/media/"    // /media/<clip id>/<version>.mp3
+	samplesPath  = "/samples/"  // /samples/<file of a tag>
+	voicesPath   = "/voices/"   // /voices/<id>.wav, a cloned voice as the models hear it
+	takesPath    = "/takes/"    // /takes/<id>.wav or .mp3, a recording as it was made
+	previewsPath = "/previews/" // /previews/<id>.wav
 )
 
-// Media serves clips and tag samples to the page and passes everything else on.
-// The page names a clip by its id, so script in the page cannot read other
-// files.
+// Media serves clips, recordings and tag samples to the page and passes
+// everything else on. The page names a clip or recording by its id, so script in
+// the page cannot read other files.
 func (a *App) Media(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if rest, ok := strings.CutPrefix(r.URL.Path, mediaPath); ok {
@@ -29,6 +34,12 @@ func (a *App) Media(next http.Handler) http.Handler {
 			a.serveClip(w, r, id)
 		} else if name, ok := strings.CutPrefix(r.URL.Path, samplesPath); ok {
 			a.serveSample(w, r, name)
+		} else if name, ok := strings.CutPrefix(r.URL.Path, voicesPath); ok {
+			serveRecording(w, r, name, a.voices.File)
+		} else if name, ok := strings.CutPrefix(r.URL.Path, takesPath); ok {
+			serveRecording(w, r, name, a.voices.TakeFile)
+		} else if name, ok := strings.CutPrefix(r.URL.Path, previewsPath); ok {
+			serveRecording(w, r, name, a.previews.file)
 		} else {
 			next.ServeHTTP(w, r)
 		}
@@ -41,7 +52,20 @@ func (a *App) serveClip(w http.ResponseWriter, r *http.Request, id string) {
 		http.NotFound(w, r)
 		return
 	}
-	f, err := os.Open(clip.Path)
+	servePath(w, r, clip.Path)
+}
+
+func serveRecording(w http.ResponseWriter, r *http.Request, name string, find func(id string) (string, error)) {
+	path, err := find(strings.TrimSuffix(name, filepath.Ext(name)))
+	if err != nil {
+		notServed(w, r, err)
+		return
+	}
+	servePath(w, r, path)
+}
+
+func servePath(w http.ResponseWriter, r *http.Request, path string) {
+	f, err := os.Open(path)
 	if err != nil {
 		notServed(w, r, err)
 		return
@@ -71,7 +95,7 @@ func (a *App) serveSample(w http.ResponseWriter, r *http.Request, name string) {
 }
 
 func notServed(w http.ResponseWriter, r *http.Request, err error) {
-	if !errors.Is(err, fs.ErrNotExist) {
+	if !errors.Is(err, fs.ErrNotExist) && !errors.Is(err, voices.ErrNoVoice) {
 		slog.Warn("file not served", "address", r.URL.Path, "error", err)
 	}
 	http.NotFound(w, r)

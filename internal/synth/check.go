@@ -59,9 +59,8 @@ func (r *Runner) Check(req core.SynthRequest) (core.CheckResult, error) {
 	if out.Issues == nil {
 		out.Issues = []core.Issue{}
 	}
-	choice := core.Choice{Variant: req.Variant, Language: req.Language, Voice: req.Voice}
 	loaded, _ := r.Loaded()
-	out.SpentSecs, out.Measured = r.opt.Fit.Estimate(spec, choice, out.AudioSecs, loaded != spec.ID)
+	out.SpentSecs, out.Measured = r.opt.Fit.Estimate(spec, choiceOf(req), out.AudioSecs, loaded != spec.ID)
 	need := sizeFor(spec, req, settings, out.AudioSecs)
 	out.FileBytes, out.WorkBytes = need.file, need.work
 	r.checkSpace(&out)

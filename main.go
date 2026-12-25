@@ -44,6 +44,8 @@ func init() {
 	application.RegisterEvent[string](app.EventModels)
 	application.RegisterEvent[app.MoveProgress](app.EventMoving)
 	application.RegisterEvent[string](app.EventHistory)
+	application.RegisterEvent[string](app.EventVoices)
+	application.RegisterEvent[core.RecordingUpdate](app.EventRecording)
 	application.RegisterEvent[core.Machine](app.EventMachine)
 	application.RegisterEvent[bool](app.EventDark)
 	application.RegisterEvent[app.FilesDropped](app.EventDropped)
@@ -148,11 +150,14 @@ func run(dataDir string) error {
 	}
 	for _, s := range []application.Service{
 		application.NewService(services.Models), application.NewService(services.Synth), application.NewService(services.History),
-		application.NewService(services.Settings), application.NewService(services.System),
+		application.NewService(services.Voices), application.NewService(services.Settings), application.NewService(services.System),
 	} {
 		wails.RegisterService(s)
 	}
-	wails.HandleStream("levels", func(c *application.StreamConn) { streamLevels(c, services.Level) })
+	wails.HandleStream("levels", func(c *application.StreamConn) {
+		services.PageLoaded() // each page opens this stream once, at its start
+		streamLevels(c, services.Level)
+	})
 
 	window = openWindow(wails, data.Path("window.json"))
 	wails.Event.OnApplicationEvent(events.Common.ThemeChanged, func(*application.ApplicationEvent) {

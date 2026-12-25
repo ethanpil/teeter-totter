@@ -31,6 +31,8 @@ type Options struct {
 	Prepare func() error
 	DataDir string // the folder that holds espeak-ng-data
 	Owner   string // names this copy of the app in the notes about unfinished clips
+	// Clone finds the recording behind SynthRequest.Clone, and its name.
+	Clone func(ref string) (c core.Clone, name string, err error)
 	// OpenPlayer opens the speakers for live playback.
 	OpenPlayer func(sampleRate int) (Player, error)
 
@@ -147,16 +149,44 @@ func (r *Runner) Cancel(id string) {
 		r.active.cancel()
 		r.live.stop()
 	}
-	var waiting *task
-	if i := slices.IndexFunc(r.queue, func(t *task) bool { return t.id == id }); i >= 0 {
-		waiting = r.queue[i]
-		r.queue = slices.Delete(r.queue, i, i+1)
-	}
 	r.mu.Unlock()
-	if waiting != nil {
-		waiting.cancel()
-		waiting.finish()
+	r.withdraw(func(t *task) bool { return t.id == id })
+}
+
+// withdraw takes a task that has not begun out of the queue and ends it.
+func (r *Runner) withdraw(is func(*task) bool) {
+	r.mu.Lock()
+	i := slices.IndexFunc(r.queue, is)
+	if i < 0 {
+		r.mu.Unlock()
+		return
 	}
+	t := r.queue[i]
+	r.queue = slices.Delete(r.queue, i, i+1)
+	r.mu.Unlock()
+	t.cancel()
+	t.finish()
+}
+
+// await runs fn when its turn has come, and waits for the end. When ctx ends
+// first, fn is stopped, or never started.
+func (r *Runner) await(ctx context.Context, fn func(ctx context.Context) error) error {
+	var err error
+	mine, queueErr := r.enqueue("", func(ctx context.Context) {
+		if err = ctx.Err(); err == nil {
+			err = guard(func() error { return fn(ctx) })
+		}
+		err = orCancelled(ctx, err)
+	})
+	if queueErr != nil {
+		return queueErr
+	}
+	defer context.AfterFunc(ctx, func() {
+		mine.cancel()
+		r.withdraw(func(t *task) bool { return t == mine })
+	})()
+	<-mine.done
+	return err
 }
 
 // Busy reports whether a clip is being made or waiting.
@@ -173,19 +203,10 @@ func (r *Runner) Unloaded(ctx context.Context, fn func(ctx context.Context) erro
 	if r.Busy() {
 		return core.Userf(nil, "A clip is being made. Wait until it is finished, or cancel it, and try again.")
 	}
-	var err error
-	t, queueErr := r.enqueue("", func(ctx context.Context) {
+	return r.await(ctx, func(ctx context.Context) error {
 		r.slot.unload()
-		if err = ctx.Err(); err == nil {
-			err = fn(ctx)
-		}
+		return fn(ctx)
 	})
-	if queueErr != nil {
-		return queueErr
-	}
-	defer context.AfterFunc(ctx, t.cancel)()
-	<-t.done
-	return err
 }
 
 // Loaded returns the id of the model in memory, or "", and the memory it takes.
@@ -239,6 +260,14 @@ func (r *Runner) PauseLive(paused bool) { r.playing().pause(paused) }
 
 // StopLive ends the live sound for this clip. The work goes on.
 func (r *Runner) StopLive() { r.playing().stop() }
+
+// Silence ends the live sound and waits until the speakers are free. The work
+// goes on.
+func (r *Runner) Silence() {
+	l := r.playing()
+	l.stop()
+	l.closed()
+}
 
 // SetVolume takes 0 to 1 and also applies to later clips.
 func (r *Runner) SetVolume(v float64) {

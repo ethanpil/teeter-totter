@@ -123,6 +123,30 @@ func TestPossible(t *testing.T) {
 	}
 }
 
+func TestTextOptions(t *testing.T) {
+	spec := &core.ModelSpec{Chunk: core.Chunk{Target: 200, Max: 300, Gap: 0.3}}
+	for _, c := range []struct {
+		name     string
+		settings map[string]float64
+		max      int
+		gap      float64
+	}{
+		{"none", nil, 300, 0.3},
+		{"silence of a sentence", map[string]float64{sentencePause: 0.5}, 300, 0.5},
+		{"silence of a section", map[string]float64{sectionPause: 0}, 300, 0},
+		{"shorter", map[string]float64{sectionLength: 80}, 80, 0.3},
+		{"longer than the model can", map[string]float64{sectionLength: 900}, 300, 0.3},
+	} {
+		got := textOptions(spec, core.SynthRequest{Settings: c.settings}, core.Settings{}).Spec.Chunk
+		if got.Max != c.max || got.Gap != c.gap {
+			t.Errorf("%s: got %+v", c.name, got)
+		}
+	}
+	if spec.Chunk.Max != 300 || spec.Chunk.Gap != 0.3 {
+		t.Error("the description of the model changed")
+	}
+}
+
 func TestVoiceName(t *testing.T) {
 	spec := &core.ModelSpec{Voices: []core.Voice{
 		{ID: "a", Name: "Ann"},

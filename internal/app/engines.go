@@ -5,4 +5,6 @@ import (
 	_ "github.com/ethanpil/teeter-totter/internal/engines/kitten"
 	_ "github.com/ethanpil/teeter-totter/internal/engines/kokoro"
 	_ "github.com/ethanpil/teeter-totter/internal/engines/piper"
+	_ "github.com/ethanpil/teeter-totter/internal/engines/pocket"
+	_ "github.com/ethanpil/teeter-totter/internal/engines/supertonic"
 )

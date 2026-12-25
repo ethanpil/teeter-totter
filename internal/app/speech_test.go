@@ -44,14 +44,18 @@ func TestRealSpeech(t *testing.T) {
 		second = "Every evening the keeper's daughter lit a small lamp, so that the boats could find their way home."
 		third  = "Tonight the wind was strong, but the little light did not go out."
 	)
+	two, three := []string{first + " " + second, third}, []string{first, second, third}
 	for _, c := range []struct {
 		model  string
 		format string
 		choice core.Choice
+		parts  []string // depends on how much text the model takes at once
 	}{
-		{"piper", "wav", core.Choice{Variant: "standard", Language: "en-US", Voice: "en_US-lessac-medium"}},
-		{"kitten", "mp3", core.Choice{Variant: "standard", Language: "en-US", Voice: "grace"}},
-		{"kokoro", "mp3", core.Choice{Variant: "full", Language: "en-US", Voice: "af_heart"}},
+		{"piper", "wav", core.Choice{Variant: "standard", Language: "en-US", Voice: "en_US-lessac-medium"}, two},
+		{"kitten", "mp3", core.Choice{Variant: "standard", Language: "en-US", Voice: "grace"}, two},
+		{"kokoro", "mp3", core.Choice{Variant: "full", Language: "en-US", Voice: "af_heart"}, two},
+		{"supertonic", "wav", core.Choice{Variant: "small", Language: "en", Voice: "F1"}, two},
+		{"pocket", "wav", core.Choice{Variant: "light", Language: "en", Voice: "vera"}, three},
 	} {
 		t.Run(c.model, func(t *testing.T) {
 			a, shell := newTestApp(t)
@@ -70,7 +74,7 @@ func TestRealSpeech(t *testing.T) {
 				Text: first + " " + second + " [pause 1.5s] " + third,
 			}
 			check, err := a.Synth.Check(req)
-			if err != nil || !check.Fits || !check.Measured || check.Sections != 2 {
+			if err != nil || !check.Fits || !check.Measured || check.Sections != len(c.parts) {
 				t.Fatalf("%+v %v", check, err)
 			}
 			if _, err := a.Synth.Generate(req); err != nil {
@@ -83,8 +87,7 @@ func TestRealSpeech(t *testing.T) {
 			clip := *end.Clip
 			t.Logf("%d sections, %.1f s of sound in %.1f s (estimate %.1f in %.1f), first sound %.2f s, peak %s",
 				len(clip.Sections), clip.Seconds, clip.SpentSecs, check.AudioSecs, check.SpentSecs, end.Trace.FirstSound, core.Size(end.Trace.PeakMemory))
-			parts := []string{first + " " + second, third}
-			hear(t, a, clip, parts)
+			hear(t, a, clip, c.parts)
 			if st, err := a.Models.Status(spec.ID); err != nil || !st.Loaded || len(st.Installed) == 0 || st.Measured[c.choice.Variant].RTF != m.RTF {
 				t.Errorf("%+v %v", st, err)
 			}
@@ -97,7 +100,7 @@ func TestRealSpeech(t *testing.T) {
 			if end.State != core.JobDone || end.Clip.URL == clip.URL || end.Clip.Sections[last].Seed == clip.Sections[last].Seed {
 				t.Fatalf("redo: %+v %+v", end, end.Clip)
 			}
-			hear(t, a, *end.Clip, parts)
+			hear(t, a, *end.Clip, c.parts)
 			if err := a.Synth.Unload(); err != nil {
 				t.Error(err)
 			}

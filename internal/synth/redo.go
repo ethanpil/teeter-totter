@@ -15,6 +15,7 @@ import (
 	"github.com/ethanpil/teeter-totter/internal/library"
 	"github.com/ethanpil/teeter-totter/internal/sound"
 	"github.com/ethanpil/teeter-totter/internal/store"
+	"github.com/ethanpil/teeter-totter/internal/voices"
 )
 
 // Redo makes one section of a clip again and puts it in the place of the old
@@ -35,6 +36,9 @@ func (r *Runner) Redo(clipID string, section int, newSeed bool) (string, error) 
 	req.Text = clip.Sections[section].Text
 	req.Filename = strings.TrimSuffix(clip.Name, filepath.Ext(clip.Name)) // the title inside the file
 	p, err := r.newPlan(req)
+	if errors.Is(err, voices.ErrNoVoice) {
+		return "", core.Userf(err, "The voice %s was deleted, so parts of this clip cannot be made again. The clip itself stays as it is.", clip.VoiceName)
+	}
 	if err != nil {
 		return "", err
 	}
@@ -69,6 +73,9 @@ func (r *Runner) remake(ctx context.Context, clipID string, section int, seed in
 		return nil, nil, err
 	}
 	pcm, err := rec.speakAll(ctx, seed)
+	if err == nil && len(pcm) == 0 {
+		err = core.Userf(nil, "The model made no sound for this part. The old sound was kept.")
+	}
 	if err != nil {
 		rec.live.stop()
 		return nil, &rec.trace, err
@@ -81,8 +88,8 @@ func (r *Runner) remake(ctx context.Context, clipID string, section int, seed in
 	return clip, &rec.trace, nil
 }
 
-// speakAll returns all sections of the plan as one. There is more than one only
-// when the text of the old section is split differently now.
+// speakAll returns all sections of the plan as one. For a part that is made
+// again there is more than one only when its text is split differently now.
 func (rec *recording) speakAll(ctx context.Context, seed int64) ([]float32, error) {
 	var all []float32
 	for i, s := range rec.p.sections {
@@ -95,9 +102,6 @@ func (rec *recording) speakAll(ctx context.Context, seed int64) ([]float32, erro
 			all = append(all, make([]float32, samplesIn(s.PauseAfter, rec.rate))...)
 			rec.live.silence(s.PauseAfter)
 		}
-	}
-	if len(all) == 0 {
-		return nil, core.Userf(nil, "The model made no sound for this part. The old sound was kept.")
 	}
 	return all, nil
 }
@@ -231,6 +235,7 @@ func replaceTrace(old *core.JobTrace, section int, made []core.SectionTrace) *co
 		merged.Tokens += m.Tokens
 		merged.AudioSecs += m.AudioSecs
 		merged.SpentSecs += m.SpentSecs
+		merged.PrepareSecs += m.PrepareSecs
 	}
 	merged.Source = old.Sections[section].Source
 	next := *old

@@ -95,7 +95,7 @@ func (s *slot) load(ctx context.Context, o core.LoadOptions, t core.EngineType) 
 		return err
 	})
 	if err != nil {
-		debug.FreeOSMemory() // whatever a failed attempt left behind
+		sysinfo.ReleaseMemory() // whatever a failed attempt left behind
 		return nil, 0, err
 	}
 	s.mu.Lock()
@@ -133,7 +133,7 @@ func (s *slot) unload() {
 	if err := guard(engine.Close); err != nil {
 		slog.Error("closing a model", "model", id, "error", err)
 	}
-	debug.FreeOSMemory() // give it back now: the next model may need it
+	sysinfo.ReleaseMemory() // give it back now: the next model may need it
 	s.changed(id)
 }
 

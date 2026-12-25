@@ -20,6 +20,7 @@ import (
 	"github.com/ethanpil/teeter-totter/internal/fit"
 	"github.com/ethanpil/teeter-totter/internal/library"
 	"github.com/ethanpil/teeter-totter/internal/sound"
+	"github.com/ethanpil/teeter-totter/internal/voices"
 )
 
 const labRate = 8000
@@ -27,6 +28,9 @@ const labRate = 8000
 // toneEngine speaks a tone of 10 ms per character, with half a second of faint
 // hiss around it. Words in the text make it misbehave.
 type toneEngine struct{}
+
+// encodingTime is what toneEngine needs to take in a recording.
+const encodingTime = 300 * time.Millisecond
 
 var engineLoads, engineCloses int // only the worker changes them
 
@@ -45,6 +49,15 @@ func (toneEngine) Close() error          { engineCloses++; return nil }
 
 func (toneEngine) Speak(ctx context.Context, in core.Input, emit func([]float32) error) (core.Trace, error) {
 	said := in.Text()
+	prepared := 0.0
+	if in.Clone != nil {
+		if _, err := os.Stat(in.Clone.WAV); err != nil {
+			return core.Trace{}, err
+		}
+		said += " as " + in.Clone.ID
+		time.Sleep(encodingTime)
+		prepared = encodingTime.Seconds()
+	}
 	switch {
 	case strings.Contains(said, "panic"):
 		panic("index out of range")
@@ -63,7 +76,7 @@ func (toneEngine) Speak(ctx context.Context, in core.Input, emit func([]float32)
 	if err := emit(tone(len(said)*labRate/100, 0.5)); err != nil {
 		return core.Trace{}, err
 	}
-	return core.Trace{Sent: said}, emit(hiss(labRate / 2))
+	return core.Trace{Sent: said, PrepareSecs: prepared}, emit(hiss(labRate / 2))
 }
 
 func hiss(n int) []float32 {
@@ -89,6 +102,7 @@ type lab struct {
 	settings core.Settings
 	free     uint64
 	player   *fakePlayer
+	voices   *voices.Shelf
 
 	mu   sync.Mutex
 	news []core.JobUpdate
@@ -123,14 +137,21 @@ func newLabIn(t *testing.T, history string) *lab {
 		},
 		Chunk: core.Chunk{Target: 40, Max: 80, Gap: 0.25},
 	}
-	b, err := json.Marshal(spec)
-	if err != nil {
-		t.Fatal(err)
+	echo := spec // the same engine for a model that can clone
+	echo.ID, echo.Name, echo.Order, echo.Capabilities = "echo", "Echo", 1, core.Capabilities{Cloning: true}
+	echo.Files = append(slices.Clip(echo.Files), core.File{
+		Path: "encoder.bin", Bytes: int64(len(file)), SHA256: hex.EncodeToString(sum[:]), URLs: []string{"https://example.org/encoder.bin"}, Cloning: true,
+	})
+	for _, s := range []core.ModelSpec{spec, echo} {
+		b, err := json.Marshal(s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		put(t, filepath.Join(root, "builtin", s.ID+".json"), b)
+		put(t, filepath.Join(root, "models", s.ID, "voice.bin"), file)
 	}
-	put(t, filepath.Join(root, "builtin", "tone.json"), b)
-	put(t, filepath.Join(root, "models", "tone", "voice.bin"), file)
 
-	l := &lab{t: t, free: 1 << 40, last: make(chan core.JobUpdate, 20), lib: library.Open(history), settings: core.Settings{
+	l := &lab{t: t, free: 1 << 40, voices: voices.Open(filepath.Join(root, "voices"), filepath.Join(root, "takes")), last: make(chan core.JobUpdate, 20), lib: library.Open(history), settings: core.Settings{
 		Format: "wav", MP3Bitrate: 64, KeepSections: true, Autoplay: true,
 	}}
 	cat, refused, err := catalog.Open(t.Context(), catalog.Options{
@@ -151,6 +172,7 @@ func newLabIn(t *testing.T, history string) *lab {
 		Settings: func() core.Settings { return l.settings },
 		FreeDisk: func(string) (uint64, error) { return l.free, nil },
 		Prepare:  func() error { return nil },
+		Clone:    l.voices.Clone,
 		OpenPlayer: func(int) (Player, error) {
 			l.mu.Lock()
 			defer l.mu.Unlock()

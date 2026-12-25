@@ -16,6 +16,14 @@ import (
 // would have an uneven rhythm.
 const sentencePause = "sentence_silence"
 
+// Controls for how a text is divided into sections, for models that read a whole
+// section in one go: the silence between two of them, and their greatest length
+// in characters.
+const (
+	sectionPause  = "section_silence"
+	sectionLength = "section_length"
+)
+
 // plan is a checked request, with the settings of the moment it was made.
 type plan struct {
 	spec      *core.ModelSpec
@@ -23,6 +31,7 @@ type plan struct {
 	req       core.SynthRequest // every control has a value
 	choice    core.Choice
 	voiceName string
+	clone     *core.Clone // instead of a voice
 	settings  core.Settings
 	sections  []text.Section
 }
@@ -37,18 +46,63 @@ func (r *Runner) newPlan(req core.SynthRequest) (*plan, error) {
 	if !ok {
 		return nil, core.Userf(nil, "This version of the app cannot run %s.", spec.Name)
 	}
+	if req.Clone != "" && !spec.Capabilities.Cloning {
+		return nil, r.cannotClone(spec)
+	}
 	if err := checkRequest(spec, req); err != nil {
 		return nil, err
 	}
 	p := &plan{spec: spec, engine: engine, settings: r.opt.Settings()}
 	p.req = complete(spec, req, p.settings)
-	p.choice = core.Choice{Variant: req.Variant, Language: req.Language, Voice: req.Voice}
+	p.choice = choiceOf(p.req)
 	p.voiceName = voiceName(spec, p.req)
+	if err := r.findClone(p); err != nil {
+		return nil, err
+	}
 	p.sections = text.Plan(req.Text, textOptions(spec, p.req, p.settings))
 	if len(p.sections) == 0 {
 		return nil, core.Userf(nil, "There is nothing to read aloud. Type or paste some text first.")
 	}
 	return p, nil
+}
+
+func choiceOf(req core.SynthRequest) core.Choice {
+	return core.Choice{Variant: req.Variant, Language: req.Language, Voice: req.Voice, Cloning: req.Clone != ""}
+}
+
+// findClone looks up the recording of a cloned voice. It is done again before
+// the work begins, because the voice can be deleted while a job waits.
+func (r *Runner) findClone(p *plan) error {
+	if p.req.Clone == "" {
+		return nil
+	}
+	c, name, err := r.opt.Clone(p.req.Clone)
+	if err != nil {
+		return err
+	}
+	p.clone, p.voiceName = &c, ownName(p.spec, name)
+	return nil
+}
+
+// ownName tells a copied voice apart from a ready-made one with the same name.
+func ownName(spec *core.ModelSpec, name string) string {
+	if slices.ContainsFunc(spec.Voices, func(v core.Voice) bool { return strings.EqualFold(v.Name, name) }) {
+		return name + " (my voice)"
+	}
+	return name
+}
+
+func (r *Runner) cannotClone(spec *core.ModelSpec) error {
+	var able []string
+	for _, m := range r.opt.Catalog.Models() {
+		if m.Capabilities.Cloning {
+			able = append(able, m.Name)
+		}
+	}
+	if len(able) == 0 {
+		return core.Userf(nil, "%s cannot copy voices. Choose one of its ready-made voices.", spec.Name)
+	}
+	return core.Userf(nil, "%s cannot copy voices. Choose one of its ready-made voices, or use %s.", spec.Name, strings.Join(able, " or "))
 }
 
 // checkRequest refuses what the model cannot do. The screen only offers what
@@ -63,13 +117,15 @@ func checkRequest(spec *core.ModelSpec, req core.SynthRequest) error {
 	case language == nil:
 		return core.Userf(nil, "%s does not speak this language (%s).", spec.Name, req.Language)
 	case req.Clone != "":
-		return core.Userf(nil, "This cloned voice is not available.")
+		return nil
 	case can.VoiceDesign && strings.TrimSpace(req.Instruction) == "":
 		return core.Userf(nil, "Describe the voice you want first.")
 	case len(req.Blend) > 0:
 		return checkBlend(spec, req.Blend)
 	case can.VoiceDesign:
 		return nil
+	case req.Voice == "":
+		return core.Userf(nil, "Choose a voice first.")
 	case voice == nil:
 		return core.Userf(nil, "%s has no voice called %q. Choose another voice.", spec.Name, req.Voice)
 	case !voice.Speaks(req.Language):
@@ -96,6 +152,9 @@ func checkBlend(spec *core.ModelSpec, blend []core.VoiceMix) error {
 // complete gives every control a possible value, and leaves out what the model
 // does not use.
 func complete(spec *core.ModelSpec, req core.SynthRequest, s core.Settings) core.SynthRequest {
+	if req.Clone != "" {
+		req.Voice, req.Blend = "", nil
+	}
 	voice := spec.Voice(req.Voice)
 	values := make(map[string]float64, len(spec.Controls))
 	for i := range spec.Controls {
@@ -142,13 +201,17 @@ func possible(c *core.Control, v, def float64) float64 {
 }
 
 func textOptions(spec *core.ModelSpec, req core.SynthRequest, s core.Settings) text.Options {
-	if gap, ok := req.Settings[sentencePause]; ok {
-		own := *spec
-		own.Chunk.Gap = gap
-		spec = &own
+	own := *spec
+	for _, id := range []string{sentencePause, sectionPause} {
+		if gap, ok := req.Settings[id]; ok {
+			own.Chunk.Gap = gap
+		}
+	}
+	if length, ok := req.Settings[sectionLength]; ok {
+		own.Chunk.Max = min(own.Chunk.Max, int(length))
 	}
 	return text.Options{
-		Spec: spec, Language: req.Language, Voice: req.Voice,
+		Spec: &own, Language: req.Language, Voice: req.Voice,
 		Tidy: req.Tidy, KeepTags: req.KeepTags, NoGaps: s.NoGaps, Pronunciations: s.Pronunciations,
 	}
 }
@@ -193,7 +256,9 @@ func voiceName(spec *core.ModelSpec, req core.SynthRequest) string {
 func (r *Runner) checkFiles(ctx context.Context, p *plan) error {
 	missing := map[string]int64{}
 	for _, voice := range p.voices() {
-		files, err := r.opt.Catalog.Missing(ctx, p.spec.ID, core.Choice{Variant: p.choice.Variant, Language: p.choice.Language, Voice: voice})
+		choice := p.choice
+		choice.Voice = voice
+		files, err := r.opt.Catalog.Missing(ctx, p.spec.ID, choice)
 		if err != nil {
 			return err
 		}
@@ -225,7 +290,7 @@ func (p *plan) voices() []string {
 func (p *plan) input(s text.Section, seed int64) core.Input {
 	return core.Input{
 		Spans: s.Spans, Language: p.req.Language, Voice: p.req.Voice, Speaker: p.req.Speaker,
-		Blend: p.req.Blend, Instruction: p.req.Instruction, Settings: p.req.Settings, Seed: seed,
+		Blend: p.req.Blend, Clone: p.clone, Instruction: p.req.Instruction, Settings: p.req.Settings, Seed: seed,
 		KeepSilence: p.settings.KeepSilence,
 	}
 }

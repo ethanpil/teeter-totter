@@ -15,11 +15,13 @@ import (
 	"github.com/ethanpil/teeter-totter/internal/lame"
 	"github.com/ethanpil/teeter-totter/internal/sound"
 	"github.com/ethanpil/teeter-totter/internal/store"
+	"github.com/ethanpil/teeter-totter/internal/voices"
 	"github.com/ethanpil/teeter-totter/licences"
 )
 
 // SelfTest checks that everything shipped with this copy of the app is there
-// and works: it speaks a sentence with the bundled model and saves it as MP3.
+// and works: it speaks a sentence with the bundled model, saves it as MP3 and
+// makes a voice of it, as if it was a recording.
 // The report tells how far it came.
 func SelfTest() (report string, err error) {
 	var out strings.Builder
@@ -36,6 +38,7 @@ func SelfTest() (report string, err error) {
 		{"MP3 encoder", testMP3},
 		{"licences", func(string) (string, error) { _, err := licences.Text(); return "", err }},
 		{"speech", testSpeech},
+		{"own voices", testVoice},
 	} {
 		detail, err := step.run(dir)
 		if err != nil {
@@ -66,6 +69,9 @@ func testMP3(string) (string, error) {
 	}
 	return "", nil
 }
+
+// spokenFile goes from one step to the next.
+const spokenFile = "spoken.mp3"
 
 // testShell has no window and no person: it only waits for the end of a job.
 type testShell struct{ ended chan core.JobUpdate }
@@ -119,7 +125,10 @@ func testSpeech(dir string) (string, error) {
 	if end.State != core.JobDone {
 		return "", fmt.Errorf("%s %s", end.Error, end.Trace.ErrorDetail)
 	}
-	clip, err := sound.Load(end.Clip.Path, time.Minute)
+	if err := os.Rename(end.Clip.Path, filepath.Join(dir, spokenFile)); err != nil {
+		return "", err
+	}
+	clip, err := sound.Load(filepath.Join(dir, spokenFile), time.Minute)
 	if err != nil {
 		return "", err
 	}
@@ -127,6 +136,24 @@ func testSpeech(dir string) (string, error) {
 		return "", fmt.Errorf("%.2f s of sound at level %.4f is not speech", clip.Seconds(), level)
 	}
 	return fmt.Sprintf("%s, %.1f s of sound in %.1f s", end.Clip.ModelName, end.Clip.Seconds, end.Clip.SpentSecs), nil
+}
+
+// testVoice makes a voice of the file from testSpeech.
+func testVoice(dir string) (string, error) {
+	shelf := voices.Open(filepath.Join(dir, "voices"), filepath.Join(dir, "takes"))
+	take, err := shelf.Add(filepath.Join(dir, spokenFile))
+	if err != nil {
+		return "", err
+	}
+	if !take.Usable {
+		return "", fmt.Errorf("the recording was refused: %+v", take.Findings)
+	}
+	voice, err := shelf.Create(core.NewVoice{Take: take.ID, Name: "Test", Language: "en", Level: true, Agreed: true})
+	if err != nil {
+		return "", err
+	}
+	_, _, err = shelf.Clone(voice.ID)
+	return "", err
 }
 
 // bundledRequest asks the model that ships with the app for a sentence.
@@ -148,7 +175,9 @@ func (a *App) bundledRequest() (core.SynthRequest, error) {
 			if len(missing) == 0 {
 				return core.SynthRequest{
 					Model: spec.ID, Variant: c.Variant, Language: c.Language, Voice: c.Voice, Format: "mp3", Seed: 1,
-					Text: "Teeter Totter is ready to speak.",
+					// Long enough to pass as a recording of somebody.
+					Text: "Teeter Totter is ready to speak. It has found its voice, and it can make a new one from a recording. " +
+						"This sentence is here because a copy needs a little more than five seconds of speech.",
 				}, nil
 			}
 		}

@@ -16,6 +16,7 @@ import (
 	"github.com/ethanpil/teeter-totter/internal/store"
 	"github.com/ethanpil/teeter-totter/internal/sysinfo"
 	"github.com/ethanpil/teeter-totter/internal/text"
+	"github.com/ethanpil/teeter-totter/internal/voices"
 )
 
 // diskSpare is left alone when checking for space.
@@ -24,6 +25,9 @@ const diskSpare = 100 << 20
 // Generate checks a request and queues it. The returned job id is also the id
 // of the clip.
 func (r *Runner) Generate(req core.SynthRequest) (string, error) {
+	if voices.IsTake(req.Clone) { // the clip could not be made again later
+		return "", core.Userf(nil, "Save this recording as a voice first.")
+	}
 	p, err := r.newPlan(req)
 	if err != nil {
 		return "", err
@@ -69,7 +73,7 @@ type recording struct {
 	trace core.JobTrace
 }
 
-// open checks the computer, loads the model and starts live playback.
+// open checks the disk, loads the model and starts live playback.
 func (r *Runner) open(ctx context.Context, p *plan, pr *progress, needBytes int64, autoplay bool) (*recording, error) {
 	if err := r.opt.Library.Ready(); err != nil {
 		return nil, err
@@ -77,6 +81,10 @@ func (r *Runner) open(ctx context.Context, p *plan, pr *progress, needBytes int6
 	if err := r.checkDisk(needBytes); err != nil {
 		return nil, err
 	}
+	return r.begin(ctx, p, pr, autoplay)
+}
+
+func (r *Runner) begin(ctx context.Context, p *plan, pr *progress, autoplay bool) (*recording, error) {
 	pr.state(core.JobLoading)
 	engine, loadSecs, threads, err := r.load(ctx, p)
 	if err != nil {
@@ -93,6 +101,9 @@ func (r *Runner) open(ctx context.Context, p *plan, pr *progress, needBytes int6
 
 // load checks the memory and gets the model.
 func (r *Runner) load(ctx context.Context, p *plan) (engine core.Engine, secs float64, threads int, err error) {
+	if err := r.findClone(p); err != nil {
+		return nil, 0, 0, err
+	}
 	m, err := r.opt.Fit.Machine()
 	if err != nil {
 		return nil, 0, 0, err
@@ -169,8 +180,11 @@ func (rec *recording) speak(ctx context.Context, s text.Section, seed int64) (pc
 		trim.write(chunk)
 		return ctx.Err()
 	})
-	spent := time.Since(began).Seconds()
+	spent := workSecs(began, tr)
 	if err != nil {
+		if gone := rec.r.findClone(rec.p); gone != nil && ctx.Err() == nil { // deleted in the meantime
+			err = errors.Join(gone, err)
+		}
 		return nil, err
 	}
 	trim.finish()
@@ -178,6 +192,11 @@ func (rec *recording) speak(ctx context.Context, s text.Section, seed int64) (pc
 	rec.pr.endSection(spent, secs)
 	rec.trace.Sections = append(rec.trace.Sections, core.SectionTrace{Trace: tr, Source: s.Source, AudioSecs: secs, SpentSecs: spent})
 	return pcm, nil
+}
+
+// workSecs is the time that the length of the text accounts for.
+func workSecs(began time.Time, tr core.Trace) float64 {
+	return max(0, time.Since(began).Seconds()-tr.PrepareSecs)
 }
 
 // firstSeed is the seed of the first section; the others count on from it, so
