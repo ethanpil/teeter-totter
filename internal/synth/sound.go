@@ -19,6 +19,7 @@ type soundFile struct {
 	path    string
 	rate    int
 	samples int64
+	size    int64 // bytes in the file up to the last sample
 
 	file *os.File
 	enc  encoder
@@ -43,17 +44,24 @@ func create(path string, rate int, start func(*os.File) (encoder, error)) (*soun
 	if err != nil {
 		return nil, errors.Join(err, f.Close(), os.Remove(path))
 	}
-	return &soundFile{path: path, rate: rate, file: f, enc: enc}, nil
+	s := &soundFile{path: path, rate: rate, file: f, enc: enc}
+	if s.size, err = f.Seek(0, io.SeekCurrent); err != nil {
+		return nil, errors.Join(err, s.close(), os.Remove(path))
+	}
+	return s, nil
 }
 
 func (s *soundFile) seconds() float64 { return float64(s.samples) / float64(s.rate) }
 
+// write appends all of pcm or, when it fails, nothing.
 func (s *soundFile) write(pcm []float32) error {
 	if err := s.enc.WriteFloat32(pcm); err != nil {
-		return err
+		return errors.Join(err, s.file.Truncate(s.size))
 	}
 	s.samples += int64(len(pcm))
-	return nil
+	var err error
+	s.size, err = s.file.Seek(0, io.SeekCurrent)
+	return err
 }
 
 func (s *soundFile) silence(seconds float64) error {
@@ -70,7 +78,8 @@ func (s *soundFile) silence(seconds float64) error {
 
 func samplesIn(seconds float64, rate int) int { return int(seconds*float64(rate) + 0.5) }
 
-// close completes the file and makes sure that it is on the disk.
+// close completes the file and makes sure that it is on the disk. Without an
+// error the file is good, even if a write failed before.
 func (s *soundFile) close() error {
 	err := s.enc.Close()
 	if err == nil {

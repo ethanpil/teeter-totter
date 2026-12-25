@@ -230,7 +230,10 @@ func (rec *recording) newClip(id string) (*newClip, error) {
 	if err != nil {
 		return nil, err
 	}
-	out, err := p.createFile(filepath.Join(dir, "clip."+p.req.Format), rec.rate)
+	var out *soundFile
+	if err = rec.r.opt.Library.Reserve(id, p.req.Text); err == nil {
+		out, err = p.createFile(filepath.Join(dir, "clip."+p.req.Format), rec.rate)
+	}
 	if err != nil {
 		return nil, errors.Join(store.SaveError(err, "the clip", dir), rec.r.opt.Library.Discard(id))
 	}
@@ -312,7 +315,7 @@ func (c *newClip) save(cause error) (*core.Clip, error) {
 	}
 	closeErr := c.out.close()
 	if speech == 0 || closeErr != nil {
-		return nil, errors.Join(orElse(cause, store.SaveError(closeErr, "the clip", c.r.opt.Library.Dir())), c.discard())
+		return nil, errors.Join(cause, store.SaveError(closeErr, "the clip", c.r.opt.Library.Dir()), c.discard())
 	}
 	clip := c.clip
 	clip.Partial = cause != nil
@@ -320,17 +323,10 @@ func (c *newClip) save(cause error) (*core.Clip, error) {
 	clip.PeakMemory, clip.Trace = c.trace.PeakMemory, &c.trace
 	added, err := c.r.opt.Library.Add(clip, c.out.path, c.p.name())
 	if err != nil {
-		return nil, errors.Join(orElse(cause, err), c.discard())
+		return nil, errors.Join(cause, err, c.discard())
 	}
 	c.r.learn(c.p, speech, spent)
 	return &added, cause
-}
-
-func orElse(err, other error) error {
-	if err != nil {
-		return err
-	}
-	return other
 }
 
 func (c *newClip) discard() error { return c.r.opt.Library.Discard(c.clip.ID) }

@@ -8,7 +8,6 @@ import (
 	"log/slog"
 	"path/filepath"
 	"sync"
-	"sync/atomic"
 	"time"
 
 	builtin "github.com/ethanpil/teeter-totter/catalog"
@@ -93,8 +92,10 @@ type App struct {
 	ctx      context.Context // ends when the app closes
 	cancel   context.CancelFunc
 	work     sync.WaitGroup // background checks
-	moving   atomic.Bool    // the models folder is being changed
 	announce sync.Once
+
+	modelsMu sync.Mutex // held to start a download or a move, and to delete models
+	moving   bool       // the models folder is being changed
 
 	soundMu sync.Mutex
 	sound   *sound.System // opened when first needed
@@ -130,7 +131,7 @@ func New(o Options) (*App, error) {
 	a.runner = synth.New(synth.Options{
 		Catalog: a.catalog, Library: a.library, Fit: a.fit,
 		Settings: o.Store.Settings, FreeDisk: sysinfo.FreeDisk,
-		Prepare: prepareNative, DataDir: filepath.Dir(bundled(espeak.DataName)), Owner: o.Store.Dir(), OpenPlayer: a.openPlayer,
+		Prepare: prepareNative, DataDir: filepath.Dir(bundled(espeak.DataName)), Owner: o.Store.Owner(), OpenPlayer: a.openPlayer,
 		Notify: a.jobChanged, ModelChanged: a.modelChanged,
 	})
 	a.rescued = a.runner.Rescue()

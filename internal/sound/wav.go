@@ -26,8 +26,10 @@ type WAVWriter struct {
 	rate    int
 	samples int64
 	buf     []byte
-	closed  bool
-	err     error // the first failure; every later call returns it
+	err     error // the first failed write; every later write returns it
+
+	closed   bool
+	closeErr error
 }
 
 // NewWAVWriter writes a preliminary header. Close completes it but leaves w open.
@@ -65,7 +67,8 @@ func wavHeader(rate int, dataBytes uint32) []byte {
 	return binary.LittleEndian.AppendUint32(b, dataBytes)
 }
 
-// WriteFloat32 appends samples; anything outside -1 to 1 is clipped.
+// WriteFloat32 appends samples; anything outside -1 to 1 is clipped. A write that
+// fails counts for nothing: the file ends with the one before it.
 func (w *WAVWriter) WriteFloat32(pcm []float32) error {
 	return writeWAV(w, pcm, ToInt16)
 }
@@ -76,41 +79,41 @@ func (w *WAVWriter) WriteInt16(pcm []int16) error {
 }
 
 func writeWAV[T float32 | int16](w *WAVWriter, pcm []T, convert func(T) int16) error {
-	if w.closed && w.err == nil {
+	if w.closed {
 		return errors.New("wav: writer is closed")
 	}
+	if w.err != nil {
+		return w.err
+	}
+	if (w.samples+int64(len(pcm)))*2 > math.MaxUint32-wavHeaderSize {
+		w.err = ErrWAVTooLong
+		return w.err
+	}
 	for part := range slices.Chunk(pcm, 1<<14) {
-		if w.err == nil && (w.samples+int64(len(part)))*2 > math.MaxUint32-wavHeaderSize {
-			w.err = ErrWAVTooLong
-		}
-		if w.err != nil {
-			break
-		}
 		w.buf = w.buf[:0]
 		for _, v := range part {
 			w.buf = binary.LittleEndian.AppendUint16(w.buf, uint16(convert(v)))
 		}
-		var n int
-		n, w.err = w.w.Write(w.buf)
-		w.samples += int64(n / 2)
+		if _, w.err = w.w.Write(w.buf); w.err != nil {
+			return w.err
+		}
 	}
-	return w.err
+	w.samples += int64(len(pcm))
+	return nil
 }
 
 // Samples returns how many samples have been written.
 func (w *WAVWriter) Samples() int64 { return w.samples }
 
-// Close writes the final header and moves back to the end. After a failed write
-// it still completes the header for what was saved, and returns the first error.
+// Close writes the final header and moves to the end of the sound. After a failed
+// write it completes the file for what was saved before. It returns only its own
+// error, so that a file that can be played is told from one that cannot.
 func (w *WAVWriter) Close() error {
-	if w.closed {
-		return w.err
+	if !w.closed {
+		w.closed = true
+		w.closeErr = w.finish()
 	}
-	w.closed = true
-	if err := w.finish(); w.err == nil {
-		w.err = err
-	}
-	return w.err
+	return w.closeErr
 }
 
 func (w *WAVWriter) finish() error {

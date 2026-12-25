@@ -29,6 +29,7 @@ const (
 	sideFolder = ".teeter-totter"
 	clipFile   = "clip.json"
 	workFile   = "unfinished.json"
+	spareFile  = "spare"
 )
 
 // ErrNoClip is the cause of the error for a clip that is not in the folder.
@@ -140,6 +141,16 @@ func (l *Library) WorkDir(id string) (string, error) {
 	return l.side(id), store.SaveError(err, "the clip", l.dir)
 }
 
+// Reserve takes disk space for the description of a clip with this text, so that
+// a clip can still be added when the disk fills up while it is made. Add and
+// Discard give the space back.
+func (l *Library) Reserve(id, text string) error {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	// The description repeats the text up to five times, for the Debug tab.
+	return os.WriteFile(filepath.Join(l.side(id), spareFile), make([]byte, 1<<20+8*len(text)), 0o644)
+}
+
 // SectionFile is where the sound of one section is kept, counted from 0. The
 // file exists only when the user keeps sections.
 func (l *Library) SectionFile(id string, section int) string {
@@ -187,6 +198,9 @@ func (l *Library) add(clip core.Clip, audio, name string) (core.Clip, error) {
 	}
 	if err := l.prepare(); err != nil {
 		return clip, err
+	}
+	if err := removeIfThere(filepath.Join(l.side(clip.ID), spareFile)); err != nil {
+		slog.Warn("reserved space not given back", "error", err)
 	}
 	ext := strings.ToLower(filepath.Ext(audio))
 	clip.Name, err = l.claim(name, ext)

@@ -166,12 +166,7 @@ func (p *Player) Play() error {
 	if p.dev == nil {
 		return core.Userf(nil, "This player is closed.")
 	}
-	p.mu.Lock()
-	if p.finished && p.pos == p.end() {
-		p.pos = p.base
-	}
-	p.playing, p.lost, p.tail = true, false, 0
-	p.mu.Unlock()
+	p.begin()
 	if p.dev.IsStarted() {
 		return nil
 	}
@@ -182,6 +177,16 @@ func (p *Player) Play() error {
 		return core.Userf(err, "The sound could not be played. Check your speakers or headphones.")
 	}
 	return nil
+}
+
+// begin is Play without the device.
+func (p *Player) begin() {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.finished && p.pos == p.end() {
+		p.pos = p.base
+	}
+	p.playing, p.lost, p.starved, p.tail = true, false, false, 0
 }
 
 // Pause keeps the position.

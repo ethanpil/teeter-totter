@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"github.com/ethanpil/teeter-totter/internal/core"
+	"github.com/ethanpil/teeter-totter/internal/download"
 	"github.com/ethanpil/teeter-totter/internal/store"
 	"github.com/ethanpil/teeter-totter/internal/sysinfo"
 )
@@ -95,17 +96,47 @@ func (s *ModelService) Download(model string, c core.Choice) error {
 	if !s.termsAccepted(spec) {
 		return core.Userf(nil, "Read and accept the terms of %s before downloading it.", spec.Name)
 	}
-	if s.a.moving.Load() {
-		return errMoving
-	}
 	job, err := s.a.catalog.Job(model, c)
 	if err != nil {
 		return err
 	}
-	return s.a.downloads.Start(job)
+	return s.a.startDownload(job)
 }
 
-var errMoving = core.Userf(nil, "The models folder is being changed. Try again in a moment.")
+var (
+	errMoving      = core.Userf(nil, "The models folder is being changed. Try again in a moment.")
+	errDownloading = core.Userf(nil, "A model is being downloaded. Wait until it is finished, or cancel it, and try again.")
+)
+
+func (a *App) startDownload(job download.Job) error {
+	a.modelsMu.Lock()
+	defer a.modelsMu.Unlock()
+	if a.moving {
+		return errMoving
+	}
+	return a.downloads.Start(job)
+}
+
+// beginMove keeps downloads from starting until endMove. It refuses while one is
+// running.
+func (a *App) beginMove() error {
+	a.modelsMu.Lock()
+	defer a.modelsMu.Unlock()
+	if a.moving {
+		return errMoving
+	}
+	if a.downloads.Busy("") {
+		return errDownloading
+	}
+	a.moving = true
+	return nil
+}
+
+func (a *App) endMove() {
+	a.modelsMu.Lock()
+	defer a.modelsMu.Unlock()
+	a.moving = false
+}
 
 // CancelDownload stops all downloads of a model. What has arrived is used when
 // it is started again.
@@ -129,6 +160,8 @@ func (s *ModelService) AcceptTerms(model string) error {
 func (s *ModelService) Remove(model string, c core.Choice) error {
 	defer s.a.modelChanged(model)
 	return s.a.runner.Unloaded(s.a.ctx, func(context.Context) error {
+		s.a.modelsMu.Lock() // a new download has to wait
+		defer s.a.modelsMu.Unlock()
 		s.a.downloads.Cancel(model)
 		return s.a.catalog.Remove(model, c)
 	})

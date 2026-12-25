@@ -28,7 +28,6 @@ const liveTick = 40 * time.Millisecond
 //
 // All methods may be called on a nil *live, which stands for no live sound.
 type live struct {
-	open  func() (Player, error)
 	rate  int
 	delay func(buffered float64) float64 // see startDelay
 	quit  chan struct{}
@@ -47,14 +46,14 @@ type live struct {
 }
 
 func newLive(open func() (Player, error), rate int, volume float64, delay func(buffered float64) float64) *live {
-	l := &live{open: open, rate: rate, volume: volume, delay: delay, quit: make(chan struct{}), ended: make(chan struct{})}
-	go l.run()
+	l := &live{rate: rate, volume: volume, delay: delay, quit: make(chan struct{}), ended: make(chan struct{})}
+	go l.run(open)
 	return l
 }
 
-func (l *live) run() {
+func (l *live) run(open func() (Player, error)) {
 	defer close(l.ended)
-	player, err := l.open()
+	player, err := open()
 	if err != nil {
 		l.fail(err)
 		return
@@ -103,6 +102,9 @@ func (l *live) step(player Player) (more bool, err error) {
 		return false, nil
 	}
 	buffered := (st.Duration - st.Position).Seconds()
+	if finished && !running && buffered <= 0 { // Play would begin again
+		return false, nil
+	}
 	wait := 0.0
 	if !finished {
 		wait = l.delay(buffered)
@@ -112,7 +114,7 @@ func (l *live) step(player Player) (more bool, err error) {
 	case held:
 		play = false
 	case !running:
-		play = wait <= 0 && buffered > 0 || finished
+		play = wait <= 0 && buffered > 0
 	case st.Waiting && !finished:
 		play = false // collect enough for the rest instead of stuttering
 	}

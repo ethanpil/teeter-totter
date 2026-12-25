@@ -156,10 +156,17 @@ type fakePlayer struct {
 
 func (p *fakePlayer) Append(pcm []float32) { p.have += float64(len(pcm)) / labRate }
 func (p *fakePlayer) Finish()              { p.finished = true }
-func (p *fakePlayer) Play() error          { p.playing = true; p.plays++; return nil }
 func (p *fakePlayer) Pause() error         { p.playing = false; p.pauses++; return nil }
 func (p *fakePlayer) SetVolume(float64)    {}
 func (p *fakePlayer) Close()               { p.closed = true }
+func (p *fakePlayer) Play() error {
+	if p.finished && p.at >= p.have { // as the real one does
+		p.at = 0
+	}
+	p.playing = true
+	p.plays++
+	return nil
+}
 func (p *fakePlayer) State() sound.PlayerState {
 	secs := func(s float64) time.Duration { return time.Duration(s * float64(time.Second)) }
 	if p.finished && p.at >= p.have {
@@ -222,6 +229,29 @@ func TestFinishedClipIsPlayedWhateverTheDelay(t *testing.T) {
 	l.finish()
 	if _, err := l.step(p); err != nil || !p.playing {
 		t.Error("not playing", err)
+	}
+}
+
+func TestTheEndIsNotHeardTwice(t *testing.T) {
+	l := &live{rate: labRate, quit: make(chan struct{}), delay: func(buffered float64) float64 { return 0.5 - buffered }}
+	p := &fakePlayer{}
+	step := func() bool {
+		t.Helper()
+		more, err := l.step(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return more
+	}
+	l.silence(1)
+	step()
+	p.at = p.have
+	if step(); p.playing {
+		t.Fatal("does not wait for more")
+	}
+	l.finish()
+	if more := step(); more || p.plays != 1 || p.at != p.have {
+		t.Errorf("played on after the end: more %v, %+v", more, p)
 	}
 }
 

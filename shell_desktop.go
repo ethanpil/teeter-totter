@@ -3,10 +3,13 @@
 package main
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
+
+	"github.com/ethanpil/teeter-totter/internal/core"
 )
 
 type dialogs struct{ app *application.App }
@@ -24,11 +27,23 @@ func (d dialogs) SaveFile(title, suggested, filter, pattern string) (string, err
 		Filters: []application.FileFilter{{DisplayName: filter, Pattern: pattern}},
 		Window:  d.app.Window.Current(),
 	}).PromptForSingleSelection())
-	// Only Windows adds the extension of the filter.
-	if ext := strings.TrimPrefix(pattern, "*"); path != "" && !strings.EqualFold(filepath.Ext(path), ext) {
-		path += ext
+	if err != nil || path == "" {
+		return "", err
 	}
-	return path, err
+	return withExtension(path, strings.TrimPrefix(pattern, "*"))
+}
+
+// withExtension adds ext where the dialog did not: only Windows does. The dialog
+// asked before replacing a file with the name as it was typed, not with this one.
+func withExtension(path, ext string) (string, error) {
+	if strings.EqualFold(filepath.Ext(path), ext) {
+		return path, nil
+	}
+	path += ext
+	if _, err := os.Lstat(path); err == nil {
+		return "", core.Userf(nil, "There is already a file called %s. Choose another name.", filepath.Base(path))
+	}
+	return path, nil
 }
 
 func (d dialogs) PickFolder(title, start string) (string, error) {

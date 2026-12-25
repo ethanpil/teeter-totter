@@ -86,6 +86,22 @@ func TestPlayer(t *testing.T) {
 	}
 }
 
+// Live playback pauses a player that waits, so one that goes on with new sound
+// must not claim to be waiting still.
+func TestPlayAfterWaiting(t *testing.T) {
+	p := newPlayer(PlayerOptions{SampleRate: 1000})
+	p.begin()
+	if pull(p, 100); !p.State().Waiting {
+		t.Fatal("does not wait")
+	}
+	p.playing = false // Pause without a device
+	p.Append(constant(1000, 0.5))
+	p.begin()
+	if s := p.State(); s.Waiting || !s.Playing {
+		t.Errorf("%+v", s)
+	}
+}
+
 func TestPlayerSeekLimits(t *testing.T) {
 	p := newPlayer(PlayerOptions{SampleRate: 1000})
 	p.Append(make([]float32, 500))

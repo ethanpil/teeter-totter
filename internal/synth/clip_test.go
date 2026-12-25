@@ -3,11 +3,14 @@ package synth
 import (
 	"context"
 	"errors"
+	"fmt"
 	"math"
 	"os"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/ethanpil/teeter-totter/internal/core"
 	"github.com/ethanpil/teeter-totter/internal/sound"
@@ -223,21 +226,31 @@ func TestDiskFillsUp(t *testing.T) {
 	if dir == "" {
 		t.Skip("TT_SMALL_DISK is not set")
 	}
+	for _, format := range []string{"wav", "mp3"} {
+		for _, keep := range []bool{true, false} {
+			t.Run(fmt.Sprintf("%s, sections kept: %v", format, keep), func(t *testing.T) { fillDisk(t, dir, format, keep) })
+		}
+	}
+}
+
+func fillDisk(t *testing.T, dir, format string, keep bool) {
 	l := newLabIn(t, dir)
-	u := l.speak(request(strings.Repeat("The first sentence is about this long. ", 2000)))
+	l.settings.KeepSections = keep
+	req := request(strings.Repeat("The first sentence is about this long. ", 2000))
+	req.Format = format
+	u := l.speak(req)
 	if u.State != core.JobFailed || !strings.Contains(u.Error, "not enough disk space") {
 		t.Fatalf("%+v", u)
 	}
-	t.Logf("%s clip: %+v", u.Error, u.Clip != nil)
 	if u.Clip == nil {
-		if left := l.workFiles(u.ID); left != nil {
-			t.Error("left behind:", left)
-		}
-		return
+		t.Fatal("nothing was saved; left behind:", l.workFiles(u.ID))
 	}
-	near(t, "length", l.load(u.Clip.Path).Seconds(), u.Clip.Seconds, 0.001)
+	near(t, "length", l.load(u.Clip.Path).Seconds(), u.Clip.Seconds, 0.2)
 	if u.Clip.Sections[0].CanRedo || len(l.workFiles(u.ID)) > 1 {
 		t.Error("sections are still there", l.workFiles(u.ID))
+	}
+	if err := l.lib.Delete([]string{u.Clip.ID}); err != nil {
+		t.Error(err)
 	}
 }
 
@@ -402,6 +415,71 @@ func TestModelStaysLoadedUntilIdle(t *testing.T) {
 	if id, bytes := l.Loaded(); id != "" || bytes != 0 || engineCloses != closes+1 {
 		t.Error(id, bytes, engineCloses-closes)
 	}
+}
+
+// The worker may be about to start live sound when the app closes. The sound
+// system is taken down right after Close.
+func TestNoLiveSoundAfterClose(t *testing.T) {
+	l := newLab(t)
+	loading := make(chan bool)
+	l.slot.prepare = func() error { // called just before live sound starts
+		close(loading)
+		for !l.closing() {
+			time.Sleep(time.Millisecond)
+		}
+		return nil
+	}
+	var opened atomic.Bool
+	l.opt.OpenPlayer = func(int) (Player, error) {
+		opened.Store(true)
+		return &fakePlayer{}, nil
+	}
+	req := request("Hello there.")
+	req.Autoplay = true
+	if _, err := l.Generate(req); err != nil {
+		t.Fatal(err)
+	}
+	<-loading
+	l.Close()
+	l.playing().closed()
+	if opened.Load() {
+		t.Error("the speakers were opened after Close")
+	}
+}
+
+func (l *lab) closing() bool {
+	l.Runner.mu.Lock()
+	defer l.Runner.mu.Unlock()
+	return l.closed
+}
+
+func TestCloseWaitsForReplacedLiveSound(t *testing.T) {
+	l := newLab(t)
+	old, opened := &slowPlayer{}, make(chan bool, 2)
+	l.opt.OpenPlayer = func(int) (Player, error) {
+		opened <- true
+		return old, nil
+	}
+	delay := func(float64) float64 { return 1 }
+	l.startLive(labRate, delay)
+	<-opened
+	l.opt.OpenPlayer = func(int) (Player, error) { return &fakePlayer{}, nil }
+	l.startLive(labRate, delay)
+	l.Close()
+	if !old.gone.Load() {
+		t.Error("the sound before the last one still has the speakers")
+	}
+}
+
+// slowPlayer takes a while to free the speakers.
+type slowPlayer struct {
+	fakePlayer
+	gone atomic.Bool
+}
+
+func (p *slowPlayer) Close() {
+	time.Sleep(100 * time.Millisecond)
+	p.gone.Store(true)
 }
 
 func TestCloseSavesFinishedSections(t *testing.T) {

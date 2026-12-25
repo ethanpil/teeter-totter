@@ -19,8 +19,8 @@ type Unfinished struct {
 	Clip  core.Clip `json:"clip"`
 	Title string    `json:"title"` // the name it should get
 	Sound string    `json:"sound"` // the file under construction, in the clip's hidden folder
-	// Owner names the copy of the app that is at work. Two copies can share a
-	// history folder.
+	// Owner names the copy of the app that is at work. Two copies, also on two
+	// computers, can share a history folder.
 	Owner string `json:"owner"`
 }
 

@@ -60,17 +60,17 @@ func (s *SettingsService) ChooseHistoryFolder() (core.Settings, error) {
 // ChooseModelsFolder does the same for the models, which can be moved along.
 func (s *SettingsService) ChooseModelsFolder(move bool) (core.Settings, error) {
 	a := s.a
-	if a.downloads.Busy("") {
-		return a.store.Settings(), core.Userf(nil, "A model is being downloaded. Wait until it is finished, or cancel it, and try again.")
+	if a.downloads.Busy("") { // said before the person looks for a folder
+		return a.store.Settings(), errDownloading
 	}
 	dir, err := a.shell.PickFolder("Choose a folder for the models", a.catalog.ModelsDir())
 	if err != nil || dir == "" || dir == a.catalog.ModelsDir() {
 		return a.store.Settings(), err
 	}
-	if !a.moving.CompareAndSwap(false, true) {
-		return a.store.Settings(), errMoving
+	if err := a.beginMove(); err != nil {
+		return a.store.Settings(), err
 	}
-	defer a.moving.Store(false)
+	defer a.endMove()
 	err = a.runner.Unloaded(a.ctx, func(ctx context.Context) error { return a.useModelsFolder(ctx, dir, move) })
 	if err != nil {
 		return a.store.Settings(), err

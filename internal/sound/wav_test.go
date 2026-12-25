@@ -212,8 +212,12 @@ func (s *sink) Seek(off int64, whence int) (int64, error) {
 }
 
 func TestWAVLimits(t *testing.T) {
-	w, err := NewWAVWriter(&sink{limit: 1000}, 24000)
+	disk := &sink{limit: 1000}
+	w, err := NewWAVWriter(disk, 24000)
 	if err != nil {
+		t.Fatal(err)
+	}
+	if err := w.WriteInt16(make([]int16, 100)); err != nil {
 		t.Fatal(err)
 	}
 	for range 2 { // the error stays
@@ -221,8 +225,15 @@ func TestWAVLimits(t *testing.T) {
 			t.Error("full disk:", err)
 		}
 	}
-	if err := w.Close(); !errors.Is(err, errFull) || w.Samples() != (1000-wavHeaderSize)/2 {
-		t.Error("full disk, close:", err, w.Samples())
+	if err := w.Close(); err != nil || w.Samples() != 100 || disk.at != wavHeaderSize+200 {
+		t.Error("full disk: the part before the failure was not completed:", err, w.Samples(), disk.at)
+	}
+	if w, err = NewWAVWriter(disk, 24000); err != nil {
+		t.Fatal(err)
+	}
+	disk.limit = 0
+	if err := w.Close(); !errors.Is(err, errFull) {
+		t.Error("the header could not be completed:", err)
 	}
 
 	if w, err = NewWAVWriter(&sink{limit: math.MaxInt64}, 24000); err != nil {

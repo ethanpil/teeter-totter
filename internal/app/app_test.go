@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -11,6 +12,7 @@ import (
 	"time"
 
 	"github.com/ethanpil/teeter-totter/internal/core"
+	"github.com/ethanpil/teeter-totter/internal/download"
 	"github.com/ethanpil/teeter-totter/internal/store"
 )
 
@@ -18,6 +20,7 @@ import (
 type fakeShell struct {
 	answer string
 	opened string
+	during func() // happens while a folder dialog is open
 
 	mu     sync.Mutex
 	events []string
@@ -41,12 +44,17 @@ func (s *fakeShell) saw(event string) bool {
 
 func (s *fakeShell) OpenFile(_, _, _ string) (string, error)    { return s.answer, nil }
 func (s *fakeShell) SaveFile(_, _, _, _ string) (string, error) { return s.answer, nil }
-func (s *fakeShell) PickFolder(_, _ string) (string, error)     { return s.answer, nil }
-func (s *fakeShell) ShowInFolder(path string) error             { s.opened = path; return nil }
-func (s *fakeShell) OpenFolder(path string) error               { s.opened = path; return nil }
-func (s *fakeShell) OpenURL(url string) error                   { s.opened = url; return nil }
-func (s *fakeShell) Dark() bool                                 { return true }
-func (s *fakeShell) Server() bool                               { return false }
+func (s *fakeShell) PickFolder(_, _ string) (string, error) {
+	if s.during != nil {
+		s.during()
+	}
+	return s.answer, nil
+}
+func (s *fakeShell) ShowInFolder(path string) error { s.opened = path; return nil }
+func (s *fakeShell) OpenFolder(path string) error   { s.opened = path; return nil }
+func (s *fakeShell) OpenURL(url string) error       { s.opened = url; return nil }
+func (s *fakeShell) Dark() bool                     { return true }
+func (s *fakeShell) Server() bool                   { return false }
 
 func newTestApp(t *testing.T) (*App, *fakeShell) {
 	t.Helper()
@@ -148,6 +156,59 @@ func TestChooseFolders(t *testing.T) {
 		if got, err := a.Settings.ChooseModelsFolder(move); err != nil || got.ModelsDir != shell.answer || a.catalog.ModelsDir() != shell.answer {
 			t.Error(move, got, err)
 		}
+	}
+}
+
+func TestDownloadsAndMovingExcludeEachOther(t *testing.T) {
+	a, shell := newTestApp(t)
+	if err := a.Models.AcceptTerms("strict"); err != nil {
+		t.Fatal(err)
+	}
+	before := a.catalog.ModelsDir()
+	shell.answer = filepath.Join(t.TempDir(), "models")
+	idle := make(chan struct{})
+	blocked := a.downloads.Start(download.Job{Model: "other", Items: func(ctx context.Context) ([]download.Item, error) {
+		<-idle
+		return nil, nil
+	}})
+	if blocked != nil {
+		t.Fatal(blocked)
+	}
+	asked := false
+	shell.during = func() { asked = true }
+	_, err := a.Settings.ChooseModelsFolder(true)
+	wantUserError(t, err, "being downloaded")
+	if asked {
+		t.Error("asked for a folder in vain")
+	}
+	close(idle)
+	for a.downloads.Busy("") {
+		time.Sleep(time.Millisecond)
+	}
+
+	choice := core.Choice{Variant: "standard", Language: "en-US", Voice: "v"}
+	shell.during = func() { // the address does not answer, so this goes on for a while
+		if err := a.Models.Download("strict", choice); err != nil {
+			t.Error(err)
+		}
+	}
+	_, err = a.Settings.ChooseModelsFolder(true)
+	wantUserError(t, err, "being downloaded")
+	if a.catalog.ModelsDir() != before {
+		t.Error("the folder changed under a download")
+	}
+	if err := a.Models.CancelDownload("strict"); err != nil {
+		t.Error(err)
+	}
+
+	if err := a.beginMove(); err != nil {
+		t.Fatal(err)
+	}
+	wantUserError(t, a.Models.Download("strict", choice), "being changed")
+	wantUserError(t, a.beginMove(), "being changed")
+	a.endMove()
+	if err := a.Models.Download("strict", choice); err != nil {
+		t.Error(err)
 	}
 }
 

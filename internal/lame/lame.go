@@ -80,7 +80,9 @@ type Writer struct {
 	buf  []byte
 	f32  []float32
 	base int64 // offset of the first MP3 frame
-	err  error // the first failure; every later call returns it
+	err  error // the first failed write; every later write returns it
+
+	closeErr error
 }
 
 // NewWriter writes the ID3 tag and prepares the encoder. Call Close always.
@@ -183,22 +185,29 @@ func (e *Writer) WriteInt16(pcm []int16) error {
 	return e.err
 }
 
-// Close flushes the encoder and frees it. It does not close the io.Writer.
+// Close flushes the encoder and frees it. It does not close the io.Writer. It
+// returns only its own error: after a failed write there is nothing to complete,
+// and what was written before can be played as it is.
 func (e *Writer) Close() error {
 	if e.g == nil {
-		return e.err
+		return e.closeErr
 	}
-	defer func() { C.lame_close(e.g); e.g = nil }()
-	if e.err != nil {
-		return e.err
+	if e.err == nil {
+		e.closeErr = e.finish()
 	}
-	if e.take(C.lame_encode_flush(e.g, (*C.uchar)(&e.buf[0]), C.int(len(e.buf)))) != nil {
-		return e.err
+	C.lame_close(e.g)
+	e.g = nil
+	return e.closeErr
+}
+
+func (e *Writer) finish() error {
+	if err := e.take(C.lame_encode_flush(e.g, (*C.uchar)(&e.buf[0]), C.int(len(e.buf)))); err != nil {
+		return err
 	}
 	if s, ok := e.w.(io.WriteSeeker); ok {
-		e.err = e.writeInfoFrame(s)
+		return e.writeInfoFrame(s)
 	}
-	return e.err
+	return nil
 }
 
 // writeInfoFrame fills the first frame, which LAME left empty, with the length

@@ -203,20 +203,27 @@ func (r *Runner) Close() {
 	r.cancel()
 	r.live.stop()
 	r.wake.Broadcast()
-	playing := r.live
 	r.mu.Unlock()
 	<-r.ended
-	playing.closed()
+	r.playing().closed()
 }
 
 // ---- live playback ---------------------------------------------------------
 
-// startLive replaces what is playing.
+// startLive replaces what is playing. It returns nil, no live sound, once the
+// runner is closed.
 func (r *Runner) startLive(sampleRate int, delay func(buffered float64) float64) *live {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	r.live.stop()
-	r.live = newLive(func() (Player, error) { return r.opt.OpenPlayer(sampleRate) }, sampleRate, r.volume, delay)
+	if r.closed {
+		return nil
+	}
+	before := r.live
+	before.stop()
+	r.live = newLive(func() (Player, error) {
+		before.closed() // so that Close needs to wait only for the last one
+		return r.opt.OpenPlayer(sampleRate)
+	}, sampleRate, r.volume, delay)
 	return r.live
 }
 

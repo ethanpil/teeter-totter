@@ -157,8 +157,17 @@ func TestDiskFull(t *testing.T) {
 	if err := w.WriteFloat32(tone(24000, 2)); !errors.Is(err, errFull) {
 		t.Error("write:", err)
 	}
+	if err := w.Close(); err != nil {
+		t.Error("close reports the failed write again:", err)
+	}
+	if w, err = NewWriter(&fullDisk{left: 400}, Options{SampleRate: 24000}); err != nil {
+		t.Fatal(err)
+	}
+	if err := w.WriteFloat32(tone(24000, 2)[:100]); err != nil { // stays in the encoder
+		t.Fatal(err)
+	}
 	if err := w.Close(); !errors.Is(err, errFull) {
-		t.Error("close:", err)
+		t.Error("the end could not be written:", err)
 	}
 }
 

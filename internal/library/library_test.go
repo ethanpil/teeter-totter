@@ -264,6 +264,31 @@ func TestReadyOnUnwritableFolder(t *testing.T) {
 	}
 }
 
+func TestReservedSpaceIsGivenBack(t *testing.T) {
+	l := Open(t.TempDir())
+	id := NewID()
+	work, err := l.WorkDir(id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := l.Reserve(id, "Hello."); err != nil {
+		t.Fatal(err)
+	}
+	if folderBytes(work) < 1<<20 {
+		t.Error("nothing reserved")
+	}
+	audio := filepath.Join(work, "clip.mp3")
+	if err := os.WriteFile(audio, []byte("sound"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := l.Add(core.Clip{ID: id}, audio, "one"); err != nil {
+		t.Fatal(err)
+	}
+	if left := folderBytes(work); left > 10_000 {
+		t.Error("still taken:", left)
+	}
+}
+
 func TestCopy(t *testing.T) {
 	l := Open(t.TempDir())
 	a := add(t, l, "one", "sound")
