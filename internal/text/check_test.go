@@ -117,6 +117,14 @@ func TestCheckStaysQuiet(t *testing.T) {
 	}
 }
 
+func TestCheckAnyLanguage(t *testing.T) {
+	o := testOptions()
+	o.Language = "und"
+	if issues := Check("Привет, как у тебя дела? Сегодня хорошая погода.", o); len(issues) > 0 {
+		t.Errorf("got %+v", issues)
+	}
+}
+
 func TestCheckPhoneticSpelling(t *testing.T) {
 	o := checkOptions("en-US", true)
 	o.Spec.Capabilities.Phonemes = false

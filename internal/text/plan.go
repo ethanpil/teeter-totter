@@ -26,16 +26,19 @@ func Plan(src string, o Options) []Section {
 }
 
 type planner struct {
-	o           Options
-	lang        language
-	src, shade  string
-	items       []Item
-	tags        tagSet
-	pos         *offsets
-	personal    wordList // the person's own pronunciations
-	phonemes    bool
-	target, max int
-	long        []longSentence // for Check
+	o          Options
+	lang       language
+	src, shade string
+	items      []Item
+	tags       tagSet
+	pos        *offsets
+	personal   wordList // the person's own pronunciations
+	phonemes   bool
+	// spellNumbers is for models that cannot read digits. They ask for it with
+	// "spellNumbers": true in the options of their description.
+	spellNumbers bool
+	target, max  int
+	long         []longSentence // for Check
 }
 
 // longSentence is a sentence that Check should look at.
@@ -56,11 +59,15 @@ func newPlanner(src string, o Options) *planner {
 	p.target, p.max = defaultTarget, defaultMax
 	if s := o.Spec; s != nil {
 		p.phonemes = s.Capabilities.Phonemes
+		p.spellNumbers = s.Options["spellNumbers"] == true
 		if s.Chunk.Max >= smallestMax {
 			p.max = s.Chunk.Max
 		}
 		if s.Chunk.Target > 0 {
 			p.target = s.Chunk.Target
+		}
+		if l := s.Language(o.Language); l != nil && l.ChunkMax >= smallestMax {
+			p.max = min(p.max, l.ChunkMax)
 		}
 	}
 	p.target = min(p.target, p.max)

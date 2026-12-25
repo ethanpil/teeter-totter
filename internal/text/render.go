@@ -7,6 +7,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/ethanpil/teeter-totter/internal/core"
+	"github.com/ethanpil/teeter-totter/internal/text/numbers"
 )
 
 // spanBuilder collects spans and keeps the spacing between them right: single
@@ -167,8 +168,11 @@ func (p *planner) tidy(s string, lineStart bool) string {
 		return s
 	}
 	s = cleanMarkup(s, lineStart)
-	if p.lang.english() {
+	switch {
+	case p.lang.english():
 		s = tidyEnglish(s, p.lang)
+	case p.spellNumbers:
+		s = numbers.Spell(s, p.o.Language)
 	}
 	return s
 }

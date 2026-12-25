@@ -18,6 +18,8 @@ func newLanguage(code string) language {
 		base = "no"
 	case "arb":
 		base = "ar"
+	case "und": // the model reads any language, or several
+		base = ""
 	}
 	return language{code: code, base: base}
 }

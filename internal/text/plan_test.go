@@ -128,6 +128,22 @@ func TestPlanSizes(t *testing.T) {
 	}
 }
 
+func TestPlanShorterForOneLanguage(t *testing.T) {
+	o := testOptions()
+	o.Spec.Languages = []core.Language{{Code: "ko", ChunkMax: 50}, {Code: "de"}}
+	src := strings.Repeat("One two three four five six. ", 10)
+	for language, want := range map[string]int{"ko": 50, "de": 160} {
+		o.Language = language
+		longest := 0
+		for _, s := range Plan(src, o) {
+			longest = max(longest, len(core.Input{Spans: s.Spans}.Text()))
+		}
+		if longest > want || longest < want/2 {
+			t.Errorf("%s: the longest section has %d letters, want at most %d", language, longest, want)
+		}
+	}
+}
+
 func TestPlanCutsAtClauses(t *testing.T) {
 	src := strings.Repeat("the first part goes on for a while without a stop, ", 6) + "and that was it."
 	for _, s := range Plan(src, testOptions()) {
@@ -212,6 +228,25 @@ func TestLanguageFits(t *testing.T) {
 	for _, tt := range tests {
 		if got := newLanguage(tt.voice).fits(tt.filter); got != tt.want {
 			t.Errorf("%q for a %q voice: got %v", tt.filter, tt.voice, got)
+		}
+	}
+}
+
+func TestPlanSpellsNumbers(t *testing.T) {
+	needs := &core.ModelSpec{Options: map[string]any{"spellNumbers": true}, Chunk: core.Chunk{Target: 200, Max: 300}}
+	for _, c := range []struct {
+		name, language, text, want string
+		spec                       *core.ModelSpec
+		plain                      bool
+	}{
+		{"needed", "de", "Am 3. Mai kommen 25 Leute.", "Am dritten Mai kommen fünfundzwanzig Leute.", needs, false},
+		{"tidying is off", "de", "25 Leute.", "25 Leute.", needs, true},
+		{"the model reads digits", "de", "25 Leute.", "25 Leute.", &core.ModelSpec{}, false},
+		{"English has its own rules", "en", "It costs $3.50.", "It costs three dollars and fifty cents.", needs, false},
+	} {
+		got := Preview(Plan(c.text, Options{Spec: c.spec, Language: c.language, Tidy: !c.plain}))
+		if got != c.want {
+			t.Errorf("%s: got %q, want %q", c.name, got, c.want)
 		}
 	}
 }
