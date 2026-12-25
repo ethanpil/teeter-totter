@@ -17,6 +17,7 @@ set -euo pipefail
 
 VERSION=1.28.3
 COMMIT=0d68ff6b3b72b04aac578decd6c4c45d322bb962 # tag v1.28.3
+MACOS=12.0 # the oldest macOS the app runs on
 
 work=${1:?work folder}
 mkdir -p "$work" "${2:?output folder}"
@@ -38,11 +39,16 @@ fi
 
 python3 "$src/tools/ci_build/build.py" --build_dir "$work/build" --config Release --update --build \
   --build_shared_lib --skip_submodule_sync --skip_tests --parallel --compile_no_warning_as_error \
-  --osx_arch x86_64 --apple_deploy_target 12.0 --cmake_extra_defines onnxruntime_BUILD_UNIT_TESTS=OFF
+  --osx_arch x86_64 --cmake_extra_defines onnxruntime_BUILD_UNIT_TESTS=OFF CMAKE_OSX_DEPLOYMENT_TARGET=$MACOS
 
 lib=$out/libonnxruntime-$VERSION-darwin_amd64.dylib
 cp "$work/build/Release/libonnxruntime.$VERSION.dylib" "$lib"
 install_name_tool -id @rpath/libonnxruntime.dylib "$lib"
+
+if [[ $(otool -l "$lib") != *"minos $MACOS"$'\n'* ]]; then
+  echo "$lib is not made for macOS $MACOS" >&2
+  exit 1
+fi
 
 # The kernel for AVX2 without AVX-VNNI must not use VNNI instructions.
 bad=$(objdump -d --no-show-raw-insn "$lib" | awk '/>:$/ { avx2 = /_avx2/ && !/vnni/ } avx2 && /vpdp/' | head -n 3)

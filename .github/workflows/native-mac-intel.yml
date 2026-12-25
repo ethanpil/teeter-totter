@@ -2,7 +2,7 @@ name: ONNX Runtime for Intel Macs
 
 # Nobody else publishes a build that works on every Intel Mac; see
 # scripts/native/onnxruntime-mac-intel.sh. The result goes to the release
-# "native-1", where scripts/native.sh finds it by checksum. It is built once: to
+# "native-2", where scripts/native.sh finds it by checksum. It is built once: to
 # replace it, use a new release name here and in scripts/native.sh.
 on:
   push:
@@ -14,7 +14,7 @@ permissions: { contents: write }
 
 concurrency: { group: native-mac-intel, cancel-in-progress: true }
 
-env: { RELEASE: native-1 }
+env: { RELEASE: native-2 }
 
 jobs:
   build:
