@@ -96,6 +96,7 @@ export class Backend implements Service {
       termsAccepted: false,
       loaded: false,
       problem: '',
+      tagNames: (spec.tags ?? []).flatMap((t) => [t.id.replaceAll('_', ' '), `${t.id.replaceAll('_', ' ')}s`]),
     }
   }
 
@@ -304,7 +305,7 @@ export class Backend implements Service {
       const old = this.#clip(id)
       const text = old.sections![section].text
       return this.#start({ ...old.request, text }, true, () => {
-        const sections = old.sections!.map((s, i) => (i === section ? { ...s, seed: s.seed + 1 } : s))
+        const sections = old.sections!.map((s, i) => (i === section ? { ...s, seed: s.seed + 1, incomplete: false } : s))
         const clip = { ...old, sections, url: old.url.replace('.wav', '+.wav') } // the file is another one now
         this.clips = this.clips.map((c) => (c.id === id ? clip : c))
         return clip
@@ -414,7 +415,7 @@ export class Backend implements Service {
 }
 
 const machine: core.Machine = {
-  cpu: 'Intel Core i5-8250U', cores: 4, threads: 8, features: ['avx2'], totalMemory: 7.8 * 2 ** 30, freeMemory: 3.4 * 2 ** 30,
+  cpu: 'Intel Core i5-8250U', cores: 4, threads: 8, features: ['AVX', 'AVX2'], totalMemory: 7.8 * 2 ** 30, freeMemory: 3.4 * 2 ** 30,
   os: 'Windows 10', arch: 'amd64', defaultThreads: 4,
 } // prettier-ignore
 
@@ -432,7 +433,7 @@ interface ClipParts {
 function makeClip(p: ClipParts): core.Clip {
   let start = 0
   const sections = p.parts.map((text, i) => {
-    const section = { text, start, seconds: Math.max(1, text.length / 15), seed: 1000 + i, canRedo: true }
+    const section = { text, start, seconds: Math.max(1, text.length / 15), seed: 1000 + i, canRedo: true, incomplete: text.includes('STUCK') }
     start += section.seconds
     return section
   })
@@ -443,7 +444,7 @@ function makeClip(p: ClipParts): core.Clip {
     modelName: p.modelName, voiceName: p.voiceName, partial: p.partial, missing: false, request: p.request, sections,
     trace: {
       sections: p.parts.map((text) => ({
-        sent: text, source: text, phonemes: 'wˈɛlkəm tə tˈiːtɚ tˈɑːtɚ', tokens: text.length, notes: null, audioSecs: text.length / 15, spentSecs: text.length / 62,
+        sent: text, source: text, incomplete: text.includes('STUCK'), phonemes: 'wˈɛlkəm tə tˈiːtɚ tˈɑːtɚ', tokens: text.length, notes: null, audioSecs: text.length / 15, spentSecs: text.length / 62,
       })),
       loadSecs: 0.62, firstSound: 0.38, peakMemory: 412 * 2 ** 20, threads: 4, settings: 'speed 1.00, expressiveness 0.67', errorDetail: '',
     },

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { bytes, clipLength, clipTitle, clock, controlHelp, controlValue, duration, memory, sentenceList, when } from '../../src/lib/format'
+import { bytes, clipLength, clipTitle, clock, controlHelp, controlValue, duration, incompleteParts, memory, sentenceList, when } from '../../src/lib/format'
 import { slider, speed } from './fixtures'
 
 it.each([
@@ -24,6 +24,12 @@ it.each([
 ])('clipTitle(%s)', (name, start, end) => {
   expect(clipTitle({ name, modelName: 'Kitten TTS 2 Nano', voiceName: 'Grace' })).toEqual({ start, end })
 })
+
+it.each([
+  ['...', ''], ['x', 'in this clip'], ['.x', 'in part 2'], ['x.x.x', 'in parts 1, 3 and 5'], ['xxxxxx.', 'in 6 parts'],
+])('incompleteParts(%s)', (parts, text) => {
+  expect(incompleteParts([...parts].map((c) => ({ text: '', start: 0, seconds: 1, seed: 1, canRedo: true, incomplete: c === 'x' })))).toBe(text)
+}) // prettier-ignore
 
 it('names today and yesterday', () => {
   const now = new Date(2026, 11, 25, 9, 0).getTime()

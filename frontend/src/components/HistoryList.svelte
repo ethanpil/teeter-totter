@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { bytes, clipLength, clipTitle, count, when } from '../lib/format'
+  import { bytes, clipLength, clipTitle, count, incompleteParts, when } from '../lib/format'
   import { tip } from '../lib/tip'
   import type { Clip } from '../lib/types'
   import { api } from '../lib/api'
@@ -97,7 +97,9 @@
           <div class="what">
             <strong {@attach tip(c.name)}><span>{title.start}</span>{title.end}</strong>
             <span>
-              {c.missing ? 'File not found' : [c.modelName, c.voiceName].filter(Boolean).join(', ')}{c.partial ? ', stopped early' : ''}
+              {(c.missing ? ['File not found'] : [c.modelName, c.voiceName, c.partial && 'stopped early', incompleteParts(c.sections) && 'words may be missing'])
+                .filter(Boolean)
+                .join(', ')}
             </span>
           </div>
           <span class="when">{when(c.created)}</span>

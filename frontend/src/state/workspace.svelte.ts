@@ -56,7 +56,7 @@ class Workspace {
   model = $derived(this.models.find((m) => m.spec.id === this.session.model))
   memory = $derived(memoryOf(this.session, this.session.model))
   selection = $derived(this.model && select(this.session, this.model, this.settings.hideNonCommercial))
-  words = $derived(this.model ? vocabulary(this.model.spec) : { tags: new Set<string>(), phonemes: false })
+  words = $derived(this.model ? vocabulary(this.model) : { tags: new Set<string>(), phonemes: false })
   request = $derived<Request | undefined>(this.model && buildRequest(this.session, this.draft, this.model, this.settings))
   /** Bytes to download before the current choice can speak. */
   missing = $derived(this.model && this.selection ? missingBytes(this.model, this.selection.choice) : 0)

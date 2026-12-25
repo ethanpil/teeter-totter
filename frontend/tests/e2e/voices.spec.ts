@@ -369,6 +369,18 @@ test('a quality that a language lacks cannot be chosen', async ({ page }) => {
   await expect(quality).toHaveValue('light')
 })
 
+test('a seed that is not possible is corrected on the screen', async ({ page }) => {
+  await pocket(page)
+  await page.getByRole('button', { name: 'Advanced' }).click()
+  await page.getByLabel('Same result every time').check()
+  const seed = page.getByLabel('Seed')
+  for (const [typed, used] of [['-5', '0'], ['-7', '0'], ['99999999999', '2147483647'], ['12', '12']]) {
+    await seed.fill(typed)
+    await seed.blur()
+    await expect(seed).toHaveValue(used)
+  }
+})
+
 test('the seed of a clip can be kept', async ({ page }) => {
   await pocket(page)
   await write(page, 'Hello.')

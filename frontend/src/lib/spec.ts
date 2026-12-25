@@ -39,6 +39,26 @@ export function matchLanguage(s: Spec, wanted: string, remembered: string): stri
 
 export const personalUseOnly = (v: Voice) => v.nonCommercial || v.licenceUnsure
 
+/** Whether every voice is a download of its own, rather than a part of the model or the app. */
+export const filePerVoice = (s: Spec) => s.files.some((f) => f.voices.length > 0)
+
+export interface NamedLicence {
+  title: string
+  name: string
+  url: string | undefined
+  warning: string // or ""
+}
+
+/** The licences of a download with the chosen voice. */
+export function licencesOf(s: Spec, v: Voice | undefined): NamedLicence[] {
+  const warning = (personal: boolean, unsure: boolean) => (personal ? 'Personal use only' : unsure ? 'Licence unclear' : '')
+  const ofModel = { title: 'Licence', name: s.licence.name, url: s.licence.url, warning: warning(s.licence.nonCommercial, false) }
+  if (!v) return [ofModel]
+  const ofVoice = { ...ofModel, ...(v.licence && { name: v.licence, url: v.licenceUrl }), warning: warning(s.licence.nonCommercial || v.nonCommercial, v.licenceUnsure) }
+  if (filePerVoice(s)) return [ofVoice]
+  return v.licence || ofVoice.warning !== ofModel.warning ? [ofModel, { ...ofVoice, title: 'Licence of the voice' }] : [ofModel]
+}
+
 export interface VoiceWish {
   gender: string
   hideNonCommercial: boolean
@@ -137,18 +157,21 @@ export const fitLabels: Record<string, string> = {
 
 export const fitOf = (m: Model, variant: string): Fit | undefined => m.fit[variant] ?? Object.values(m.fit)[0]
 
+/** Whether a processor with these features runs a variant as fast as the published figure says. Same rule as core.Variant.Suits. */
+const suits = (v: Variant, features: string[]) => v.needs.length === 0 || v.needs.some((f) => features.includes(f))
+
 export interface Speed {
-  rtf: number
+  rtf: number // 0 = unknown
   peakMemory: number // bytes
   measured: boolean
 }
 
 /** Speed and memory of a variant: measured on this computer if possible, else published. Some voices have their own published figures. */
-export function speedOf(m: Model, v: Variant | undefined, voice?: Voice): Speed | undefined {
+export function speedOf(m: Model, v: Variant | undefined, features: string[], voice?: Voice): Speed | undefined {
   if (!v) return undefined
   const here = m.measured[v.id]
   if (here) return { rtf: here.rtf, peakMemory: here.peakMemory, measured: true }
-  return { rtf: voice?.rtf || v.rtf, peakMemory: (voice?.peakMemoryMB || v.peakMemoryMB) * 2 ** 20, measured: false }
+  return { rtf: suits(v, features) ? voice?.rtf || v.rtf : 0, peakMemory: (voice?.peakMemoryMB || v.peakMemoryMB) * 2 ** 20, measured: false }
 }
 
 export interface VoiceFilter {

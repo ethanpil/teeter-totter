@@ -155,6 +155,12 @@ class Player {
     }
   }
 
+  /** Goes to the start of a part of a clip. */
+  show(clip: Clip, part: number) {
+    if (this.clip?.id !== clip.id) this.load(clip)
+    this.seek(clip.sections[part].start)
+  }
+
   seek(seconds: number) {
     if (!this.clip || this.clip.missing) return
     this.stopLive()

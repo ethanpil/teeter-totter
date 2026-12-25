@@ -6,6 +6,7 @@ import {
   findPronunciation,
   fitToControl,
   languageName,
+  licencesOf,
   matchLanguage,
   missingBytes,
   neededBytes,
@@ -21,6 +22,18 @@ it('marks the name of a copied voice when a ready-made one has it too', () => {
   const { spec } = model('m', { voices: [voice('v', '', [], { name: 'Zoë' })] })
   expect(['Zoë', 'zoe\u0308', 'Zoe'].map((name) => ownName(spec, name))).toEqual(['Zoë (my voice)', 'zoe\u0308 (my voice)', 'Zoe'])
 })
+
+it('names the licence of the model, and of a voice that has its own', () => {
+  const free = voice('caro', '', [], { licence: 'CC0 1.0', licenceUrl: 'https://cc0' })
+  const names = (s: Parameters<typeof licencesOf>[0], v: typeof free) => licencesOf(s, v).map((l) => [l.title, l.name, l.warning])
+  const { spec } = model('m', { voices: [free, voice('plain', '', [])] })
+  expect(names(spec, free)).toEqual([['Licence', 'MIT', ''], ['Licence of the voice', 'CC0 1.0', '']])
+  expect(names(spec, spec.voices[1])).toEqual([['Licence', 'MIT', '']])
+  expect(names(spec, { ...free, licenceUnsure: true })[1]).toEqual(['Licence of the voice', 'CC0 1.0', 'Licence unclear'])
+  // Where every voice is a download of its own, the voice is what is downloaded.
+  const { spec: separate } = model('p', { voices: [free], files: [file('caro.onnx', 1, { voices: ['caro'] })] })
+  expect(names(separate, free)).toEqual([['Licence', 'CC0 1.0', '']])
+}) // prettier-ignore
 
 const piper = model(
   'piper',
@@ -123,7 +136,7 @@ it.each([
 ])('fitToControl(%o, %s)', (control, value, result) => expect(fitToControl(control, value)).toBe(result))
 
 describe('variants', () => {
-  const variant = (id: string, recommended = false) => ({ id, label: id, help: '', peakMemoryMB: 10, rtf: 0.5, recommended, languages: [] as string[] })
+  const variant = (id: string, recommended = false) => ({ id, label: id, help: '', peakMemoryMB: 10, rtf: 0.5, recommended, languages: [] as string[], needs: [] as string[] })
   const variants = [variant('a'), variant('b', true), variant('c')]
   it('prefers what is best on this computer', () => {
     expect(recommendedVariant(model('m', { variants }, { bestVariant: 'c' }))).toBe('c')
@@ -139,8 +152,15 @@ describe('variants', () => {
   it('prefers a measurement to the published figure', () => {
     const measured = { a: { rtf: 0.2, peakMemory: 7, loadSecs: 0, firstSound: 0, when: 0 } }
     const m = model('m', { variants }, { measured })
-    expect(speedOf(m, variants[0])).toEqual({ rtf: 0.2, peakMemory: 7, measured: true })
-    expect(speedOf(m, variants[1])).toEqual({ rtf: 0.5, peakMemory: 10 * 2 ** 20, measured: false })
-    expect(speedOf(m, variants[1], voice('v', '', [], { rtf: 0.9 }))).toEqual({ rtf: 0.9, peakMemory: 10 * 2 ** 20, measured: false })
+    expect(speedOf(m, variants[0], [])).toEqual({ rtf: 0.2, peakMemory: 7, measured: true })
+    expect(speedOf(m, variants[1], [])).toEqual({ rtf: 0.5, peakMemory: 10 * 2 ** 20, measured: false })
+    expect(speedOf(m, variants[1], [], voice('v', '', [], { rtf: 0.9 }))).toEqual({ rtf: 0.9, peakMemory: 10 * 2 ** 20, measured: false })
+  })
+
+  it('has no published figure for a processor that a variant is not made for', () => {
+    const [a, b] = variants.map((v) => ({ ...v, needs: ['AVX2', 'DOTPROD'] }))
+    const m = model('m', { variants: [a, b] }, { measured: { a: { rtf: 9, peakMemory: 7, loadSecs: 0, firstSound: 0, when: 0 } } })
+    expect([['AVX', 'AVX2'], ['DOTPROD'], ['AVX'], []].map((features) => speedOf(m, b, features)?.rtf)).toEqual([0.5, 0.5, 0, 0])
+    expect(speedOf(m, a, [])?.rtf).toBe(9)
   })
 })

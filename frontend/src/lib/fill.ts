@@ -18,7 +18,7 @@ function spec(s: core.ModelSpec): Spec {
     controls: list(s.controls).map((c) => ({ ...c, options: list(c.options) })),
     tags: list(s.tags),
     tips: list(s.tips),
-    variants: list(s.variants).map((v) => ({ ...v, languages: list(v.languages) })),
+    variants: list(s.variants).map((v) => ({ ...v, languages: list(v.languages), needs: list(v.needs) })),
     voices: list(s.voices).map((v) => ({
       ...v,
       languages: list(v.languages),
@@ -39,7 +39,7 @@ function spec(s: core.ModelSpec): Spec {
 }
 
 export function model(m: core.ModelStatus): Model {
-  return { ...m, spec: spec(m.spec), fit: map(m.fit), measured: map(m.measured), installed: list(m.installed) }
+  return { ...m, spec: spec(m.spec), fit: map(m.fit), measured: map(m.measured), installed: list(m.installed), tagNames: list(m.tagNames) }
 }
 
 export function request(r: core.SynthRequest): Request {

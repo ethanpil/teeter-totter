@@ -551,6 +551,12 @@ export interface ModelSpec {
      * try our GitHub copy before Hugging Face
      */
     "preferMirror": boolean;
+
+    /**
+     * Threads is how many processor threads to use unless the user chooses, for a
+     * model that hardly gains from more; 0 = as many as the app usually takes.
+     */
+    "threads"?: number;
     "languages": Language[] | null;
     "defaultLanguage": string;
     "capabilities": Capabilities;
@@ -625,6 +631,12 @@ export interface ModelStatus {
      * why it cannot be used at all, or ""
      */
     "problem": string;
+
+    /**
+     * TagNames are all ways to write a tag that the model turns into a sound, in
+     * small letters and with spaces between words: "laugh", "laughs", "clear throat".
+     */
+    "tagNames": string[] | null;
 }
 
 /**
@@ -725,6 +737,11 @@ export interface Section {
     "seconds": number;
     "seed": number;
     "canRedo": boolean;
+
+    /**
+     * Incomplete says that words may be missing, see Trace.
+     */
+    "incomplete"?: boolean;
 }
 
 export interface SectionTrace {
@@ -739,6 +756,12 @@ export interface SectionTrace {
     "phonemes": string;
     "tokens": number;
     "notes": string[] | null;
+
+    /**
+     * Incomplete says that words may be missing, for example because the model did
+     * not find the end and was stopped. A note tells the details.
+     */
+    "incomplete"?: boolean;
 
     /**
      * PrepareSecs went into work that is only done when the voice changes, such as
@@ -969,6 +992,13 @@ export interface Variant {
      * Languages names the only languages that have this variant; empty = all.
      */
     "languages"?: string[] | null;
+
+    /**
+     * Needs names features of a processor, as in Machine.Features. A computer
+     * without any of them can use the variant, but much more slowly than RTF says.
+     * Empty = every processor will do.
+     */
+    "needs"?: string[] | null;
 }
 
 export interface Voice {

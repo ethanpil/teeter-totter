@@ -40,6 +40,26 @@ test('makes, plays and redoes a clip', async ({ page }) => {
   await expect(page.getByRole('tabpanel')).toContainText('Most memory used')
 })
 
+test('a part that may lack words is marked until it is made again', async ({ page }) => {
+  await open(page, 'empty')
+  await write(page, 'The first part. The second part is STUCK. The third part.')
+  await page.getByRole('button', { name: 'Generate' }).click()
+  const toast = page.getByText('Words may be missing in part 2. Listen to it, and make it again if they are.')
+  await expect(toast).toBeVisible()
+  const history = page.getByRole('region', { name: 'History' })
+  await expect(history).toContainText('words may be missing')
+  const player = page.getByRole('region', { name: 'Player' })
+  await player.getByRole('button', { name: 'Pause' }).click()
+  await page.getByRole('button', { name: 'Show part 2' }).click()
+  await expect(player).toContainText('Part 2 of 3')
+  await expect(player).toContainText('Words may be missing')
+  await player.getByRole('button', { name: 'Make this part again' }).click()
+  await expect(player.getByRole('button', { name: 'Make this part again' })).toBeVisible()
+  await expect(player).toContainText('Part 2 of 3')
+  await expect(player).not.toContainText('Words may be missing')
+  await expect(history).not.toContainText('words may be missing')
+})
+
 test('cancel keeps the finished parts and says so', async ({ page }) => {
   await open(page, 'empty&pace=80')
   await write(page, 'One. Two. Three. Four. Five. Six.')
@@ -500,6 +520,15 @@ for (const [width, height] of [[1280, 800], [960, 620]]) { // prettier-ignore
     await expect(row).toBeInViewport({ ratio: 1 })
   })
 }
+
+test('the chosen model stays in sight when the window gets smaller', async ({ page }) => {
+  await open(page)
+  await choose(model(page, 'Qwen3-TTS'))
+  const row = model(page, 'Qwen3-TTS').locator('..')
+  await expect(row).toBeInViewport({ ratio: 1 })
+  await page.setViewportSize({ width: 960, height: 620 })
+  await expect(row).toBeInViewport({ ratio: 1 })
+})
 
 test('everything can be reached and closed with the keyboard', async ({ page }) => {
   await open(page)

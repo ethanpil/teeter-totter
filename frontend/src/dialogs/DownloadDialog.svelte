@@ -5,7 +5,7 @@
   import Icon from '../components/Icon.svelte'
   import { api } from '../lib/api'
   import { bytes, capital, count } from '../lib/format'
-  import { cloningDownload, findVoice, fitOf, languageName } from '../lib/spec'
+  import { cloningDownload, filePerVoice, findVoice, fitOf, languageName, licencesOf } from '../lib/spec'
   import type { Choice, DownloadPlan, Model } from '../lib/types'
   import { downloads } from '../state/downloads.svelte'
   import { ui } from '../state/ui.svelte'
@@ -19,18 +19,18 @@
   const variant = $derived(spec.variants.find((v) => v.id === choice.variant))
   /** The part of the download that only cloned voices need. */
   const copying = $derived(choice.cloning ? cloningDownload(model, choice) : 0)
+  const voiceFiles = $derived(filePerVoice(spec))
   /** What this download is for, when the model comes in pieces. */
   const covers = $derived(
     [
-      spec.files.some((f) => f.voices.length) && voice ? `voice ${voice.name}` : '',
+      voiceFiles && voice ? `voice ${voice.name}` : '',
       copying > 0 ? `speaking with your own voices (${bytes(copying)})` : '',
-      spec.files.some((f) => f.languages.length || f.voices.length) ? languageName(spec, choice.language) : '',
+      voiceFiles || spec.files.some((f) => f.languages.length) ? languageName(spec, choice.language) : '',
       spec.variants.length > 1 ? variant?.label.toLowerCase() : '',
     ]
       .filter(Boolean)
       .join(', '),
   )
-  const licence = $derived(voice?.licence ? { name: voice.licence, url: voice.licenceUrl } : spec.licence)
   const askTerms = $derived(Boolean(spec.licence.terms) && !model.termsAccepted)
 
   let plan = $state.raw<DownloadPlan>()
@@ -69,15 +69,15 @@
     <dd>{plan ? bytes(plan.freeBytes) : 'Checking'}</dd>
     <dt>This computer</dt>
     <dd><FitBadge fit={fitOf(model, choice.variant)} /></dd>
-    <dt>Licence</dt>
-    <dd>
-      {#if licence.url}
-        {const url = $derived(licence.url)}
-        <button type="button" class="btn btn-link" onclick={() => ui.try('The link could not be opened', () => api.system.openLink(url))}>{licence.name}</button>
-      {:else}{licence.name}{/if}
-      {#if voice?.nonCommercial || spec.licence.nonCommercial}<span class="tt-badge warm">Personal use only</span>
-      {:else if voice?.licenceUnsure}<span class="tt-badge warm">Licence unclear</span>{/if}
-    </dd>
+    {#each licencesOf(spec, voice) as { title, name, url, warning } (title)}
+      <dt>{title}</dt>
+      <dd>
+        {#if url}
+          <button type="button" class="btn btn-link" onclick={() => ui.try('The link could not be opened', () => api.system.openLink(url))}>{name}</button>
+        {:else}{name}{/if}
+        {#if warning}<span class="tt-badge warm">{warning}</span>{/if}
+      </dd>
+    {/each}
   </dl>
   {#if plan && !plan.fits}
     <p class="tt-note bad">

@@ -1382,6 +1382,9 @@ pre {
   }
   .part .warn {
     color: var(--tt-bad);
+    .tt-icon {
+      margin-right: 0.25rem;
+    }
   }
   .line {
     display: flex;

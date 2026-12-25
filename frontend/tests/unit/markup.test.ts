@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { carryOver, closeGap, fixHint, placesOf } from '../../src/lib/issues'
-import { findMarks, isDeadTag, vocabulary } from '../../src/lib/markup'
-import type { Edit, Issue, Spec } from '../../src/lib/types'
+import { findMarks, isDeadTag, tagMark, vocabulary } from '../../src/lib/markup'
+import type { Edit, Issue, Model } from '../../src/lib/types'
 import { kokoro, supertonic } from './fixtures'
 
 describe('findMarks', () => {
   it.each<[string, string[], string[]]>([
     // text, with a model that has a laugh, with a model that reads phonemes
-    ['Ha [laugh] <Laugh> [ LAUGH ] ha', ['tag', 'tag', 'tag'], []],
+    ['Ha [laugh] <Laugh> [ LAUGH ] [Laughs] ha', ['tag', 'tag', 'tag', 'tag'], []],
     ['[pause] [pause 1s] [pause 500ms] [Pause: 0,5 sec]', ['pause', 'pause', 'pause', 'pause'], ['pause', 'pause', 'pause', 'pause']],
     ['[pause soon] [pauses] [cough]', [], []],
     ['[Yosemite](/joʊˈsɛmɪti/)', ['ipa-off'], ['ipa']],
@@ -15,18 +15,19 @@ describe('findMarks', () => {
     ['[laugh', [], []],
     ['[la\nugh]', [], []],
   ])('%s', (text, tagged, phonetic) => {
-    const kinds = (spec: Spec) => findMarks(text, vocabulary(spec)).map((m) => m.kind)
-    expect(kinds(supertonic.spec)).toEqual(tagged)
-    expect(kinds(kokoro.spec)).toEqual(phonetic)
+    const kinds = (m: Model) => findMarks(text, vocabulary(m)).map((m) => m.kind)
+    expect(kinds(supertonic)).toEqual(tagged)
+    expect(kinds(kokoro)).toEqual(phonetic)
   })
 
   it('gives positions the editor can use, also after emoji', () => {
-    expect(findMarks('😀 [laugh]', vocabulary(supertonic.spec), 100)).toEqual([{ kind: 'tag', from: 103, to: 110 }])
+    expect(findMarks('😀 [laugh]', vocabulary(supertonic), 100)).toEqual([{ kind: 'tag', from: 103, to: 110 }])
   })
 
   it('takes spaces, hyphens and underscores in a tag as the same', () => {
-    const words = { tags: vocabulary(supertonic.spec).tags.add('clear throat'), phonemes: false }
+    const words = { tags: vocabulary(supertonic).tags.add('clear throat'), phonemes: false }
     expect(findMarks('[clear_throat] [Clear-Throat]', words)).toHaveLength(2)
+    expect(['laugh', 'clear_throat'].map(tagMark)).toEqual(['[laugh]', '[clear throat]'])
   })
 })
 

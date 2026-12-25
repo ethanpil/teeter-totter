@@ -35,7 +35,7 @@
       value={workspace.settings.threads}
       onchange={(e) => workspace.saveSettings({ threads: Number(e.currentTarget.value) })}
     >
-      <option value={0}>Automatic ({machine.defaultThreads})</option>
+      <option value={0}>Automatic (up to {machine.defaultThreads})</option>
       {#each Array.from({ length: machine.threads }, (_, i) => i + 1) as n (n)}<option value={n}>{n}</option>{/each}
     </select>
     <small>Automatic is usually fastest. Choose fewer to keep the computer free for other work.</small>

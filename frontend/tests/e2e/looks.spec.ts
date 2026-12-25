@@ -64,6 +64,13 @@ const scenes: Record<string, { options?: string; act: (page: Page) => Promise<vo
       await expect(page.getByText(/Making part 2/)).toBeVisible()
     },
   },
+  incomplete: {
+    act: async (page) => {
+      await write(page, 'This part is STUCK somewhere in the middle of a rather long sentence.')
+      await page.getByRole('button', { name: 'Generate' }).click()
+      await expect(page.getByRole('region', { name: 'Player' })).toContainText('Words may be missing')
+    },
+  },
   debug: {
     options: 'full&update',
     act: async (page) => {

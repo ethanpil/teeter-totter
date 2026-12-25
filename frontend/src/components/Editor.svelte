@@ -15,7 +15,7 @@
   } from '@codemirror/view'
   import { onMount } from 'svelte'
   import { carryOver, closeGap, placesOf } from '../lib/issues'
-  import { findMarks, isDeadTag, type Vocabulary } from '../lib/markup'
+  import { findMarks, isDeadTag, tagMark, type Vocabulary } from '../lib/markup'
   import type { Check, Edit, Tag } from '../lib/types'
   import { editor } from '../state/editor.svelte'
 
@@ -66,7 +66,7 @@
     const typed = context.matchBefore(/\[[a-z0-9 .-]*$/i)
     if (!typed) return null
     const pauses = ['500ms', '1s', '2s'].map((t) => ({ label: `[pause ${t}]`, detail: 'silence' }))
-    return { from: typed.from, options: [...tags.map((t) => ({ label: `[${t.id}]`, detail: t.label, info: t.tip })), ...pauses] }
+    return { from: typed.from, options: [...tags.map((t) => ({ label: tagMark(t.id), detail: t.label, info: t.tip })), ...pauses] }
   }
 
   function apply(v: EditorView, edits: Edit[]) {

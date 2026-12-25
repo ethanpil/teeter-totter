@@ -123,6 +123,11 @@
     {:else if player.section}
       {const { index, part } = $derived(player.section)}
       <span class="where">Part {index + 1} of {parts.length}</span>
+      {#if part.incomplete}
+        <span class="warn" {@attach tip('The model lost its way here. Listen to this part, and make it again if something is missing.')}>
+          <Icon name="warning" size={12} />Words may be missing
+        </span>
+      {/if}
       <span class="words">{part.text}</span>
       <button
         type="button"

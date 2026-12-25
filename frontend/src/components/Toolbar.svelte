@@ -1,6 +1,7 @@
 <script lang="ts">
   import { api } from '../lib/api'
   import { count } from '../lib/format'
+  import { tagMark } from '../lib/markup'
   import { tip } from '../lib/tip'
   import type { Tag } from '../lib/types'
   import { editor } from '../state/editor.svelte'
@@ -44,7 +45,7 @@
   <div class="tt-tags" role="toolbar" aria-label="Sounds you can insert">
     {#each tags as t (t.id)}
       <span class="tt-tag">
-        <button type="button" onclick={() => insert(`[${t.id}]`)} {@attach tip(t.tip)}>{t.label}</button>
+        <button type="button" onclick={() => insert(tagMark(t.id))} {@attach tip(t.tip)}>{t.label}</button>
         {#if t.sample}
           <button type="button" aria-label="Hear {t.label}" onclick={() => playSample(t)}><Icon name="volume" size={12} /></button>
         {/if}

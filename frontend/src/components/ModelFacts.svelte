@@ -11,7 +11,9 @@
   let { model, variant }: { model: Model; variant: Variant | undefined } = $props()
 
   let testing = $state(false)
-  const speed = $derived(speedOf(model, variant, findVoice(model.spec, workspace.selection?.choice.voice ?? '')))
+  const speed = $derived(
+    speedOf(model, variant, workspace.machine?.features ?? [], findVoice(model.spec, workspace.selection?.choice.voice ?? '')),
+  )
 
   async function measure() {
     testing = true
@@ -24,7 +26,7 @@
 
 <h3>On this computer</h3>
 {#if speed}
-  <p class="tt-fact"><span>10 s of speech takes</span><span>{duration(speed.rtf * 10)}</span></p>
+  <p class="tt-fact"><span>10 s of speech takes</span><span>{speed.rtf ? duration(speed.rtf * 10) : 'not known yet'}</span></p>
   <p class="tt-fact"><span>Memory needed</span><span>{memory(speed.peakMemory)}</span></p>
 {/if}
 {#if model.diskBytes > 0}

@@ -15,7 +15,7 @@
     ),
   )
 
-  function state(m: Model): { text: string; ready: boolean } {
+  function files(m: Model): { text: string; ready: boolean } {
     const { choice } = select(workspace.session, m, workspace.settings.hideNonCommercial)
     const missing = missingBytes(m, choice)
     if (missing > 0) return { text: bytes(missing), ready: false }
@@ -24,17 +24,19 @@
   }
 
   let list: HTMLDivElement
+  let height = $state(0)
   const chosenId = $derived(workspace.session.model) // the session changes far more often
+  // In a small window not all models fit, and the chosen one must stay in sight.
   $effect(() => {
-    void chosenId
+    void [chosenId, height]
     list.querySelector('input:checked')?.closest('.tt-row')?.scrollIntoView({ block: 'nearest' })
   })
 </script>
 
-<div bind:this={list} class="tt-list" role="radiogroup" aria-label="Models">
+<div bind:this={list} bind:clientHeight={height} class="tt-list" role="radiogroup" aria-label="Models">
   {#each shown as m (m.spec.id)}
     {const download = $derived(downloads.active[m.spec.id])}
-    {const now = $derived(state(m))}
+    {const now = $derived(files(m))}
     {const chosen = $derived(m === workspace.model)}
     {const fit = $derived(fitOf(m, recommendedVariant(m)))}
     <label class={['tt-row tt-model', { chosen }]}>

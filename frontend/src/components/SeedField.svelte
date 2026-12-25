@@ -15,8 +15,9 @@
 
   function typed(e: Event & { currentTarget: HTMLInputElement }) {
     const n = Math.floor(e.currentTarget.valueAsNumber)
-    if (Number.isFinite(n)) onchange(Math.min(top, Math.max(0, n)))
-    else e.currentTarget.valueAsNumber = seed ?? 0
+    const used = Number.isFinite(n) ? Math.min(top, Math.max(0, n)) : (seed ?? 0)
+    e.currentTarget.valueAsNumber = used // the field is only redrawn when the seed changes
+    onchange(used)
   }
 </script>
 

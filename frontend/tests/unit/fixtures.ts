@@ -25,11 +25,12 @@ export function model(id: string, spec: Partial<Spec>, status: Partial<Model> = 
       languages: [{ code: 'en-US', name: 'English (US)' }], defaultLanguage: 'en-US',
       capabilities: { cloning: false, instructions: false, voiceDesign: false, phonemes: false, blend: false, seed: false, fixed: false, streaming: false },
       controls: [], tags: [], tips: [], voices: [], sources: {}, files: [], options: {}, custom: false,
-      variants: [{ id: 'full', label: 'Full quality', help: '', peakMemoryMB: 100, rtf: 0.5, recommended: true, languages: [] }],
+      variants: [{ id: 'full', label: 'Full quality', help: '', peakMemoryMB: 100, rtf: 0.5, recommended: true, languages: [], needs: [] }],
       chunk: { target: 300, max: 400, gap: 0.2 },
       ...spec,
     },
     fit: {}, measured: {}, bestVariant: '', installed: [], diskBytes: 0, bundled: false, termsAccepted: false, loaded: false, problem: '',
+    tagNames: [],
     ...status,
   } // prettier-ignore
 }
@@ -60,7 +61,7 @@ export const supertonic = model('supertonic', {
   controls: [speed(0.7, 1.5), { ...slider('steps', 'Quality steps', 8, 1), min: 5, max: 12 }],
   tags: [{ id: 'laugh', text: '<laugh>', label: 'Laugh', tip: '', tested: true }],
   voices: [voice('F1', 'female', [], { default: true }), voice('M1', 'male', [])],
-}) // prettier-ignore
+}, { tagNames: ['laugh', 'laughs'] }) // prettier-ignore
 
 /** Follows instructions and has no speed control, like Qwen. */
 export const qwen = model('qwen', {

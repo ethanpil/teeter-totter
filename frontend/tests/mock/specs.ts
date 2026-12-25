@@ -4,11 +4,6 @@ import type { Control, ModelSpec, Voice } from '$go/core/models.js'
 // these fill in for models that are not there yet, so that every control the
 // description format allows can be tried.
 
-const speed = (min: number, max: number): Control => ({
-  id: 'speed', label: 'Speed', help: '1 is the normal pace.', type: 'range',
-  min, max, step: 0.05, default: 1, unit: 'x', advanced: false, shared: 'speed',
-}) // prettier-ignore
-
 const range = (id: string, label: string, min: number, max: number, step: number, def: number, advanced = false): Control => ({
   id, label, help: `Changes the ${label.toLowerCase()}.`, type: 'range', min, max, step, default: def, advanced,
 }) // prettier-ignore
@@ -46,38 +41,7 @@ const qwen: ModelSpec = {
   files: [{ path: 'model.onnx', bytes: 2_900_000_000, sha256: hash }],
 } // prettier-ignore
 
-const phonon: ModelSpec = {
-  ...common,
-  id: 'phonon', name: 'Phonon 31M', engine: 'phonon', order: 60,
-  tagline: 'Starts to speak at once', description: 'A small English model that starts very quickly.',
-  licence: { name: 'MIT', url: 'https://example.com/mit', nonCommercial: false },
-  languages: [{ code: 'en', name: 'English' }],
-  defaultLanguage: 'en',
-  capabilities: { ...none, seed: true },
-  controls: [speed(0.9, 1.1)],
-  tips: ['Good for short announcements.'],
-  variants: [{ id: 'full', label: 'Full quality', help: 'The only version.', peakMemoryMB: 300, rtf: 0.3, recommended: true }],
-  voices: [voice('nova', 'Nova', 'female', [], { default: true })],
-  files: [{ path: 'model.onnx', bytes: 63_000_000, sha256: hash }],
-} // prettier-ignore
-
-const chatterbox: ModelSpec = {
-  ...common,
-  id: 'chatterbox', name: 'Chatterbox Nano', engine: 'chatterbox', order: 70,
-  tagline: 'Laughs, sighs and copies voices', description: 'An English model with sound tags that can copy a voice.',
-  licence: { name: 'MIT', url: 'https://example.com/mit', nonCommercial: false },
-  languages: [{ code: 'en', name: 'English' }],
-  defaultLanguage: 'en',
-  capabilities: { ...none, cloning: true, seed: true },
-  controls: [range('exaggeration', 'Expression', 0, 1, 0.05, 0.5)],
-  tags: [{ id: 'laugh', text: '[laugh]', label: 'Laugh', tip: 'A short laugh', tested: true }],
-  tips: ['Less expression sounds calmer.'],
-  variants: [{ id: 'full', label: 'Full quality', help: 'The only version.', peakMemoryMB: 2400, rtf: 2.1, recommended: true }],
-  voices: [voice('standard', 'Standard', 'female', [], { default: true })],
-  files: [{ path: 'model.onnx', bytes: 573_000_000, sha256: hash }],
-} // prettier-ignore
-
-const planned = [phonon, chatterbox, qwen]
+const planned = [qwen]
 const real = Object.values(import.meta.glob<ModelSpec>('../../../catalog/*.json', { eager: true, import: 'default' }))
 
 export const specs: ModelSpec[] = [...real, ...planned.filter((s) => !real.some((r) => r.engine === s.engine || r.id === s.id))]

@@ -1,4 +1,5 @@
 import { api } from '../lib/api'
+import { incompleteParts } from '../lib/format'
 import type { Clip, Job, Trace } from '../lib/types'
 import { history } from './history.svelte'
 import { player } from './player.svelte'
@@ -26,6 +27,14 @@ function stopped(j: Job): string {
 function sameAsBefore(clip: Clip) {
   const teach = { label: 'Teach a pronunciation', run: () => ui.open({ kind: 'pronounce', word: '' }) }
   ui.toast(`This part sounds the same as before, as it always does with ${clip.modelName}. Teach a pronunciation to change it.`, teach)
+}
+
+/** The model lost its way, so some of the text may not have been spoken. */
+function wordsMissing(clip: Clip) {
+  const first = clip.sections.findIndex((s) => s.incomplete)
+  const show = { label: `Show part ${first + 1}`, run: () => player.show(clip, first) }
+  const text = `Words may be missing ${incompleteParts(clip.sections)}. Listen to it, and make it again if they are.`
+  ui.toast(text, clip.sections.length > 1 ? show : undefined)
 }
 
 /** The clip being made. */
@@ -99,6 +108,7 @@ class Jobs {
     }
     if (j.clip) this.#take(j.clip, j.redo)
     if (j.clip && j.trace?.unchanged) sameAsBefore(j.clip)
+    if (j.clip && j.trace?.sections.some((s) => s.incomplete)) wordsMissing(j.clip)
     if (j.state === 'cancelled') ui.toast(stopped(j))
     if (j.state === 'failed') {
       const message = j.redo ? `${j.error} The clip was not changed.` : j.error

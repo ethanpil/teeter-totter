@@ -1,4 +1,4 @@
-import type { Clip, Control } from './types'
+import type { Clip, Control, Section } from './types'
 
 /** Download and disk sizes in decimal units, as file managers and stores show them. */
 export function bytes(n: number): string {
@@ -94,6 +94,14 @@ export function sentenceList(words: string[]): string {
 
 export function count(n: number, one: string, many = one + 's'): string {
   return `${n.toLocaleString('en-GB')} ${n === 1 ? one : many}`
+}
+
+/** Says where words may be missing in a clip, for example "in parts 2 and 4", or "" if nowhere. */
+export function incompleteParts(sections: Section[]): string {
+  const parts = sections.flatMap((s, i) => (s.incomplete ? [String(i + 1)] : []))
+  if (parts.length === 0) return ''
+  if (sections.length === 1) return 'in this clip'
+  return parts.length > 5 ? `in ${parts.length} parts` : `in ${parts.length === 1 ? 'part' : 'parts'} ${sentenceList(parts)}`
 }
 
 export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
