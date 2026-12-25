@@ -1,0 +1,43 @@
+name: Model files
+
+# Adds the model files that the catalog asks for to the release "models-v1",
+# where the app looks for them. Files are never replaced or removed, so it can
+# run at any time: whatever is there already is skipped. See docs/MODELS.md.
+on:
+  push:
+    branches: [main]
+    paths: [catalog/**, tools/mirror/**, tools/convert/**, .github/workflows/models.yml]
+  workflow_dispatch:
+
+permissions: { contents: write }
+
+# A run that is in the middle of an upload must not be stopped.
+concurrency: { group: models, cancel-in-progress: false }
+
+defaults: { run: { shell: bash } }
+
+env: { GOTOOLCHAIN: local }
+
+jobs:
+  mirror:
+    name: Copy
+    if: github.repository == 'ethanpil/teeter-totter'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: { go-version-file: go.mod, cache-dependency-path: go.sum }
+      - name: Make room on the disk
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h "$RUNNER_TEMP"
+      - name: Python packages for the conversions
+        run: |
+          python3 -m venv "$RUNNER_TEMP/python"
+          "$RUNNER_TEMP/python/bin/pip" install --require-hashes --only-binary :all: -r tools/convert/requirements.txt
+      - name: Add the missing files
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: go run ./tools/mirror -upload -python "$RUNNER_TEMP/python/bin/python"
+      - name: Ask for every file as the app does
+        run: go run ./tools/mirror -check
