@@ -186,4 +186,4 @@ var neverEnds = map[string]map[string]bool{
 }
 
 var beforeNumber = wordSet(`no nos nr vol vols fig figs p pp ch sec art eq ref ext tel jan feb mar apr jun jul aug sep
-	sept oct nov dec approx est ca c n núm pág pag blz str s č`)
+	sept oct nov dec mon tue tues wed thu thur thurs fri approx est ca c n núm pág pag blz str s č`)

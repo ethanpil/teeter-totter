@@ -59,6 +59,11 @@ func TestTidyMoney(t *testing.T) {
 		{"USD 50, 50 USD, $50 USD", "fifty US dollars, fifty US dollars, fifty US dollars"},
 		{"US$5 and C$20", "five US dollars and twenty Canadian dollars"},
 		{"$4.50/hour", "four dollars and fifty cents per hour"},
+		{"$1,234,567,890.50", "one billion two hundred thirty-four million five hundred sixty-seven thousand eight hundred ninety dollars and fifty cents"},
+		{"$2500000000 and £1,000,000,000", "two billion five hundred million dollars and one billion pounds"},
+		{"$4.50-$5.50", "four dollars and fifty cents to five dollars and fifty cents"},
+		{"9.99 € and 5.5 EUR", "nine euros and ninety-nine cents and five point five euros"},
+		{"$1,850/mo and $3.99/gal", "one thousand eight hundred fifty dollars per month and three dollars and ninety-nine cents per gallon"},
 		{"the $ sign", "the dollars sign"},
 	})
 }
@@ -99,6 +104,27 @@ func TestTidyYears(t *testing.T) {
 		{"in 1900, 1905, 2000, 2005, 2010 and 2024", "in nineteen hundred, nineteen oh five, two thousand, two thousand five, twenty ten and twenty twenty-four"},
 		{"in 1066 and 2100", "in one thousand sixty-six and two thousand one hundred"},
 		{"the 1990s, '80s, 70s and 1900s", "the nineteen nineties, eighties, seventies and nineteen hundreds"},
+		{"in the 60s, 50s and 40s", "in the sixties, fifties and forties"},
+		{"in his 30s and her mid-20s", "in his thirties and her mid twenties"},
+		{"a 60s diner and 90s kids", "a sixties diner and nineties kids"},
+		{"the low 40s, the '00s and the 100s", "the low forties, the two thousands and the hundreds"},
+		{"10s of thousands of people and 100s of others", "tens of thousands of people and hundreds of others"},
+		{"the 1920s-30s and the 50s-60s", "the nineteen twenties to thirties and the fifties to sixties"},
+		{"a pair of 8s, two 5s and three 9s", "a pair of eights, two fives and three nines"},
+		{"size 6s and 7s, B-52s, Boeing 747s and 737s", "size sixes and sevens, B fifty-twos, Boeing seven hundred forty-sevens and seven hundred thirty-sevens"},
+	})
+}
+
+func TestTidySeconds(t *testing.T) {
+	checkTidy(t, "en-US", []tidyCase{
+		{"5s, 45s and 0.5s", "five seconds, forty-five seconds and zero point five seconds"},
+		{"wait 30s", "wait thirty seconds"},
+		{"from 60s to 20s", "from sixty seconds to twenty seconds"},
+		{"rest for 90s or 60-80s", "rest for ninety seconds or sixty to eighty seconds"},
+		{"the 30s timer and a 60s break", "the thirty second timer and a sixty second break"},
+		{"the first 10s of the clip", "the first ten seconds of the clip"},
+		{"an iPhone 5s", "an iPhone five s"},
+		{"30s-60s, took 125s, two 5s pauses", "thirty seconds to sixty seconds, took one hundred twenty-five seconds, two five second pauses"},
 	})
 }
 
@@ -116,6 +142,13 @@ func TestTidyDates(t *testing.T) {
 		{"25/12/2024", "December twenty-fifth, twenty twenty-four"},
 		{"1/2/24 and 1/2/85", "January second, twenty twenty-four and January second, nineteen eighty-five"},
 		{"on 12/25", "on December twenty-fifth"},
+		{"due on 1/2, RSVP by 3/4, Friday 1/5", "due on January second, RSVP by March fourth, Friday January fifth"},
+		{"from 12/24 to 1/2", "from December twenty-fourth to January second"},
+		{"from 1/5 to 1/20", "from January fifth to January twentieth"},
+		{"by 1/15 and by 01/02", "by January fifteenth and by January second"},
+		{"closed 12/24 through 1/2, sale ends 1/31", "closed December twenty-fourth through January second, sale ends January thirty-first"},
+		{"effective 1/1 through 3/31, expires 4/30", "effective January first through March thirty-first, expires April thirtieth"},
+		{"the deadline is 1/15, closed until 1/2", "the deadline is January fifteenth, closed until January second"},
 		{"15.03.2024", "March fifteenth, twenty twenty-four"},
 		{"Sept 2020", "September twenty twenty"},
 		{"Mon-Fri and Sat.-Sun. off", "Monday to Friday and Saturday to Sunday off"},
@@ -140,6 +173,7 @@ func TestTidyTimes(t *testing.T) {
 		{"see you at 5 p.m.", "see you at five PM."},
 		{"a 3:1 ratio, 16:9", "a three to one ratio, sixteen to nine"},
 		{"7 o'clock", "seven o'clock"},
+		{"3:43.13, 1:05.3 and 0:58.2", "three minutes and forty-three point one three seconds, one minute and five point three seconds and fifty-eight point two seconds"},
 	})
 }
 
@@ -156,6 +190,10 @@ func TestTidyUnits(t *testing.T) {
 		{"50%, 100 % and 5–10%", "fifty percent, one hundred percent and five to ten percent"},
 		{"20°C, 98.6°F, -5 °C, 45°, 25℃", "twenty degrees Celsius, ninety-eight point six degrees Fahrenheit, minus five degrees Celsius, forty-five degrees, twenty-five degrees Celsius"},
 		{"5 in the morning, a 5in pipe", "five in the morning, a five inch pipe"},
+		{"1/8 in. thick, 72 bpm", "one eighth inch thick, seventy-two beats per minute"},
+		{"a 30 min. lunch", "a thirty minute lunch"},
+		{"5km-10km, 5%-10%", "five kilometers to ten kilometers, five percent to ten percent"},
+		{"a 60 W bulb at 45 W. 34th St. or 120 W Main St.", "a sixty watt bulb at forty-five W thirty-fourth Street or one hundred twenty W Main Street."},
 		{`He is 5'10" tall`, "He is five foot ten tall"},
 		{"1920x1080, 3 x 4, 10x faster", "one thousand nine hundred twenty by one thousand eighty, three by four, ten times faster"},
 	})
@@ -167,6 +205,12 @@ func TestTidyFractions(t *testing.T) {
 		{"1 1/2 cups and 2 3/4 miles", "one and a half cups and two and three quarters miles"},
 		{"1½ cups, ½ cup", "one and a half cups, one half cup"},
 		{"rated 7/10, open 24/7", "rated seven out of ten, open twenty-four seven"},
+		{"reduced by 1/2, from 1/4 to 1/2 cup", "reduced by one half, from one quarter to one half cup"},
+		{"after 1/2 hour, on 1/2 of it, on 1/4 acre", "after one half hour, on one half of it, on one quarter acre"},
+		{"until 1/2 the water is gone, until 1/2 is left", "until one half the water is gone, until one half is left"},
+		{`through 3/4" oak`, `through three quarters" oak`},
+		{"50/50, 20/20 vision", "fifty fifty, twenty twenty vision"},
+		{"1-1/2 cups, 1/2-3/4 cup, 1/2-inch", "one and a half cups, one half to three quarters cup, one half-inch"},
 		{"120/80", "one hundred twenty over eighty"},
 	})
 }
@@ -184,6 +228,12 @@ func TestTidyCodes(t *testing.T) {
 		{"1.2.3 and v2.4 and v3", "one point two point three and version two point four and version three"},
 		{"Version v2", "Version two"},
 		{"a V8 engine", "a V eight engine"},
+		{"a 12-4-1 record", "a twelve, four, one record"},
+		{"sort code 12-34-56", "sort code one two, three four, five six"},
+		{"a 401k, 401(k)s, a 403b, 501(c)(3), 501c3", "a four oh one k, four oh one k's, a four oh three b, five oh one c three, five oh one c three"},
+		{"$401k and 1080p", "four hundred one thousand dollars and ten eighty p"},
+		{"Springfield, IL 62704 and Reno, NV 89501-1234", "Springfield, IL six two seven zero four and Reno, NV eight nine five zero one, one two three four"},
+		{"call 911 about 911 cars", "call nine one one about nine hundred eleven cars"},
 		{"192.168.1.1", "one hundred ninety-two dot one hundred sixty-eight dot one dot one"},
 	})
 }
@@ -221,6 +271,21 @@ func TestTidyRomanNumerals(t *testing.T) {
 		{"I think Part I is good", "I think Part one is good"},
 		{"Malcolm X, vitamin C, an XL shirt", "Malcolm X, vitamin C, an XL shirt"},
 		{"Chapter I.", "Chapter one."},
+		{"USB Type C, Appendix C, Section L", "USB Type C, Appendix C, Section L"},
+		{"Vitamin D, Section D, Type X, Class X", "Vitamin D, Section D, Type X, Class X"},
+		{"Class V, Chapter X, Title X, Appendix V", "Class five, Chapter ten, Title ten, Appendix V"},
+		{"Type I diabetes and World War I veterans", "Type one diabetes and World War one veterans"},
+		{"Phase I clinical trials", "Phase one clinical trials"},
+		{"Henry V fought George V. Higgins", "Henry the fifth fought George V Higgins"},
+	})
+}
+
+func TestTidyDrips(t *testing.T) {
+	for _, s := range []string{"The IV was removed", "An IV drip", "Her IV", "After IV therapy", "Start IV fluids", "Mary's IV", "Nurses give IV iron", "Restart IV"} {
+		checkTidy(t, "en-US", []tidyCase{{s, s}})
+	}
+	checkTidy(t, "en-US", []tidyCase{
+		{"Rocky IV, Stage IV cancer, John Smith IV", "Rocky four, Stage four cancer, John Smith the fourth"},
 	})
 }
 

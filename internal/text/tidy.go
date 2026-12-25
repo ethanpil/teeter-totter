@@ -30,6 +30,8 @@ type tidier struct {
 	b        strings.Builder
 	last     rune // last character written
 	spoken   bool // it was written by say
+	dateEnd  int  // where the last date written in numbers ended
+	manyEnd  int  // where the last decade, such as "the 60s", ended
 	shout    int  // words in capitals before this position are shouted
 }
 
@@ -62,6 +64,23 @@ func (t *tidier) copy(end int) {
 
 // before is the character in the source just before the reading position.
 func (t *tidier) before() rune { return lastRune(t.s[:t.i]) }
+
+// recent is the last bit of source before the reading position, enough to look
+// for a word or two.
+func (t *tidier) recent() string { return t.s[max(0, t.i-30):t.i] }
+
+// continues reports whether only a word such as "to" or "and" stands between
+// end, where something was read, and the reading position.
+func (t *tidier) continues(end int) bool {
+	if end == 0 || t.i-end > 10 {
+		return false
+	}
+	switch strings.TrimSpace(t.s[end:t.i]) {
+	case "to", "through", "and", "or", "-", "–", ",", ", and", ", or":
+		return true
+	}
+	return false
+}
 
 // at returns the source byte at j, or 0 past the end.
 func (t *tidier) at(j int) byte {

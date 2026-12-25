@@ -191,11 +191,12 @@ func (t *tidier) singleInitial(end int) {
 		t.say(full, end)
 		return
 	}
-	if t.roman(string(c), end-1) {
+	middle := isUpper(c) && isUpper(firstByte(following)) && !startsSentence(following) // George V. Higgins
+	if (!middle || numberedThings[wordBefore(t.s, t.i)]) && t.roman(string(c), end-1) {
 		return
 	}
 	t.copy(end - 1)
-	if isUpper(c) && isUpper(firstByte(following)) && !startsSentence(following) {
+	if middle || reStreetAhead.MatchString(t.s[end-1:]) {
 		t.i = end
 	}
 }
@@ -378,6 +379,14 @@ var regnalNames = wordSet(`Henry Louis Elizabeth George Charles William Edward J
 
 var rulers = wordSet(`King Queen Pope Emperor Empress Tsar Czar Kaiser Prince Princess Duke Sultan Pharaoh Saint`)
 
+// countedInTens are numbered things where X is ten. Elsewhere, as in "Type X",
+// it is more often the letter.
+var countedInTens = wordSet(`Chapter Volume Vol Book Act Scene Article Title Part Bowl Mark Psalm Canto Tier Apollo
+	chapter volume book act scene article part tier`)
+
+// numeralNouns make the "I" before them a number even after a small letter.
+var numeralNouns = wordSet(`cancer clinical diabetes error errors studies study trauma trial trials`)
+
 // afterNumeral are words that follow "Part I" but not the word "I".
 var afterNumeral = wordSet(`of is was and or to in on begins starts ends covers has with from at as by the`)
 
@@ -385,7 +394,7 @@ var afterNumeral = wordSet(`of is was and or to in on begins starts ends covers 
 // is nearly always the word, so it needs more proof.
 func (t *tidier) roman(w string, end int) bool {
 	value := romanValue(w)
-	if value == "" || t.i == 0 || t.at(t.i-1) != ' ' {
+	if value == "" || strings.Trim(w, "CL") == "" || t.i == 0 || t.at(t.i-1) != ' ' { // Appendix C
 		return false
 	}
 	previous := wordBefore(t.s, t.i)
@@ -395,12 +404,16 @@ func (t *tidier) roman(w string, end int) bool {
 	}
 	following := strings.TrimLeft(t.s[end:], " ")
 	next := following[:wordEnd(following, 0)]
-	alone := next == "" || afterNumeral[next]
 	number := func() { t.say(t.cardinal(value), end) }
 	switch {
-	case numberedThings[previous] && (w != "I" || alone && isUpper(previous[0]) || nothingAfter(following)):
+	case numberedThings[previous]:
+		if !isPartNumber(w, previous, following) && beforeThat+previous != "WorldWar" {
+			return false
+		}
 		number()
-	case regnalNames[previous] && w != "C" && w != "L" && w != "X" && (len(w) > 1 || rulers[beforeThat] || next == "" || next == "of"),
+	case w == "IV" && isDrip(previous, next):
+		return false
+	case regnalNames[previous] && w != "X" && (len(w) > 1 || rulers[beforeThat] || next == "" || next == "of" || w == "V" && !isUpper(next[0])),
 		len(w) > 1 && isGeneration(w) && regnalNames[beforeThat] && isName(previous): // John Smith III
 		t.say("the "+t.ordinal(value), end)
 	case len(w) > 1 && isGeneration(w) && isName(previous): // Rocky II
@@ -409,6 +422,33 @@ func (t *tidier) roman(w string, end int) bool {
 		return false
 	}
 	return true
+}
+
+// isPartNumber decides whether w counts the thing before it, as in "Part V".
+// Single letters may be just that.
+func isPartNumber(w, thing, following string) bool {
+	switch w {
+	case "I":
+		next := following[:wordEnd(following, 0)]
+		return numeralNouns[next] || nothingAfter(following) || isUpper(thing[0]) && (next == "" || afterNumeral[next])
+	case "V":
+		return !strings.EqualFold(thing, "appendix")
+	case "X":
+		return countedInTens[thing]
+	}
+	return true
+}
+
+var (
+	beforeDrip = wordSet(`Start Started Restart Stop Begin Continue Discontinue Give Insert Place Replace Remove Connect
+		Disconnect Check Hang Flush Change Administer Prepare Use New During Through Via Per Any Until Since`)
+	afterDrip = wordSet(`access antibiotics bag bags catheter contrast drip drips drug drugs fluid fluids infusion infusions
+		iron line lines medication medications needle pole pump pumps push sedation site therapy treatment tube`)
+)
+
+// isDrip reports an IV in a vein, rather than the four in "Rocky IV".
+func isDrip(previous, next string) bool {
+	return sentenceOpeners[previous] || beforeDrip[previous] || strings.HasSuffix(previous, "'s") || afterDrip[strings.ToLower(next)]
 }
 
 // isGeneration leaves out numerals that could be ordinary letters, such as CC.

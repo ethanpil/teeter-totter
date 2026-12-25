@@ -95,9 +95,10 @@ func (t *tidier) money(c *currency, j int) bool {
 		return false
 	}
 	n := scanNumber(t.s, j)
+	n.grouped = true // a price is never a code, however long it is
 	scale, end := moneyScale(t.s, n.end)
-	if more, next, ok := t.moneyRange(n, scale, end); ok {
-		t.say(sign+more+" "+c.many, next)
+	if words, next, ok := t.moneyRange(n, scale, c, end); ok {
+		t.say(sign+words, next)
 		t.per()
 		return true
 	}
@@ -113,15 +114,20 @@ func (t *tidier) money(c *currency, j int) bool {
 	return true
 }
 
-// moneyRange reads the second half of "$5-10" and "$5m–$10m".
-func (t *tidier) moneyRange(n amount, scale string, end int) (words string, next int, ok bool) {
+// moneyRange says "$5-10", "$5m–$10m" and "$4.50-$5".
+func (t *tidier) moneyRange(n amount, scale string, c *currency, end int) (words string, next int, ok bool) {
 	m := reMoneyRange.FindString(t.s[end:])
 	if m == "" {
 		return "", 0, false
 	}
 	second := scanNumber(t.s, end+len(m)-1)
+	second.grouped = true
 	secondScale, next := moneyScale(t.s, second.end)
-	return t.words(n) + scale + " to " + t.words(second) + secondScale, next, true
+	first := t.words(n) + scale
+	if len(n.frac) == 2 || len(second.frac) == 2 {
+		first = t.price(n, scale, c, false)
+	}
+	return first + " to " + t.price(second, secondScale, c, false), next, true
 }
 
 var reMoneyRange = regexp.MustCompile(`^ ?[-–—] ?[$£€¥]?\d`)
@@ -141,7 +147,7 @@ func (t *tidier) price(n amount, scale string, c *currency, single bool) string 
 		case whole == "":
 			return cents
 		default:
-			return t.cardinal(n.whole) + " " + c.name(n.whole == "1") + " and " + cents
+			return t.words(amount{whole: n.whole, grouped: n.grouped}) + " " + c.name(n.whole == "1") + " and " + cents
 		}
 		n.frac = ""
 	}

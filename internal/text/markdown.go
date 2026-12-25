@@ -27,9 +27,15 @@ func StripMarkdown(src string) string {
 }
 
 var (
-	frontMatter  = regexp.MustCompile(`\A---\n(?:[^\n]*\n)*?(?:---|\.\.\.)\n`)
+	// frontMatter is a block of "key: value" lines at the very start. Every line
+	// has to look like one, because other text between two rules has to stay. A
+	// first key with a capital is more often a speaker or "Note:".
+	frontMatter = regexp.MustCompile(`\A---[ \t]*\n(?:["']?[a-z][\w-]*["']?|Title|Author|Date|Tags)` + metadataValue +
+		`(?:["']?[\w-]+["']?` + metadataValue + `|[ \t]+[^\n]*\n|- [^\n]*\n|#[^\n]*\n|[\]}]\n|\n)*?(?:---|\.\.\.)[ \t]*(?:\n|\z)`)
 	tooManyLines = regexp.MustCompile(`\n{3,}`)
 )
+
+const metadataValue = `:(?:[ \t][^\n]*)?\n`
 
 type stripper struct {
 	source []byte

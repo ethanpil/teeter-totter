@@ -32,6 +32,7 @@ func TestSentences(t *testing.T) {
 		{"en-US", "In 2024.| Then more."},
 		{"en-US", "See No. 7 and p. 5.| Done."},
 		{"en-US", "She said no.| Then she left."},
+		{"en-US", "Come on Tues. 3/14 at noon.| Bring food."},
 		{"en-US", "Apples, pears, etc.| Next we eat."},
 		{"en-US", "Fruit, e.g. apples, is good."},
 		{"en-US", "Wait... what?| Yes..."},
