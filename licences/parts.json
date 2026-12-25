@@ -1,0 +1,317 @@
+[
+  {
+    "title": "Native parts",
+    "parts": [
+      {
+        "name": "espeak-ng and its data",
+        "version": "commit 724808c5a83f9ef95fdd0db886ba7ba537ff224a",
+        "licence": "GPL-3.0-or-later",
+        "file": "native/espeak-ng.txt",
+        "note": "Pronunciation. https://github.com/espeak-ng/espeak-ng"
+      },
+      {
+        "name": "LAME",
+        "version": "3.100",
+        "licence": "LGPL-2.0-or-later",
+        "file": "native/lame.txt",
+        "note": "MP3 encoder. https://lame.sourceforge.io"
+      },
+      {
+        "name": "ONNX Runtime",
+        "version": "1.28.3; on macOS 1.28.2",
+        "licence": "MIT",
+        "file": "native/onnxruntime.txt",
+        "note": "Runs the voice models. https://onnxruntime.ai. The macOS files were built by the sherpa-onnx project (sherpa-onnx-go-macos v2.0.4)."
+      },
+      {
+        "name": "dr_mp3",
+        "version": "commit aec2dd20667f54acfdb66031217df6d240f56c52",
+        "licence": "Public domain or MIT-0",
+        "file": "native/dr_mp3.txt",
+        "note": "MP3 decoder, based on minimp3. https://github.com/mackron/dr_libs"
+      },
+      {
+        "name": "miniaudio",
+        "version": "0.11.26",
+        "licence": "Public domain or MIT-0",
+        "file": "native/miniaudio.txt",
+        "note": "Playback and recording, part of malgo. https://miniaud.io"
+      },
+      {
+        "name": "Piper",
+        "version": "commit d38c23a6bfcd8f35341a01f44136883a622402bd",
+        "licence": "GPL-3.0-or-later",
+        "file": "native/piper.txt",
+        "note": "Its text handling was rewritten in Go. https://github.com/OHF-Voice/piper1-gpl"
+      },
+      {
+        "name": "Nakdimon",
+        "version": "copy in Piper",
+        "licence": "MIT",
+        "file": "native/nakdimon.txt",
+        "note": "Hebrew vowels. Its tables are in the app; its model is downloaded with the Hebrew voice. https://github.com/elazarg/nakdimon"
+      },
+      {
+        "name": "libtashkeel",
+        "version": "copy in Piper",
+        "licence": "MIT",
+        "file": "native/libtashkeel.txt",
+        "note": "Arabic vowels. Its tables are in the app; its model is downloaded with the Arabic voices. https://github.com/mush42/libtashkeel"
+      },
+      {
+        "name": "Go",
+        "version": "1.26",
+        "licence": "BSD-3-Clause",
+        "file": "native/go.txt",
+        "note": "Runtime and standard library. https://go.dev"
+      },
+      {
+        "name": "mingw-w64 and libgcc",
+        "version": "of the compiler",
+        "licence": "ZPL-2.1 and others; GPL-3.0-or-later with exception",
+        "file": "native/mingw-w64.txt",
+        "note": "Windows only. https://www.mingw-w64.org"
+      },
+      {
+        "name": "Microsoft Visual C++ runtime",
+        "version": "14.40 or later",
+        "licence": "Microsoft, distributable",
+        "file": "native/microsoft-visual-cpp-runtime.txt",
+        "note": "Windows only"
+      }
+    ]
+  },
+  {
+    "title": "Word lists",
+    "parts": [
+      {
+        "name": "Pronunciation dictionaries",
+        "version": "misaki commit fba1236595f2d2bf21d414ba6e57d25256afada3",
+        "licence": "Apache-2.0 and BSD-2-Clause",
+        "file": "words/pronunciation-dictionaries.txt",
+        "note": "Made from misaki, Kitten TTS 2 and the CMU Pronouncing Dictionary. https://github.com/hexgrad/misaki"
+      },
+      {
+        "name": "Word list of the text check",
+        "version": "SCOWL as packaged by Debian",
+        "licence": "Free for any use, see the text; BSD-2-Clause",
+        "file": "words/word-list-of-the-text-check.txt",
+        "note": "Made from SCOWL and the CMU Pronouncing Dictionary. http://wordlist.aspell.net"
+      }
+    ]
+  },
+  {
+    "title": "Go modules",
+    "parts": [
+      {
+        "name": "github.com/abadojack/whatlanggo",
+        "version": "v1.0.1",
+        "licence": "MIT",
+        "file": "go/github.com_abadojack_whatlanggo.txt"
+      },
+      {
+        "name": "github.com/ebitengine/purego",
+        "version": "v0.11.3",
+        "licence": "Apache-2.0",
+        "file": "go/github.com_ebitengine_purego.txt"
+      },
+      {
+        "name": "github.com/gen2brain/malgo",
+        "version": "v0.11.28",
+        "licence": "Unlicense",
+        "file": "go/github.com_gen2brain_malgo.txt"
+      },
+      {
+        "name": "github.com/go-ole/go-ole",
+        "version": "v1.3.0",
+        "licence": "MIT",
+        "file": "go/github.com_go-ole_go-ole.txt"
+      },
+      {
+        "name": "github.com/shirou/gopsutil/v4",
+        "version": "v4.26.11",
+        "licence": "BSD-3-Clause",
+        "file": "go/github.com_shirou_gopsutil_v4.txt"
+      },
+      {
+        "name": "github.com/tklauser/go-sysconf",
+        "version": "v0.4.0",
+        "licence": "BSD-3-Clause",
+        "file": "go/github.com_tklauser_go-sysconf.txt"
+      },
+      {
+        "name": "github.com/wailsapp/wails/v3",
+        "version": "v3.2.0",
+        "licence": "MIT",
+        "file": "go/github.com_wailsapp_wails_v3.txt"
+      },
+      {
+        "name": "github.com/yalue/onnxruntime_go",
+        "version": "v1.32.1",
+        "licence": "MIT",
+        "file": "go/github.com_yalue_onnxruntime_go.txt"
+      },
+      {
+        "name": "github.com/yuin/goldmark",
+        "version": "v1.8.8",
+        "licence": "MIT",
+        "file": "go/github.com_yuin_goldmark.txt"
+      },
+      {
+        "name": "github.com/yusufpapurcu/wmi",
+        "version": "v1.2.4",
+        "licence": "MIT",
+        "file": "go/github.com_yusufpapurcu_wmi.txt"
+      },
+      {
+        "name": "golang.org/x/mod",
+        "version": "v0.43.0",
+        "licence": "BSD-3-Clause",
+        "file": "go/golang.org_x_mod.txt"
+      },
+      {
+        "name": "golang.org/x/sys",
+        "version": "v0.51.0",
+        "licence": "BSD-3-Clause",
+        "file": "go/golang.org_x_sys.txt"
+      },
+      {
+        "name": "golang.org/x/term",
+        "version": "v0.46.0",
+        "licence": "BSD-3-Clause",
+        "file": "go/golang.org_x_term.txt"
+      },
+      {
+        "name": "golang.org/x/text",
+        "version": "v0.45.0",
+        "licence": "BSD-3-Clause",
+        "file": "go/golang.org_x_text.txt"
+      }
+    ]
+  },
+  {
+    "title": "Interface",
+    "parts": [
+      {
+        "name": "@codemirror/autocomplete",
+        "version": "6.20.4",
+        "licence": "MIT",
+        "file": "web/codemirror_autocomplete.txt"
+      },
+      {
+        "name": "@codemirror/commands",
+        "version": "6.11.2",
+        "licence": "MIT",
+        "file": "web/codemirror_commands.txt"
+      },
+      {
+        "name": "@codemirror/language",
+        "version": "6.13.1",
+        "licence": "MIT",
+        "file": "web/codemirror_language.txt"
+      },
+      {
+        "name": "@codemirror/lint",
+        "version": "6.9.8",
+        "licence": "MIT",
+        "file": "web/codemirror_lint.txt"
+      },
+      {
+        "name": "@codemirror/state",
+        "version": "6.7.6",
+        "licence": "MIT",
+        "file": "web/codemirror_state.txt"
+      },
+      {
+        "name": "@codemirror/streamparser",
+        "version": "6.0.0",
+        "licence": "MIT",
+        "file": "web/codemirror_streamparser.txt"
+      },
+      {
+        "name": "@codemirror/view",
+        "version": "6.44.5",
+        "licence": "MIT",
+        "file": "web/codemirror_view.txt"
+      },
+      {
+        "name": "@lezer/common",
+        "version": "1.5.7",
+        "licence": "MIT",
+        "file": "web/lezer_common.txt"
+      },
+      {
+        "name": "@lezer/highlight",
+        "version": "1.2.5",
+        "licence": "MIT",
+        "file": "web/lezer_highlight.txt"
+      },
+      {
+        "name": "@lezer/lr",
+        "version": "1.4.14",
+        "licence": "MIT",
+        "file": "web/lezer_lr.txt"
+      },
+      {
+        "name": "@marijn/find-cluster-break",
+        "version": "1.0.4",
+        "licence": "MIT",
+        "file": "web/marijn_find-cluster-break.txt"
+      },
+      {
+        "name": "@popperjs/core",
+        "version": "2.11.8",
+        "licence": "MIT",
+        "file": "web/popperjs_core.txt"
+      },
+      {
+        "name": "@wailsio/runtime",
+        "version": "3.2.0",
+        "licence": "MIT",
+        "file": "web/wailsio_runtime.txt"
+      },
+      {
+        "name": "bootstrap",
+        "version": "5.3.9",
+        "licence": "MIT",
+        "file": "web/bootstrap.txt"
+      },
+      {
+        "name": "bootstrap-icons",
+        "version": "1.13.2",
+        "licence": "MIT",
+        "file": "web/bootstrap-icons.txt"
+      },
+      {
+        "name": "crelt",
+        "version": "1.0.7",
+        "licence": "MIT",
+        "file": "web/crelt.txt"
+      },
+      {
+        "name": "esm-env",
+        "version": "1.2.2",
+        "licence": "MIT",
+        "file": "web/esm-env.txt"
+      },
+      {
+        "name": "style-mod",
+        "version": "4.1.5",
+        "licence": "MIT",
+        "file": "web/style-mod.txt"
+      },
+      {
+        "name": "svelte",
+        "version": "5.63.0",
+        "licence": "MIT",
+        "file": "web/svelte.txt"
+      },
+      {
+        "name": "w3c-keyname",
+        "version": "2.2.8",
+        "licence": "MIT",
+        "file": "web/w3c-keyname.txt"
+      }
+    ]
+  }
+]

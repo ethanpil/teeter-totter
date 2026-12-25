@@ -1,0 +1,10 @@
+The Windows version comes with four files of the Microsoft Visual C++ runtime:
+msvcp140.dll, msvcp140_1.dll, vcruntime140.dll and vcruntime140_1.dll.
+
+Copyright (c) Microsoft Corporation. All rights reserved.
+
+They are unmodified copies of files that Microsoft lists as distributable code
+for Visual Studio 2022:
+https://learn.microsoft.com/visualstudio/releases/2022/redistribution
+
+ONNX Runtime needs them. They are not covered by the licence of Teeter Totter.
