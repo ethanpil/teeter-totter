@@ -172,7 +172,7 @@ type Machine struct {
 type ModelStatus struct {
 	Spec          ModelSpec              `json:"spec"`
 	Fit           map[string]Fit         `json:"fit"`         // by variant
-	Measured      map[string]Measurement `json:"measured"`    // by variant
+	Measured      map[string]Measurement `json:"measured"`    // by variant, or variant/voice for a voice with figures of its own
 	BestVariant   string                 `json:"bestVariant"` // recommended here
 	Installed     []string               `json:"installed"`   // File.Path of every verified file
 	DiskBytes     int64                  `json:"diskBytes"`   // used by downloads

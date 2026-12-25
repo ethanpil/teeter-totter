@@ -108,7 +108,8 @@ class Jobs {
     }
     if (j.clip) this.#take(j.clip, j.redo)
     if (j.clip && j.trace?.unchanged) sameAsBefore(j.clip)
-    if (j.clip && j.trace?.sections.some((s) => s.incomplete)) wordsMissing(j.clip)
+    // Both, because a part that could not be saved is in the trace, but not in the clip.
+    if (j.clip && j.trace?.sections.some((s) => s.incomplete) && incompleteParts(j.clip.sections)) wordsMissing(j.clip)
     if (j.state === 'cancelled') ui.toast(stopped(j))
     if (j.state === 'failed') {
       const message = j.redo ? `${j.error} The clip was not changed.` : j.error

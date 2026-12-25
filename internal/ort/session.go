@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"runtime"
+	"runtime/debug"
 	"slices"
 	"sync"
 
@@ -80,7 +81,7 @@ func Open(ctx context.Context, path string, o Options) (*Session, error) {
 	done := make(chan result)
 	go func() {
 		defer func() { <-loading }()
-		s, err := load(path, o)
+		s, err := guarded(path, o)
 		select {
 		case done <- result{s, err}:
 		case <-ctx.Done():
@@ -95,6 +96,17 @@ func Open(ctx context.Context, path string, o Options) (*Session, error) {
 	case <-ctx.Done():
 		return nil, ctx.Err()
 	}
+}
+
+// guarded turns a panic into an error. Nobody else could: a load has a goroutine of
+// its own, where a panic would end the app.
+func guarded(path string, o Options) (s *Session, err error) {
+	defer func() {
+		if v := recover(); v != nil {
+			s, err = nil, fmt.Errorf("loading %s: internal fault: %v\n%s", filepath.Base(path), v, debug.Stack())
+		}
+	}()
+	return load(path, o)
 }
 
 func load(path string, o Options) (*Session, error) {

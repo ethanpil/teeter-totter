@@ -169,7 +169,9 @@ export interface Speed {
 /** Speed and memory of a variant: measured on this computer if possible, else published. Some voices have their own published figures. */
 export function speedOf(m: Model, v: Variant | undefined, features: string[], voice?: Voice): Speed | undefined {
   if (!v) return undefined
-  const here = m.measured[v.id]
+  // A voice with figures of its own is also measured on its own. Same rule as fit.Checker.Measured.
+  const apart = voice?.rtf || voice?.peakMemoryMB
+  const here = m.measured[apart ? `${v.id}/${voice.id}` : v.id]
   if (here) return { rtf: here.rtf, peakMemory: here.peakMemory, measured: true }
   return { rtf: suits(v, features) ? voice?.rtf || v.rtf : 0, peakMemory: (voice?.peakMemoryMB || v.peakMemoryMB) * 2 ** 20, measured: false }
 }

@@ -161,6 +161,14 @@ func TestCancelledLoad(t *testing.T) {
 	open(t, "steps.onnx", Options{})
 }
 
+func TestPanicWhileLoading(t *testing.T) {
+	broken := Options{Configure: func(*onnx.SessionOptions) error { panic("oh no") }}
+	if s, err := Open(t.Context(), "testdata/steps.onnx", broken); s != nil || err == nil || !strings.Contains(err.Error(), "oh no") {
+		t.Errorf("got %v, %v", s, err)
+	}
+	open(t, "steps.onnx", Options{})
+}
+
 func TestRunNamed(t *testing.T) {
 	s := open(t, "steps.onnx", Options{Threads: 2, Outputs: []string{"present_count", "sum"}})
 	v := must(t)

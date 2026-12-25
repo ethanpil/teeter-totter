@@ -157,6 +157,16 @@ describe('variants', () => {
     expect(speedOf(m, variants[1], [], voice('v', '', [], { rtf: 0.9 }))).toEqual({ rtf: 0.9, peakMemory: 10 * 2 ** 20, measured: false })
   })
 
+  it('keeps a slow voice apart from the others', () => {
+    const slow = voice('slow', '', [], { rtf: 0.9, peakMemoryMB: 20 })
+    const result = (rtf: number) => ({ rtf, peakMemory: 7, loadSecs: 0, firstSound: 0, when: 0 })
+    const m = model('m', { variants }, { measured: { a: result(0.2) } })
+    expect(speedOf(m, variants[0], [], slow)).toEqual({ rtf: 0.9, peakMemory: 20 * 2 ** 20, measured: false })
+    m.measured['a/slow'] = result(1.5)
+    expect(speedOf(m, variants[0], [], slow)).toEqual({ rtf: 1.5, peakMemory: 7, measured: true })
+    expect(speedOf(m, variants[0], [], voice('v', '', []))?.rtf).toBe(0.2)
+  })
+
   it('has no published figure for a processor that a variant is not made for', () => {
     const [a, b] = variants.map((v) => ({ ...v, needs: ['AVX2', 'DOTPROD'] }))
     const m = model('m', { variants: [a, b] }, { measured: { a: { rtf: 9, peakMemory: 7, loadSecs: 0, firstSound: 0, when: 0 } } })

@@ -125,12 +125,16 @@ func TestMeasuredMemoryIsNeverBelowThePublishedFigure(t *testing.T) {
 	}
 }
 
-func TestMeasuredWithHeavyVoiceOnly(t *testing.T) {
+func TestVoicesWithFiguresOfTheirOwnAreMeasuredApart(t *testing.T) {
 	b := newBench(t, computer(8, 6))
 	spec := model("m", 500, 0.5)
 	b.Record(spec, full("heavy"), core.Measurement{RTF: 3, When: 5})
-	if m := b.Measured(spec)["full"]; m.RTF != 3 {
-		t.Errorf("result not shown: %+v", m)
+	got := b.Measured(spec)
+	if m := got["full/heavy"]; m.RTF != 3 || m.PeakMemory != 1000*mb {
+		t.Errorf("result not shown: %+v", got)
+	}
+	if _, ok := got["full"]; ok {
+		t.Errorf("shown for the other voices too: %+v", got)
 	}
 	if got, _ := b.Check(spec, "full", "ann", 0); got.Level != Good {
 		t.Errorf("the heavy voice must not make the others look slow: %+v", got)
@@ -143,6 +147,20 @@ func TestMeasuredFollowsTheClips(t *testing.T) {
 	b.Learn(spec, full("ann"), 60, 120)
 	if m := b.Measured(spec)["full"]; m.RTF != 2 || m.PeakMemory != 500*mb {
 		t.Errorf("%+v", m)
+	}
+}
+
+func TestNewTestReplacesTheLearnedSpeed(t *testing.T) {
+	b := newBench(t, computer(8, 6))
+	spec := model("m", 500, 0.5)
+	b.Record(spec, full("ann"), core.Measurement{RTF: 1})
+	b.Learn(spec, full("ann"), 60, 120) // while the computer was busy
+	b.Record(spec, full("ann"), core.Measurement{RTF: 0.5})
+	if m := b.Measured(spec)["full"]; m.RTF != 0.5 {
+		t.Errorf("shown: %+v", m)
+	}
+	if secs, _ := b.Estimate(spec, full("ann"), 100, false); secs != 50 {
+		t.Errorf("estimate: %v", secs)
 	}
 }
 

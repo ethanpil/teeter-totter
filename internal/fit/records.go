@@ -1,6 +1,7 @@
 package fit
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -155,42 +156,46 @@ func key(spec *core.ModelSpec, variant, voice string) string {
 	return k
 }
 
-// Record stores the result of the built-in speed test.
+// Record stores the result of the built-in speed test. It takes the place of the
+// speed learned from earlier clips.
 func (c *Checker) Record(spec *core.ModelSpec, ch core.Choice, m core.Measurement) error {
 	if m.When == 0 {
 		m.When = time.Now().UnixMilli()
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.book.Measured[key(spec, ch.Variant, ch.Voice)] = m
+	k := key(spec, ch.Variant, ch.Voice)
+	c.book.Measured[k] = m
+	delete(c.book.Pace, k)
 	return c.save()
 }
 
-// Measured returns the results of a model on this computer, by variant: those of
-// the test, with the speed of the clips that were made since. A
-// variant that was only tested with an unusually heavy or light voice shows the
-// latest of those results. The memory is never below the published figure, see
-// needed.
+// Measured returns the results of a model on this computer: those of the test,
+// with the speed of the clips that were made since. They are listed by variant. A
+// voice with figures of its own has results of its own, under variant/voice. The
+// memory is never below the published figure, see needed.
 func (c *Checker) Measured(spec *core.ModelSpec) map[string]core.Measurement {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	out := map[string]core.Measurement{}
+	add := func(name, key string, peakMemoryMB int) {
+		m, tested := c.book.Measured[key]
+		p, learned := c.book.Pace[key]
+		if learned {
+			m.RTF = p.RTF
+		}
+		if tested || learned {
+			m.PeakMemory = needed(int64(peakMemoryMB)*mb, m)
+			out[name] = m
+		}
+	}
 	for _, v := range spec.Variants {
 		base := key(spec, v.ID, "")
-		m, ok := c.book.Measured[base]
-		if !ok {
-			for k, other := range c.book.Measured {
-				if strings.HasPrefix(k, base+"/") && other.When > m.When {
-					m, ok = other, true
-				}
+		add(v.ID, base, v.PeakMemoryMB)
+		for _, voice := range spec.Voices {
+			if k := key(spec, v.ID, voice.ID); k != base {
+				add(v.ID+"/"+voice.ID, k, cmp.Or(voice.PeakMemoryMB, v.PeakMemoryMB))
 			}
-		}
-		if p, learned := c.book.Pace[base]; learned {
-			m.RTF, ok = p.RTF, true
-		}
-		if ok {
-			m.PeakMemory = needed(int64(v.PeakMemoryMB)*mb, m)
-			out[v.ID] = m
 		}
 	}
 	return out

@@ -601,7 +601,7 @@ export interface ModelStatus {
     "fit": { [_ in string]?: Fit } | null;
 
     /**
-     * by variant
+     * by variant, or variant/voice for a voice with figures of its own
      */
     "measured": { [_ in string]?: Measurement } | null;
 
