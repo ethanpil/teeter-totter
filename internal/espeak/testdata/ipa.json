@@ -1,0 +1,761 @@
+{
+ "en-us": [
+  {
+   "text": "Hello world.",
+   "clauses": [
+    {
+     "ipa": "həlˈoʊ wˈɜːld",
+     "mark": ".",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "həlˈoʊ wˈɜːld."
+   ]
+  },
+  {
+   "text": "The quick brown fox jumps over the lazy dog!",
+   "clauses": [
+    {
+     "ipa": "ðə kwˈɪk bɹˈaʊn fˈɑːks dʒˈʌmps ˌoʊvɚ ðə lˈeɪzi dˈɑːɡ",
+     "mark": "!",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "ðə kwˈɪk bɹˈaʊn fˈɑːks dʒˈʌmps ˌoʊvɚ ðə lˈeɪzi dˈɑːɡ!"
+   ]
+  },
+  {
+   "text": "Is this real, or am I dreaming?",
+   "clauses": [
+    {
+     "ipa": "ɪz ðɪs ɹˈiːʲəl",
+     "mark": ",",
+     "end": false
+    },
+    {
+     "ipa": "ɔːɹ ɐm aɪ dɹˈiːmɪŋ",
+     "mark": "?",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "ɪz ðɪs ɹˈiːʲəl, ɔːɹ ɐm aɪ dɹˈiːmɪŋ?"
+   ]
+  },
+  {
+   "text": "Dr. Smith paid $12.50 on March 3rd, 2024.",
+   "clauses": [
+    {
+     "ipa": "dˈɑːktɚ",
+     "mark": ".",
+     "end": true
+    },
+    {
+     "ipa": "smˈɪθ pˈeɪd dˈɑːlɚ twˈɛlv pɔɪnt fˈaɪv zˈiəɹoʊ ˌɔn mˈɑːɹtʃ θˈɜːd",
+     "mark": ",",
+     "end": false
+    },
+    {
+     "ipa": "tˈuː θˈaʊzənd twˈɛnti fˈɔːɹ",
+     "mark": ".",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "dˈɑːktɚ.",
+    "smˈɪθ pˈeɪd dˈɑːlɚ twˈɛlv pɔɪnt fˈaɪv zˈiəɹoʊ ˌɔn mˈɑːɹtʃ θˈɜːd, tˈuː θˈaʊzənd twˈɛnti fˈɔːɹ."
+   ]
+  },
+  {
+   "text": "Wait: there are 3 options; pick one.",
+   "clauses": [
+    {
+     "ipa": "wˈeɪt",
+     "mark": ":",
+     "end": false
+    },
+    {
+     "ipa": "ðɛɹˌɑːɹ θɹˈiːʲ ˈɑːpʃənz",
+     "mark": ";",
+     "end": false
+    },
+    {
+     "ipa": "pˈɪk wˌʌn",
+     "mark": ".",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "wˈeɪt: ðɛɹˌɑːɹ θɹˈiːʲ ˈɑːpʃənz; pˈɪk wˌʌn."
+   ]
+  },
+  {
+   "text": "I'm sure you've read it - he read it yesterday.",
+   "clauses": [
+    {
+     "ipa": "aɪm ʃˈʊɹ juːv ɹˈɛd ɪt hiː ɹˈiːd ɪt jˈɛstɚdˌeɪ",
+     "mark": ".",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "aɪm ʃˈʊɹ juːv ɹˈɛd ɪt hiː ɹˈiːd ɪt jˈɛstɚdˌeɪ."
+   ]
+  },
+  {
+   "text": "\"Never,\" she said, \"will I go there again.\"",
+   "clauses": [
+    {
+     "ipa": "nˈɛvɚ",
+     "mark": ",",
+     "end": false
+    },
+    {
+     "ipa": "ʃiː sˈɛd",
+     "mark": ",",
+     "end": false
+    },
+    {
+     "ipa": "wɪl aɪ ɡˌoʊ ðɛɹ ɐɡˈɛn",
+     "mark": ".",
+     "end": true
+    },
+    {
+     "ipa": "",
+     "mark": "",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "nˈɛvɚ, ʃiː sˈɛd, wɪl aɪ ɡˌoʊ ðɛɹ ɐɡˈɛn.",
+    ""
+   ]
+  },
+  {
+   "text": "The café on 5th Ave. opens at 7:30 a.m.",
+   "clauses": [
+    {
+     "ipa": "ðə kæfˈeɪ ˌɔn fˈɪfθ ˈɑːveɪ ˈoʊpənz æt sˈɛvən θˈɜːɾiʲ ˌeɪˈɛm",
+     "mark": ".",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "ðə kæfˈeɪ ˌɔn fˈɪfθ ˈɑːveɪ ˈoʊpənz æt sˈɛvən θˈɜːɾiʲ ˌeɪˈɛm."
+   ]
+  },
+  {
+   "text": "NASA launched the ISS module",
+   "clauses": [
+    {
+     "ipa": "nˈæsɐ lˈɑːntʃt ðɪʲ ˌaɪˌɛsˈɛs mˈɑːdʒuːl",
+     "mark": "",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "nˈæsɐ lˈɑːntʃt ðɪʲ ˌaɪˌɛsˈɛs mˈɑːdʒuːl"
+   ]
+  },
+  {
+   "text": "First paragraph\n\nSecond paragraph.",
+   "clauses": [
+    {
+     "ipa": "fˈɜːst pˈæɹəɡɹˌæf",
+     "mark": "",
+     "end": true
+    },
+    {
+     "ipa": "sˈɛkənd pˈæɹəɡɹˌæf",
+     "mark": ".",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "fˈɜːst pˈæɹəɡɹˌæf",
+    "sˈɛkənd pˈæɹəɡɹˌæf."
+   ]
+  }
+ ],
+ "de": [
+  {
+   "text": "Guten Morgen, wie geht es Ihnen?",
+   "clauses": [
+    {
+     "ipa": "ɡˈuːtən mˈɔɾɡən",
+     "mark": ",",
+     "end": false
+    },
+    {
+     "ipa": "viː ɡˈeːt ɛs ˈiːnən",
+     "mark": "?",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "ɡˈuːtən mˈɔɾɡən, viː ɡˈeːt ɛs ˈiːnən?"
+   ]
+  },
+  {
+   "text": "Der schnelle braune Fuchs springt über den faulen Hund.",
+   "clauses": [
+    {
+     "ipa": "dɛɾ ʃnˈɛlə brˈaʊnə fˈʊxs ʃprˈɪŋt ˌyːbɜ deːn fˈaʊlən hˈʊnt",
+     "mark": ".",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "dɛɾ ʃnˈɛlə brˈaʊnə fˈʊxs ʃprˈɪŋt ˌyːbɜ deːn fˈaʊlən hˈʊnt."
+   ]
+  },
+  {
+   "text": "Das kostet 12,50 Euro!",
+   "clauses": [
+    {
+     "ipa": "das kˈɔstət tsvˈœlf kɔmɑː fˈʏnf nˈʊl ˈɔøroː",
+     "mark": "!",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "das kˈɔstət tsvˈœlf kɔmɑː fˈʏnf nˈʊl ˈɔøroː!"
+   ]
+  },
+  {
+   "text": "Ich möchte ein Stück Käsekuchen und eine Tasse Tee.",
+   "clauses": [
+    {
+     "ipa": "ɪç mˈœçtə aɪn ʃtˈʏk kˈɛːzeːkˌʊxən ʊnt ˌaɪnə tˈasə tˈeː",
+     "mark": ".",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "ɪç mˈœçtə aɪn ʃtˈʏk kˈɛːzeːkˌʊxən ʊnt ˌaɪnə tˈasə tˈeː."
+   ]
+  },
+  {
+   "text": "Die Straße ist wegen Bauarbeiten gesperrt.",
+   "clauses": [
+    {
+     "ipa": "diː ʃtrˈɑːsə ɪst vˌeːɡən bˈaʊaɾbˌaɪtən ɡəʃpˈɛɾt",
+     "mark": ".",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "diː ʃtrˈɑːsə ɪst vˌeːɡən bˈaʊaɾbˌaɪtən ɡəʃpˈɛɾt."
+   ]
+  },
+  {
+   "text": "Am 3. Oktober 1990 wurde Deutschland wiedervereinigt.",
+   "clauses": [
+    {
+     "ipa": "am drˈaɪ",
+     "mark": ".",
+     "end": true
+    },
+    {
+     "ipa": "ɔktˈoːbɜ ˈaɪn tˈaʊzənt nˈɔønhˈʊndɜt nˈɔøntsɪç vˌʊɐdə dˈɔøtʃlant viːdɜfɛɾˈaɪnɪkt",
+     "mark": ".",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "am drˈaɪ.",
+    "ɔktˈoːbɜ ˈaɪn tˈaʊzənt nˈɔønhˈʊndɜt nˈɔøntsɪç vˌʊɐdə dˈɔøtʃlant viːdɜfɛɾˈaɪnɪkt."
+   ]
+  },
+  {
+   "text": "Können Sie das bitte wiederholen?",
+   "clauses": [
+    {
+     "ipa": "kˌœnən ziː das bˈɪtə viːdɜhˈoːlən",
+     "mark": "?",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "kˌœnən ziː das bˈɪtə viːdɜhˈoːlən?"
+   ]
+  },
+  {
+   "text": "Wir treffen uns um 18:30 Uhr am Bahnhof.",
+   "clauses": [
+    {
+     "ipa": "viːɾ trˈɛfən ʊns ʊm ˈaxtseːn uːɾ drˈaɪsɪç ˈuːɾ am bˈɑːnhoːf",
+     "mark": ".",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "viːɾ trˈɛfən ʊns ʊm ˈaxtseːn uːɾ drˈaɪsɪç ˈuːɾ am bˈɑːnhoːf."
+   ]
+  },
+  {
+   "text": "Das Meeting wurde auf Freitag verschoben.",
+   "clauses": [
+    {
+     "ipa": "das mˈeːtɪŋ vˌʊɐdə aʊf frˈaɪtɑːk fɛɾʃˈoːbən",
+     "mark": ".",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "das mˈeːtɪŋ vˌʊɐdə aʊf frˈaɪtɑːk fɛɾʃˈoːbən."
+   ]
+  },
+  {
+   "text": "Zwölf Boxkämpfer jagen Viktor quer über den großen Sylter Deich",
+   "clauses": [
+    {
+     "ipa": "tsvˈœlf bˈɔkskɛmpfɜ jˈɑːɡən vˈɪktoːɾ kvˈeːɾ ˌyːbɜ deːn ɡrˈoːsən zˈʏltɜ dˈaɪç",
+     "mark": "",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "tsvˈœlf bˈɔkskɛmpfɜ jˈɑːɡən vˈɪktoːɾ kvˈeːɾ ˌyːbɜ deːn ɡrˈoːsən zˈʏltɜ dˈaɪç"
+   ]
+  }
+ ],
+ "fr": [
+  {
+   "text": "Bonjour, comment allez-vous ?",
+   "clauses": [
+    {
+     "ipa": "bɔ̃ʒˈuʁ",
+     "mark": ",",
+     "end": false
+    },
+    {
+     "ipa": "kɔmˌɑ̃ alˈevˈu",
+     "mark": "?",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "bɔ̃ʒˈuʁ, kɔmˌɑ̃ alˈevˈu?"
+   ]
+  },
+  {
+   "text": "Le petit chat dort sur la chaise.",
+   "clauses": [
+    {
+     "ipa": "lə- pətˈi ʃˈa dˈɔʁ syʁ la- ʃˈɛz",
+     "mark": ".",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "lə- pətˈi ʃˈa dˈɔʁ syʁ la- ʃˈɛz."
+   ]
+  },
+  {
+   "text": "Il fait très beau aujourd'hui !",
+   "clauses": [
+    {
+     "ipa": "il fˈɛ tʁɛ bˈo oʒuʁdyˈi",
+     "mark": "!",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "il fˈɛ tʁɛ bˈo oʒuʁdyˈi!"
+   ]
+  },
+  {
+   "text": "Les enfants ont mangé des croissants.",
+   "clauses": [
+    {
+     "ipa": "le-z ɑ̃fˈɑ̃z ˈɔ̃ mɑ̃ʒˈe de- kʁwasˈɑ̃",
+     "mark": ".",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "le-z ɑ̃fˈɑ̃z ˈɔ̃ mɑ̃ʒˈe de- kʁwasˈɑ̃."
+   ]
+  },
+  {
+   "text": "Ça coûte 25 euros et 50 centimes.",
+   "clauses": [
+    {
+     "ipa": "sa kˈut vɛ̃tsˈɛ̃k øʁˈoz e sɛ̃kˈɑ̃t sɑ̃tˈim",
+     "mark": ".",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "sa kˈut vɛ̃tsˈɛ̃k øʁˈoz e sɛ̃kˈɑ̃t sɑ̃tˈim."
+   ]
+  },
+  {
+   "text": "Où est la bibliothèque, s'il vous plaît ?",
+   "clauses": [
+    {
+     "ipa": "u ɛ la- bibliotˈɛk",
+     "mark": ",",
+     "end": false
+    },
+    {
+     "ipa": "sil vu plˈɛ",
+     "mark": "?",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "u ɛ la- bibliotˈɛk, sil vu plˈɛ?"
+   ]
+  },
+  {
+   "text": "Je n'ai jamais vu une chose pareille.",
+   "clauses": [
+    {
+     "ipa": "ʒə- ne ʒamˌɛ vˈy yn ʃˈɔz paʁˈɛj",
+     "mark": ".",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "ʒə- ne ʒamˌɛ vˈy yn ʃˈɔz paʁˈɛj."
+   ]
+  },
+  {
+   "text": "L'œuvre de Molière est célèbre.",
+   "clauses": [
+    {
+     "ipa": "lˈœvʁ də- moljˈɛʁ ɛ selˈɛbʁ",
+     "mark": ".",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "lˈœvʁ də- moljˈɛʁ ɛ selˈɛbʁ."
+   ]
+  },
+  {
+   "text": "Nous sommes le 14 juillet 1789.",
+   "clauses": [
+    {
+     "ipa": "nu sɔm lə- katˈɔʁz ʒyijˈɛ mil sɛtsɑ̃ katʁəvɛ̃nˈœf",
+     "mark": ".",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "nu sɔm lə- katˈɔʁz ʒyijˈɛ mil sɛtsɑ̃ katʁəvɛ̃nˈœf."
+   ]
+  },
+  {
+   "text": "Le week-end prochain, nous irons à la mer",
+   "clauses": [
+    {
+     "ipa": "lə- (en)wˈiːkˈɛnd(fr) pʁoʃˈɛ̃",
+     "mark": ",",
+     "end": false
+    },
+    {
+     "ipa": "nuz iʁˈɔ̃z a la- mˈɛʁ",
+     "mark": "",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "lə- wˈiːkˈɛnd pʁoʃˈɛ̃, nuz iʁˈɔ̃z a la- mˈɛʁ"
+   ]
+  }
+ ],
+ "es": [
+  {
+   "text": "Hola, ¿cómo estás?",
+   "clauses": [
+    {
+     "ipa": "ˈola",
+     "mark": ",",
+     "end": false
+    },
+    {
+     "ipa": "kˈomo estˈas",
+     "mark": "?",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "ˈola, kˈomo estˈas?"
+   ]
+  },
+  {
+   "text": "El perro de San Roque no tiene rabo.",
+   "clauses": [
+    {
+     "ipa": "el pˈero ðe sˈan rˈoke nˈo tjˈene rˈaβo",
+     "mark": ".",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "el pˈero ðe sˈan rˈoke nˈo tjˈene rˈaβo."
+   ]
+  },
+  {
+   "text": "¡Qué día tan bonito!",
+   "clauses": [
+    {
+     "ipa": "kˈe ðˈiʲa tˈam bonˈito",
+     "mark": "!",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "kˈe ðˈiʲa tˈam bonˈito!"
+   ]
+  },
+  {
+   "text": "Me gustaría pedir una paella para dos personas.",
+   "clauses": [
+    {
+     "ipa": "me ɣˌustaɾˈiʲa peðˈiɾ ˈuna paˈeʎa pˌaɾa ðˈos peɾsˈonas",
+     "mark": ".",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "me ɣˌustaɾˈiʲa peðˈiɾ ˈuna paˈeʎa pˌaɾa ðˈos peɾsˈonas."
+   ]
+  },
+  {
+   "text": "El niño comió 3 manzanas.",
+   "clauses": [
+    {
+     "ipa": "el nˈiɲo komjˈo tɾˈes manθˈanas",
+     "mark": ".",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "el nˈiɲo komjˈo tɾˈes manθˈanas."
+   ]
+  },
+  {
+   "text": "La reunión es a las 10:45.",
+   "clauses": [
+    {
+     "ipa": "la reʊnjˈon ˈes a las ðjˈɛθ kwaɾˌɛntaiθˈinko",
+     "mark": ".",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "la reʊnjˈon ˈes a las ðjˈɛθ kwaɾˌɛntaiθˈinko."
+   ]
+  },
+  {
+   "text": "Mañana iremos a la montaña.",
+   "clauses": [
+    {
+     "ipa": "maɲˈana iɾˈemos a la montˈaɲa",
+     "mark": ".",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "maɲˈana iɾˈemos a la montˈaɲa."
+   ]
+  },
+  {
+   "text": "¿Dónde está el baño?",
+   "clauses": [
+    {
+     "ipa": "dˈonde estˈa el βˈaɲo",
+     "mark": "?",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "dˈonde estˈa el βˈaɲo?"
+   ]
+  },
+  {
+   "text": "El rápido zorro marrón salta sobre el perro perezoso.",
+   "clauses": [
+    {
+     "ipa": "el rˈapiðo θˈoro marˈon sˈalta sˌoβɾe el pˈero pˌeɾeθˈoso",
+     "mark": ".",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "el rˈapiðo θˈoro marˈon sˈalta sˌoβɾe el pˈero pˌeɾeθˈoso."
+   ]
+  },
+  {
+   "text": "Llegaré tarde; no me esperes",
+   "clauses": [
+    {
+     "ipa": "ʎˌeɣaɾˈe tˈaɾðe",
+     "mark": ";",
+     "end": false
+    },
+    {
+     "ipa": "nˈo me espˈeɾes",
+     "mark": "",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "ʎˌeɣaɾˈe tˈaɾðe; nˈo me espˈeɾes"
+   ]
+  }
+ ],
+ "cmn": [
+  {
+   "text": "你好，世界。",
+   "clauses": [
+    {
+     "ipa": "ni2χˈɑu2",
+     "mark": "",
+     "end": false
+    },
+    {
+     "ipa": "s.ˈi.5 tɕˈiɛ5",
+     "mark": "",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "ni2χˈɑu2 s.ˈi.5 tɕˈiɛ5"
+   ]
+  },
+  {
+   "text": "今天天气很好。",
+   "clauses": [
+    {
+     "ipa": "tɕˈi5n thˈiɛ5n thˈiɛ5n tɕhˈi5 χə2nχˈɑu2",
+     "mark": "",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "tɕˈi5n thˈiɛ5n thˈiɛ5n tɕhˈi5 χə2nχˈɑu2"
+   ]
+  },
+  {
+   "text": "你叫什么名字？",
+   "clauses": [
+    {
+     "ipa": "nˈi2 tɕjˈɑu5 s.ˈəɜn mˈo-1 miɜŋtsˈi̪1",
+     "mark": "",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "nˈi2 tɕjˈɑu5 s.ˈəɜn mˈo-1 miɜŋtsˈi̪1"
+   ]
+  },
+  {
+   "text": "我喜欢喝茶，不喜欢喝咖啡。",
+   "clauses": [
+    {
+     "ipa": "wˈo2 ɕˈi2 χˈua1n χˈo-5 ts.hˈɑɜ",
+     "mark": "",
+     "end": false
+    },
+    {
+     "ipa": "pˈu5 ɕˈi2 χˈua1n χˈo-5 khˈɑ5 fˈei5",
+     "mark": "",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "wˈo2 ɕˈi2 χˈua1n χˈo-5 ts.hˈɑɜ pˈu5 ɕˈi2 χˈua1n χˈo-5 khˈɑ5 fˈei5"
+   ]
+  },
+  {
+   "text": "他有三个苹果。",
+   "clauses": [
+    {
+     "ipa": "thˈɑ5 jˈiou2 sa5nkˈo-1 phiɜŋkˈuo2",
+     "mark": "",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "thˈɑ5 jˈiou2 sa5nkˈo-1 phiɜŋkˈuo2"
+   ]
+  },
+  {
+   "text": "现在是下午五点半。",
+   "clauses": [
+    {
+     "ipa": "ɕˈiɛ5n tsˈai5 s.ˈi.5 ɕiɑ5wˈu2 wˈu2 tˈiɛ2n pˈa5n",
+     "mark": "",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "ɕˈiɛ5n tsˈai5 s.ˈi.5 ɕiɑ5wˈu2 wˈu2 tˈiɛ2n pˈa5n"
+   ]
+  },
+  {
+   "text": "请问，火车站在哪里？",
+   "clauses": [
+    {
+     "ipa": "tɕhˈi2ŋ wˈuə5n",
+     "mark": "",
+     "end": false
+    },
+    {
+     "ipa": "χˈuo2 ts.hˈo-5 ts.ˈa5n tsˈai5 nɑ2lˈi1",
+     "mark": "",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "tɕhˈi2ŋ wˈuə5n χˈuo2 ts.hˈo-5 ts.ˈa5n tsˈai5 nɑ2lˈi1"
+   ]
+  },
+  {
+   "text": "太好了！",
+   "clauses": [
+    {
+     "ipa": "thˈai5 χˈɑu2 lˈə1",
+     "mark": "",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "thˈai5 χˈɑu2 lˈə1"
+   ]
+  },
+  {
+   "text": "我们明天去北京。",
+   "clauses": [
+    {
+     "ipa": "wˈo2 mˈə1n mˈiɜŋ thˈiɛ5n tɕhˈy5 pˈei2 tɕˈi5ŋ",
+     "mark": "",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "wˈo2 mˈə1n mˈiɜŋ thˈiɛ5n tɕhˈy5 pˈei2 tɕˈi5ŋ"
+   ]
+  },
+  {
+   "text": "这本书很有意思",
+   "clauses": [
+    {
+     "ipa": "ts.ˈo-5 pˈə2n s.ˈu5 χˈə2n jˈiou2 ji5sˈi̪1",
+     "mark": "",
+     "end": true
+    }
+   ],
+   "sentences": [
+    "ts.ˈo-5 pˈə2n s.ˈu5 χˈə2n jˈiou2 ji5sˈi̪1"
+   ]
+  }
+ ]
+}
