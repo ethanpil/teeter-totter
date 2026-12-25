@@ -1,0 +1,8 @@
+[
+ {"variant": "full", "language": "en", "voice": "M1", "seed": 0, "steps": 8, "speed": 1.05, "text": "Hello there. How are you today?", "tokens": 40, "samples": 102711, "rms": 0.045793},
+ {"variant": "full", "language": "fr", "voice": "F1", "seed": 7, "steps": 8, "speed": 1.05, "text": "Bonjour à tous.", "tokens": 25, "samples": 66952, "rms": 0.042747},
+ {"variant": "full", "language": "ko", "voice": "F3", "seed": 3, "steps": 5, "speed": 1.0, "text": "안녕하세요. 반갑습니다!", "tokens": 37, "samples": 129042, "rms": 0.051739},
+ {"variant": "small", "language": "en", "voice": "M1", "seed": 0, "steps": 8, "speed": 1.05, "text": "Hello there. How are you today?", "tokens": 40, "samples": 102711, "rms": 0.047295},
+ {"variant": "small", "language": "fr", "voice": "F1", "seed": 7, "steps": 8, "speed": 1.05, "text": "Bonjour à tous.", "tokens": 25, "samples": 66952, "rms": 0.044888},
+ {"variant": "small", "language": "ko", "voice": "F3", "seed": 3, "steps": 5, "speed": 1.0, "text": "안녕하세요. 반갑습니다!", "tokens": 37, "samples": 129042, "rms": 0.050945}
+]

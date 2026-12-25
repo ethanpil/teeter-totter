@@ -1,0 +1,4 @@
+tokenizers/*.model: from Pocket TTS by Kyutai in the version of btxev3, CC BY 4.0,
+https://huggingface.co/btxev3/pocket-tts-onnx, commit 042402264d4543bf193bf3f1c6320679fc354674.
+text.json, engine.json and audio.json: made with the Python code of
+https://github.com/kyutai-labs/pocket-tts and onnxruntime, from the same files.

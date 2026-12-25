@@ -1,0 +1,239 @@
+{
+  "id": "supertonic",
+  "name": "Supertonic 3",
+  "engine": "supertonic",
+  "order": 40,
+  "tagline": "31 languages, and it can laugh",
+  "description": "Clear speech in 31 languages with ten voices, each of which speaks every language. Mix two or more voices to make a new one.",
+  "homepage": "https://huggingface.co/Supertone/supertonic-3",
+  "licence": {
+    "name": "BigScience Open RAIL-M",
+    "url": "https://huggingface.co/Supertone/supertonic-3/blob/3cadd1ee6394adea1bd021217a0e650ede09a323/LICENSE",
+    "nonCommercial": false,
+    "attribution": "Supertonic 3, Copyright (c) 2026 Supertone Inc., https://huggingface.co/Supertone/supertonic-3. The small version was compressed to 4 bits by nadare, https://huggingface.co/nadare/supertonic-3-onnx-q4. This app is not affiliated with or endorsed by Supertone Inc.",
+    "terms": "Supertonic 3 is licensed under the BigScience Open RAIL-M licence. By accepting, you agree to that licence, including the use restrictions below. If you pass the model on, you must pass on the licence and these restrictions too.\n\nThe whole licence is saved with the model as LICENSE. You can also read it here:\nhttps://huggingface.co/Supertone/supertonic-3/blob/3cadd1ee6394adea1bd021217a0e650ede09a323/LICENSE\n\nUse restrictions (Attachment A of the licence)\n\nYou agree not to use the Model or Derivatives of the Model:\n\n(a) In any way that violates any applicable national, federal, state, local or international law or regulation;\n\n(b) For the purpose of exploiting, harming or attempting to exploit or harm minors in any way;\n\n(c) To generate or disseminate verifiably false information and/or content with the purpose of harming others;\n\n(d) To generate or disseminate personal identifiable information that can be used to harm an individual;\n\n(e) To generate or disseminate information and/or content (e.g. images, code, posts, articles), and place the information and/or content in any context (e.g. bot generating tweets) without expressly and intelligibly disclaiming that the information and/or content is machine generated;\n\n(f) To defame, disparage or otherwise harass others;\n\n(g) To impersonate or attempt to impersonate (e.g. deepfakes) others without their consent;\n\n(h) For fully automated decision making that adversely impacts an individual’s legal rights or otherwise creates or modifies a binding, enforceable obligation;\n\n(i) For any use intended to or which has the effect of discriminating against or harming individuals or groups based on online or offline social behavior or known or predicted personal or personality characteristics;\n\n(j) To exploit any of the vulnerabilities of a specific group of persons based on their age, social, physical or mental characteristics, in order to materially distort the behavior of a person pertaining to that group in a manner that causes or is likely to cause that person or another person physical or psychological harm;\n\n(k) For any use intended to or which has the effect of discriminating against individuals or groups based on legally protected characteristics or categories;\n\n(l) To provide medical advice and medical results interpretation;\n\n(m) To generate or disseminate information for the purpose to be used for administration of justice, law enforcement, immigration or asylum processes, such as predicting an individual will commit fraud/crime commitment (e.g. by text profiling, drawing causal relationships between assertions made in documents, indiscriminate and arbitrarily-targeted use).",
+    "summary": [
+      "You may use the model for free, also for paid work.",
+      "Wherever you share the speech, say clearly that a computer made it.",
+      "Do not use it to break the law, or to exploit or harm children.",
+      "Do not use it to hurt people with false information or with their personal details.",
+      "Do not use it to defame, insult or harass anyone, or to imitate a person who has not agreed.",
+      "Do not use it to discriminate, or to take advantage of vulnerable people.",
+      "Do not use it for medical advice, for automatic decisions about people's rights, or for the work of courts, police, immigration or asylum offices.",
+      "If you pass the model on, pass on these rules with it.",
+      "You are responsible for what you make."
+    ]
+  },
+  "sampleRate": 44100,
+  "preferMirror": true,
+  "languages": [
+    {"code":"en","name":"English"},
+    {"code":"ar","name":"Arabic"},
+    {"code":"bg","name":"Bulgarian"},
+    {"code":"hr","name":"Croatian"},
+    {"code":"cs","name":"Czech"},
+    {"code":"da","name":"Danish"},
+    {"code":"nl","name":"Dutch"},
+    {"code":"et","name":"Estonian"},
+    {"code":"fi","name":"Finnish"},
+    {"code":"fr","name":"French"},
+    {"code":"de","name":"German"},
+    {"code":"el","name":"Greek"},
+    {"code":"hi","name":"Hindi"},
+    {"code":"hu","name":"Hungarian"},
+    {"code":"id","name":"Indonesian"},
+    {"code":"it","name":"Italian"},
+    {"code":"ja","name":"Japanese","chunkMax":120},
+    {"code":"ko","name":"Korean","chunkMax":120},
+    {"code":"lv","name":"Latvian"},
+    {"code":"lt","name":"Lithuanian"},
+    {"code":"pl","name":"Polish"},
+    {"code":"pt","name":"Portuguese"},
+    {"code":"ro","name":"Romanian"},
+    {"code":"ru","name":"Russian"},
+    {"code":"sk","name":"Slovak"},
+    {"code":"sl","name":"Slovenian"},
+    {"code":"es","name":"Spanish"},
+    {"code":"sv","name":"Swedish"},
+    {"code":"tr","name":"Turkish"},
+    {"code":"uk","name":"Ukrainian"},
+    {"code":"vi","name":"Vietnamese"},
+    {"code":"und","name":"Not sure, or mixed","native":"na"}
+  ],
+  "defaultLanguage": "en",
+  "capabilities": {
+    "cloning": false,
+    "instructions": false,
+    "voiceDesign": false,
+    "phonemes": false,
+    "blend": true,
+    "seed": true,
+    "fixed": false,
+    "streaming": false
+  },
+  "controls": [
+    {
+      "id": "speed",
+      "label": "Speed",
+      "help": "1 is the voice's normal pace, and 2 is twice as fast. Words go missing above about 1.3. At 2, nearly half of them did in our test.",
+      "type": "range",
+      "min": 0.7,
+      "max": 2,
+      "step": 0.05,
+      "default": 1.05,
+      "unit": "x",
+      "advanced": false,
+      "shared": "speed"
+    },
+    {
+      "id": "steps",
+      "label": "Quality steps",
+      "help": "How often the model improves the sound. The time to make it grows with every step, and above 6 the difference is small.",
+      "type": "range",
+      "min": 5,
+      "max": 12,
+      "step": 1,
+      "default": 8,
+      "advanced": false
+    },
+    {
+      "id": "section_silence",
+      "label": "Pause between parts",
+      "help": "Silence between the parts of a long text. New paragraphs get twice as much.",
+      "type": "range",
+      "min": 0,
+      "max": 2,
+      "step": 0.05,
+      "default": 0.3,
+      "unit": "s",
+      "advanced": false
+    },
+    {
+      "id": "section_length",
+      "label": "Longest part",
+      "help": "Longer text is divided into parts of at most this many letters, or 120 in Japanese and Korean. Short parts are ready sooner, and long ones flow better.",
+      "type": "range",
+      "min": 50,
+      "max": 300,
+      "step": 10,
+      "default": 300,
+      "unit": "letters",
+      "advanced": true
+    },
+    {
+      "id": "prepare",
+      "label": "Prepare the text",
+      "help": "Changes symbols that the model cannot read, such as # and @, ends the text with a full stop, and starts anew after a sound tag so that it is heard. Off hands your text over as it is.",
+      "type": "toggle",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 1,
+      "advanced": true
+    }
+  ],
+  "tags": [
+    {
+      "id": "laugh",
+      "text": "<laugh>",
+      "label": "Laugh",
+      "tip": "A short laugh between two sentences. Heard in about 8 of 10 tries. It is weakest with voice M3.",
+      "tested": true
+    },
+    {
+      "id": "breath",
+      "text": "<breath>",
+      "label": "Breath",
+      "tip": "Weak. Put it after a sentence. A breath is heard in 6 to 9 of 10 tries, but the model may say the word \"breath\" instead.",
+      "tested": true
+    },
+    {
+      "id": "sigh",
+      "text": "<sigh>",
+      "label": "Sigh",
+      "tip": "Experimental. Put it after a sentence. Works about half the time in Japanese and Korean. In other languages you will mostly hear nothing.",
+      "tested": false
+    }
+  ],
+  "tips": [
+    "If a part stops too suddenly or a word sounds wrong, make that part again with another seed. About 1 in 50 parts stops short.",
+    "Very short sentences in a row, such as \"Yes. No.\", can lose a word. Join them with others, or make the part again.",
+    "Every voice speaks every language. Choose the language of your text, or \"Not sure, or mixed\" for several at once.",
+    "Digits are often misread in Arabic, Hindi, Hungarian, Finnish, Czech, Polish, Russian, Greek and Turkish. Write those numbers as words.",
+    "In Japanese, some words in kanji are misread. Write those in hiragana.",
+    "Words in Thai or Hebrew letters cannot be read, even inside another language.",
+    "This model cannot copy your own voice, and it does not take phonetic spellings."
+  ],
+  "variants": [
+    {
+      "id": "small",
+      "label": "Small",
+      "help": "A third of the download and much less memory, with nearly the same sound and speed.",
+      "peakMemoryMB": 400,
+      "rtf": 0.35,
+      "recommended": true
+    },
+    {
+      "id": "full",
+      "label": "Full quality",
+      "help": "The makers' original.",
+      "peakMemoryMB": 700,
+      "rtf": 0.38,
+      "recommended": false
+    }
+  ],
+  "voices": [
+    {"id":"M1","name":"M1","languages":null,"gender":"male","description":"Lively and confident, with a clear, standard tone","nonCommercial":false,"licenceUnsure":false,"default":true,"featured":false},
+    {"id":"M2","name":"M2","languages":null,"gender":"male","description":"Deep, calm and serious","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"M3","name":"M3","languages":null,"gender":"male","description":"Polished and trustworthy, for presentations. The fastest speaker","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"M4","name":"M4","languages":null,"gender":"male","description":"Soft, youthful and friendly","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"M5","name":"M5","languages":null,"gender":"male","description":"Warm and soft-spoken, for storytelling","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"F1","name":"F1","languages":null,"gender":"female","description":"Calm and steady, slightly low","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"F2","name":"F2","languages":null,"gender":"female","description":"Bright, cheerful and youthful","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"F3","name":"F3","languages":null,"gender":"female","description":"Clear, professional announcer","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"F4","name":"F4","languages":null,"gender":"female","description":"Crisp, confident and expressive","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"F5","name":"F5","languages":null,"gender":"female","description":"Kind, gentle and soothing","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false}
+  ],
+  "sources": {
+    "hf": {
+      "repo": "Supertone/supertonic-3",
+      "revision": "3cadd1ee6394adea1bd021217a0e650ede09a323"
+    },
+    "small": {
+      "repo": "nadare/supertonic-3-onnx-q4",
+      "revision": "0831a17d4f7de14ade46364ec447d50e24ff1f82"
+    }
+  },
+  "files": [
+    {"path":"duration_predictor.onnx","bytes":3700147,"sha256":"c3eb91414d5ff8a7a239b7fe9e34e7e2bf8a8140d8375ffb14718b1c639325db","source":"hf","remote":"onnx/duration_predictor.onnx","mirror":"supertonic-3-duration_predictor.onnx","urls":["https://huggingface.co/supertone-oss-archive/supertonic-3/resolve/aafc6e32416a594460b32413efc49d7fe4ce6d46/onnx/duration_predictor.onnx"]},
+    {"path":"text_encoder.onnx","bytes":36416150,"sha256":"c7befd5ea8c3119769e8a6c1486c4edc6a3bc8365c67621c881bbb774b9902ff","source":"hf","remote":"onnx/text_encoder.onnx","mirror":"supertonic-3-text_encoder.onnx","urls":["https://huggingface.co/supertone-oss-archive/supertonic-3/resolve/aafc6e32416a594460b32413efc49d7fe4ce6d46/onnx/text_encoder.onnx"]},
+    {"path":"unicode_indexer.json","bytes":277676,"sha256":"9bf7346e43883a81f8645c81224f786d43c5b57f3641f6e7671a7d6c493cb24f","source":"hf","remote":"onnx/unicode_indexer.json","mirror":"supertonic-3-unicode_indexer.json","urls":["https://huggingface.co/supertone-oss-archive/supertonic-3/resolve/aafc6e32416a594460b32413efc49d7fe4ce6d46/onnx/unicode_indexer.json"]},
+    {"path":"full/vector_estimator.onnx","bytes":256534781,"sha256":"883ac868ea0275ef0e991524dc64f16b3c0376efd7c320af6b53f5b780d7c61c","source":"hf","remote":"onnx/vector_estimator.onnx","mirror":"supertonic-3-full-vector_estimator.onnx","urls":["https://huggingface.co/supertone-oss-archive/supertonic-3/resolve/aafc6e32416a594460b32413efc49d7fe4ce6d46/onnx/vector_estimator.onnx"],"variants":["full"]},
+    {"path":"full/vocoder.onnx","bytes":101424195,"sha256":"085de76dd8e8d5836d6ca66826601f615939218f90e519f70ee8a36ed2a4c4ba","source":"hf","remote":"onnx/vocoder.onnx","mirror":"supertonic-3-full-vocoder.onnx","urls":["https://huggingface.co/supertone-oss-archive/supertonic-3/resolve/aafc6e32416a594460b32413efc49d7fe4ce6d46/onnx/vocoder.onnx"],"variants":["full"]},
+    {"path":"voices/F1.json","bytes":292046,"sha256":"bbdec6ee00231c2c742ad05483df5334cab3b52fda3ba38e6a07059c4563dbc2","source":"hf","remote":"voice_styles/F1.json","mirror":"supertonic-3-voices-F1.json","urls":["https://huggingface.co/supertone-oss-archive/supertonic-3/resolve/aafc6e32416a594460b32413efc49d7fe4ce6d46/voice_styles/F1.json"]},
+    {"path":"voices/F2.json","bytes":292423,"sha256":"7c722c6a72707b1a77f035d67f0d1351ba187738e06f7683e8c72b1df3477fc6","source":"hf","remote":"voice_styles/F2.json","mirror":"supertonic-3-voices-F2.json","urls":["https://huggingface.co/supertone-oss-archive/supertonic-3/resolve/aafc6e32416a594460b32413efc49d7fe4ce6d46/voice_styles/F2.json"]},
+    {"path":"voices/F3.json","bytes":290794,"sha256":"12f6ef2573baa2defa1128069cb59f203e3ab67c92af77b42df8a0e3a2f7c6ab","source":"hf","remote":"voice_styles/F3.json","mirror":"supertonic-3-voices-F3.json","urls":["https://huggingface.co/supertone-oss-archive/supertonic-3/resolve/aafc6e32416a594460b32413efc49d7fe4ce6d46/voice_styles/F3.json"]},
+    {"path":"voices/F4.json","bytes":291808,"sha256":"c2fa764c1225a76dfc3e2c73e8aa4f70d9ee48793860eb34c295fff01c2e032b","source":"hf","remote":"voice_styles/F4.json","mirror":"supertonic-3-voices-F4.json","urls":["https://huggingface.co/supertone-oss-archive/supertonic-3/resolve/aafc6e32416a594460b32413efc49d7fe4ce6d46/voice_styles/F4.json"]},
+    {"path":"voices/F5.json","bytes":291479,"sha256":"45966e73316415626cf41a7d1c6f3b4c70dbc1ba2bee5c1978ef0ce33244fc8d","source":"hf","remote":"voice_styles/F5.json","mirror":"supertonic-3-voices-F5.json","urls":["https://huggingface.co/supertone-oss-archive/supertonic-3/resolve/aafc6e32416a594460b32413efc49d7fe4ce6d46/voice_styles/F5.json"]},
+    {"path":"voices/M1.json","bytes":291748,"sha256":"e35604687f5d23694b8e91593a93eec0e4eca6c0b02bb8ed69139ab2ea6b0a5b","source":"hf","remote":"voice_styles/M1.json","mirror":"supertonic-3-voices-M1.json","urls":["https://huggingface.co/supertone-oss-archive/supertonic-3/resolve/aafc6e32416a594460b32413efc49d7fe4ce6d46/voice_styles/M1.json"]},
+    {"path":"voices/M2.json","bytes":292055,"sha256":"b76cbf62bac707c710cf0ae5aba5e31eea1a6339a9734bfae33ab98499534a50","source":"hf","remote":"voice_styles/M2.json","mirror":"supertonic-3-voices-M2.json","urls":["https://huggingface.co/supertone-oss-archive/supertonic-3/resolve/aafc6e32416a594460b32413efc49d7fe4ce6d46/voice_styles/M2.json"]},
+    {"path":"voices/M3.json","bytes":290198,"sha256":"ea1ac35ccb91b0d7ecad533a2fbd0eec10c91513d8951e3b25fbba99954e159b","source":"hf","remote":"voice_styles/M3.json","mirror":"supertonic-3-voices-M3.json","urls":["https://huggingface.co/supertone-oss-archive/supertonic-3/resolve/aafc6e32416a594460b32413efc49d7fe4ce6d46/voice_styles/M3.json"]},
+    {"path":"voices/M4.json","bytes":291522,"sha256":"ca8eefad4fcd989c9379032ff3e50738adc547eeb5e221b82593a6d7b3bac303","source":"hf","remote":"voice_styles/M4.json","mirror":"supertonic-3-voices-M4.json","urls":["https://huggingface.co/supertone-oss-archive/supertonic-3/resolve/aafc6e32416a594460b32413efc49d7fe4ce6d46/voice_styles/M4.json"]},
+    {"path":"voices/M5.json","bytes":291469,"sha256":"dd22b92740314321f8ae11c5e87f8dd60d060f15dd3a632b5adf77f471f77af2","source":"hf","remote":"voice_styles/M5.json","mirror":"supertonic-3-voices-M5.json","urls":["https://huggingface.co/supertone-oss-archive/supertonic-3/resolve/aafc6e32416a594460b32413efc49d7fe4ce6d46/voice_styles/M5.json"]},
+    {"path":"LICENSE","bytes":15007,"sha256":"0d944a9110fed9a9602d60e0423a272903e7bd21ab060490774efc77c2275e9f","source":"hf","mirror":"supertonic-3-LICENSE","urls":["https://huggingface.co/supertone-oss-archive/supertonic-3/resolve/aafc6e32416a594460b32413efc49d7fe4ce6d46/LICENSE"]},
+    {"path":"small/vector_estimator.onnx","bytes":51663166,"sha256":"1564c34bdb897c0006349213655979f9a7c573f27effe7ea1417f984d2315b04","source":"small","remote":"onnx/vector_estimator.onnx","mirror":"supertonic-3-small-vector_estimator.onnx","variants":["small"]},
+    {"path":"small/vocoder.onnx","bytes":40688430,"sha256":"cc4c42b8cb107cd63b352f037308c783589112535d51800e0a3680aad7bb8850","source":"small","remote":"onnx/vocoder.onnx","mirror":"supertonic-3-small-vocoder.onnx","variants":["small"]},
+    {"path":"small/MODIFICATIONS.md","bytes":954,"sha256":"36109f45382350855739589fb8b874716427ee11bca4d11613771244daf4b6e9","source":"small","remote":"MODIFICATIONS.md","mirror":"supertonic-3-small-MODIFICATIONS.md","variants":["small"]},
+    {"path":"small/THIRD_PARTY_NOTICES.md","bytes":535,"sha256":"8a88f972c84ba9f01980045d101ee03296e6517fdc5b659c9398e1cf6d3dc962","source":"small","remote":"THIRD_PARTY_NOTICES.md","mirror":"supertonic-3-small-THIRD_PARTY_NOTICES.md","variants":["small"]}
+  ],
+  "chunk": {
+    "target": 200,
+    "max": 300,
+    "gap": 0.3
+  },
+  "options": {
+    "spellNumbers": true
+  },
+  "notice": "The maker, Supertone, stopped work on this model in September 2026, so faults in it will not be fixed.",
+  "custom": false
+}
