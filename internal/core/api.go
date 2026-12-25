@@ -70,7 +70,7 @@ type SectionTrace struct {
 	Trace
 	Source    string  `json:"source"`
 	AudioSecs float64 `json:"audioSecs"`
-	SpentSecs float64 `json:"spentSecs"`
+	SpentSecs float64 `json:"spentSecs"` // without PrepareSecs
 }
 
 // Clip is one finished file in the history folder.

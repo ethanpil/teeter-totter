@@ -4,7 +4,10 @@ package sound
 
 import (
 	"errors"
+	"log/slog"
 	"runtime"
+	"sync/atomic"
+	"time"
 	"unsafe"
 
 	"github.com/gen2brain/malgo"
@@ -15,7 +18,14 @@ import (
 // System is the connection to the computer's sound devices, through miniaudio:
 // WASAPI on Windows, Core Audio on macOS, PulseAudio or ALSA on Linux. Create one
 // per process.
-type System struct{ ctx *malgo.AllocatedContext }
+type System struct {
+	ctx  *malgo.AllocatedContext
+	open atomic.Int32 // devices that are not freed yet
+}
+
+// releaseTime is how long to wait for a device that is no longer needed. The
+// drivers of one that was unplugged may never answer.
+const releaseTime = 2 * time.Second
 
 // Open connects to the sound system.
 func Open() (*System, error) {
@@ -23,7 +33,7 @@ func Open() (*System, error) {
 	if err != nil {
 		return nil, core.Userf(err, "The sound system of this computer did not respond.")
 	}
-	return &System{ctx}, nil
+	return &System{ctx: ctx}, nil
 }
 
 // backends leaves out miniaudio's null device, which would pretend to play.
@@ -39,6 +49,9 @@ func backends() []malgo.Backend {
 
 // Close disconnects. Close every Player and Recorder first.
 func (s *System) Close() error {
+	if s.open.Load() > 0 { // it still uses the connection
+		return errors.New("a sound device does not respond, so the sound system stays open")
+	}
 	err := s.ctx.Uninit()
 	s.ctx.Free()
 	return err
@@ -85,14 +98,45 @@ func (s *System) openMicrophone(id string, sampleRate int, take malgo.DataProc, 
 		}
 		c.Capture.DeviceID = unsafe.Pointer(&device) // InitDevice makes a copy
 	}
-	return malgo.InitDevice(s.ctx.Context, c, malgo.DeviceCallbacks{Data: take, Stop: stopped})
+	return s.openDevice(c, malgo.DeviceCallbacks{Data: take, Stop: stopped})
 }
 
 func (s *System) openSpeakers(sampleRate int, fill malgo.DataProc, stopped malgo.StopProc) (*malgo.Device, error) {
 	c := deviceConfig(malgo.Playback, sampleRate)
 	c.Playback.Format = malgo.FormatF32
 	c.Playback.Channels = 1 // miniaudio copies mono to every channel
-	return malgo.InitDevice(s.ctx.Context, c, malgo.DeviceCallbacks{Data: fill, Stop: stopped})
+	return s.openDevice(c, malgo.DeviceCallbacks{Data: fill, Stop: stopped})
+}
+
+func (s *System) openDevice(c malgo.DeviceConfig, calls malgo.DeviceCallbacks) (*malgo.Device, error) {
+	dev, err := malgo.InitDevice(s.ctx.Context, c, calls)
+	if err == nil {
+		s.open.Add(1)
+	}
+	return dev, err
+}
+
+// release stops a device and frees it. When that takes too long, it goes on in
+// the background.
+func (s *System) release(dev *malgo.Device) {
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		// Without this, PulseAudio waits for the next sound, which never comes when
+		// the device is gone. Elsewhere it is not needed, and Core Audio could wait.
+		if runtime.GOOS == "linux" {
+			if err := dev.Stop(); err != nil {
+				slog.Warn("sound device not stopped", "error", err)
+			}
+		}
+		dev.Uninit()
+		s.open.Add(-1)
+	}()
+	select {
+	case <-done:
+	case <-time.After(releaseTime):
+		slog.Warn("a sound device does not respond")
+	}
 }
 
 // ErrNoSound means that the microphone delivered nothing but digital silence,

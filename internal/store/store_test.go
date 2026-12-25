@@ -258,3 +258,21 @@ func TestReadJSONMissing(t *testing.T) {
 		t.Error(err)
 	}
 }
+
+// TestWriteInFolder must not bring back a folder that was deleted.
+func TestWriteInFolder(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "Stimme ✓")
+	file := filepath.Join(dir, "a.bin")
+	if err := WriteInFolder(file, []byte("a")); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("without the folder: %v", err)
+	}
+	if err := WriteFile(file, []byte("a")); err != nil {
+		t.Fatal(err)
+	}
+	if err := WriteInFolder(file, []byte("b")); err != nil {
+		t.Fatal(err)
+	}
+	if b, err := os.ReadFile(file); err != nil || string(b) != "b" {
+		t.Errorf("%q %v", b, err)
+	}
+}

@@ -22,7 +22,8 @@ const (
 // Player plays mono sound that may still be growing. All methods are safe for
 // concurrent use.
 type Player struct {
-	rate int
+	rate   int
+	system *System
 
 	// devMu serialises starting and stopping the device. The sound thread never
 	// takes it, because both wait for that thread.
@@ -61,7 +62,7 @@ func (s *System) NewPlayer(o PlayerOptions) (*Player, error) {
 	if err != nil {
 		return nil, core.Userf(err, "No speakers or headphones could be used. Connect some and try again.")
 	}
-	p.dev = dev
+	p.system, p.dev = s, dev
 	return p, nil
 }
 
@@ -268,12 +269,15 @@ func (p *Player) Done() <-chan struct{} { return p.done }
 func (p *Player) Close() {
 	p.devMu.Lock()
 	defer p.devMu.Unlock()
+	p.mu.Lock()
+	p.playing = false
+	p.mu.Unlock()
 	if p.dev != nil {
-		p.dev.Uninit()
+		p.system.release(p.dev)
 		p.dev = nil
 	}
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	p.playing, p.pcm, p.base = false, nil, p.pos
+	p.pcm, p.base = nil, p.pos
 	p.doneOnce.Do(func() { close(p.done) })
 }

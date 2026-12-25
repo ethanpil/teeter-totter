@@ -227,6 +227,32 @@ func TestPlanCountsPartialDownloads(t *testing.T) {
 	}
 }
 
+// withCloning adds a file that only cloned voices need, and keeps the small
+// variant to English.
+func withCloning(s *core.ModelSpec) {
+	s.Capabilities.Cloning = true
+	s.Variants[1].Languages = []string{"en-US"}
+	encoder := s.Files[0]
+	encoder.Path, encoder.Variants, encoder.Cloning = "encoder.onnx", nil, true
+	s.Files = append(s.Files, encoder)
+}
+
+func TestCloningFiles(t *testing.T) {
+	l := newLab(t, withCloning)
+	cloned := core.Choice{Variant: "full", Language: "fr", Cloning: true}
+	for ch, want := range map[core.Choice]int{ann: 2, cloned: 2} {
+		if p, err := l.Plan(t.Context(), "tiny", ch); err != nil || p.Files != want {
+			t.Errorf("%+v: %+v %v, want %d files", ch, p, err, want)
+		}
+	}
+	if _, err := l.Plan(t.Context(), "tiny", core.Choice{Variant: "small", Language: "fr"}); !isUserError(err) {
+		t.Error("a variant that the language lacks:", err)
+	}
+	if _, err := newLab(t, nil).Plan(t.Context(), "tiny", cloned); !isUserError(err) {
+		t.Error("a model that cannot clone:", err)
+	}
+}
+
 func TestRemove(t *testing.T) {
 	clone := func(s *core.ModelSpec) { s.Capabilities.Cloning = true }
 	oneFile := func(s *core.ModelSpec) { s.Files = s.Files[:1] }
@@ -243,6 +269,9 @@ func TestRemove(t *testing.T) {
 		{"voice still used with the other variant", nil, all, ann, "full.onnx small.onnx voices/ann.bin voices/bea.bin"},
 		{"last voice takes the model along", nil, []string{"full.onnx", "voices/ann.bin"}, ann, ""},
 		{"last voice, model still good for cloning", clone, []string{"full.onnx", "voices/ann.bin"}, ann, "full.onnx"},
+		{"cloning only", withCloning, append([]string{"encoder.onnx"}, all...), core.Choice{Cloning: true}, strings.Join(all, " ")},
+		{"last voice, encoder still there", withCloning, []string{"encoder.onnx", "full.onnx", "voices/ann.bin"}, ann, "full.onnx encoder.onnx"},
+		{"variant for one language", withCloning, all, core.Choice{Variant: "small"}, "full.onnx voices/ann.bin voices/bea.bin"},
 		{"whole variant keeps voices", nil, all, core.Choice{Variant: "small"}, "full.onnx voices/ann.bin voices/bea.bin"},
 		{"any variant of one voice", nil, all, core.Choice{Voice: "bea"}, "full.onnx small.onnx voices/ann.bin"},
 		{"voices share one file", oneFile, []string{"full.onnx"}, ann, ""},

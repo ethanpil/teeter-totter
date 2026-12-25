@@ -94,22 +94,29 @@ func (c *Catalog) removable(spec *core.ModelSpec, ch core.Choice) []string {
 func matches(pattern, option core.Choice) bool {
 	return (pattern.Variant == "" || pattern.Variant == option.Variant) &&
 		(pattern.Language == "" || pattern.Language == option.Language) &&
-		(pattern.Voice == "" || pattern.Voice == option.Voice)
+		(pattern.Voice == "" || pattern.Voice == option.Voice) &&
+		(!pattern.Cloning || option.Cloning)
 }
 
-// choices lists everything a person can pick. Cloned and designed voices are
-// the choice without a voice.
+// choices lists everything a person can pick. Designed and cloned voices are the
+// choices without a voice.
 func choices(spec *core.ModelSpec) []core.Choice {
 	var out []core.Choice
 	for _, v := range spec.Variants {
 		for _, l := range spec.Languages {
+			if !v.Speaks(l.Code) {
+				continue
+			}
 			for i := range spec.Voices {
 				if spec.Voices[i].Speaks(l.Code) {
 					out = append(out, core.Choice{Variant: v.ID, Language: l.Code, Voice: spec.Voices[i].ID})
 				}
 			}
-			if spec.Capabilities.Cloning || spec.Capabilities.VoiceDesign {
+			if spec.Capabilities.VoiceDesign {
 				out = append(out, core.Choice{Variant: v.ID, Language: l.Code})
+			}
+			if spec.Capabilities.Cloning {
+				out = append(out, core.Choice{Variant: v.ID, Language: l.Code, Cloning: true})
 			}
 		}
 	}

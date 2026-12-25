@@ -74,7 +74,8 @@ type VoiceMix struct {
 }
 
 // Clone points at a recording. Engines may keep prepared data in CacheDir,
-// under a file name that contains their own name and version.
+// under a file name that contains their own name and version. The folder is
+// there. When it is gone, the voice was deleted, and it must not be made again.
 type Clone struct {
 	ID         string
 	WAV        string // mono 24 kHz 16-bit
@@ -88,6 +89,10 @@ type Trace struct {
 	Phonemes string   `json:"phonemes"` // when the model uses them
 	Tokens   int      `json:"tokens"`
 	Notes    []string `json:"notes"`
+	// PrepareSecs went into work that is only done when the voice changes, such as
+	// taking in a recording. Like loading the model, it says nothing about the
+	// speed. It is part of the time that Speak took.
+	PrepareSecs float64 `json:"prepareSecs,omitempty"`
 }
 
 type LoadOptions struct {

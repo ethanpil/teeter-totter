@@ -159,11 +159,16 @@ func (c *Catalog) State(id string) (State, error) {
 // checkChoice refuses choices that name something the model does not have:
 // they would seem to need no files.
 func checkChoice(spec *core.ModelSpec, ch core.Choice) error {
+	variant := spec.Variant(ch.Variant)
 	switch {
-	case spec.Variant(ch.Variant) == nil:
+	case variant == nil:
 		return fmt.Errorf("catalog: %s has no variant %q", spec.ID, ch.Variant)
 	case ch.Language != "" && spec.Language(ch.Language) == nil:
 		return core.Userf(nil, "%s does not speak this language (%s).", spec.Name, ch.Language)
+	case ch.Language != "" && !variant.Speaks(ch.Language):
+		return core.Userf(nil, "The version %q of %s is not available for %s. Choose another version.", variant.Label, spec.Name, spec.Language(ch.Language).Name)
+	case ch.Cloning && !spec.Capabilities.Cloning:
+		return core.Userf(nil, "%s cannot copy voices.", spec.Name)
 	case ch.Voice != "" && spec.Voice(ch.Voice) == nil:
 		return core.Userf(nil, "%s has no voice called %q.", spec.Name, ch.Voice)
 	}

@@ -10,7 +10,7 @@ func matches(filter []string, v string) bool {
 func (m *ModelSpec) Needed(c Choice) []File {
 	var out []File
 	for _, f := range m.Files {
-		if matches(f.Variants, c.Variant) && matches(f.Languages, c.Language) && matches(f.Voices, c.Voice) {
+		if matches(f.Variants, c.Variant) && matches(f.Languages, c.Language) && matches(f.Voices, c.Voice) && (c.Cloning || !f.Cloning) {
 			out = append(out, f)
 		}
 	}
@@ -52,6 +52,9 @@ func (m *ModelSpec) Control(id string) *Control {
 	}
 	return nil
 }
+
+// Speaks reports whether a variant exists for a language.
+func (v *Variant) Speaks(language string) bool { return matches(v.Languages, language) }
 
 // Speaks reports whether a voice can be used for a language.
 func (v *Voice) Speaks(language string) bool { return matches(v.Languages, language) }

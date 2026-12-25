@@ -77,33 +77,60 @@ func blockPowers(pcm []float64, rate int) []float64 {
 	return out
 }
 
-// kWeight applies the two filters of BS.1770: a high shelf for the effect of the
-// head and a high-pass. The standard lists coefficients for 48 kHz only; these
-// are the analog filters behind them, as used by libebur128.
-func kWeight(pcm []float32, sampleRate int) []float64 {
-	rate := float64(sampleRate)
-	shelf := func() biquad {
-		const f0, gain, q = 1681.974450955533, 3.999843853973347, 0.7071752369554196
-		k := math.Tan(math.Pi * f0 / rate)
-		vh := math.Pow(10, gain/20)
-		vb := math.Pow(vh, 0.4996667741545416)
-		a0 := 1 + k/q + k*k
-		return biquad{
-			b0: (vh + vb*k/q + k*k) / a0, b1: 2 * (k*k - vh) / a0, b2: (vh - vb*k/q + k*k) / a0,
-			a1: 2 * (k*k - 1) / a0, a2: (1 - k/q + k*k) / a0,
+// Levels returns the level of each frame of so many samples in LUFS, without the
+// gating of Loudness: silence is Silence. An unfinished frame at the end is left
+// out.
+func Levels(pcm []float32, sampleRate, frame int) []float64 {
+	k := newKWeighting(sampleRate)
+	out := make([]float64, len(pcm)/frame)
+	for i := range out {
+		var sum float64
+		for _, v := range pcm[i*frame : (i+1)*frame] {
+			w := k.next(v)
+			sum += w * w
 		}
-	}()
-	highPass := func() biquad {
-		const f0, q = 38.13547087602444, 0.5003270373238773
-		k := math.Tan(math.Pi * f0 / rate)
-		a0 := 1 + k/q + k*k
-		return biquad{b0: 1, b1: -2, b2: 1, a1: 2 * (k*k - 1) / a0, a2: (1 - k/q + k*k) / a0}
-	}()
-	out := make([]float64, len(pcm))
-	for i, v := range pcm {
-		out[i] = highPass.next(shelf.next(float64(v)))
+		out[i] = blockLoudness(sum / float64(frame))
 	}
 	return out
+}
+
+func kWeight(pcm []float32, sampleRate int) []float64 {
+	k := newKWeighting(sampleRate)
+	out := make([]float64, len(pcm))
+	for i, v := range pcm {
+		out[i] = k.next(v)
+	}
+	return out
+}
+
+// kWeighting is the two filters of BS.1770: a high shelf for the effect of the
+// head and a high-pass. The standard lists coefficients for 48 kHz only; these
+// are the analog filters behind them, as used by libebur128.
+type kWeighting struct{ shelf, highPass biquad }
+
+func newKWeighting(sampleRate int) kWeighting {
+	return kWeighting{headShelf(float64(sampleRate)), lowCut(float64(sampleRate))}
+}
+
+func (k *kWeighting) next(v float32) float64 { return k.highPass.next(k.shelf.next(float64(v))) }
+
+func headShelf(rate float64) biquad {
+	const f0, gain, q = 1681.974450955533, 3.999843853973347, 0.7071752369554196
+	k := math.Tan(math.Pi * f0 / rate)
+	vh := math.Pow(10, gain/20)
+	vb := math.Pow(vh, 0.4996667741545416)
+	a0 := 1 + k/q + k*k
+	return biquad{
+		b0: (vh + vb*k/q + k*k) / a0, b1: 2 * (k*k - vh) / a0, b2: (vh - vb*k/q + k*k) / a0,
+		a1: 2 * (k*k - 1) / a0, a2: (1 - k/q + k*k) / a0,
+	}
+}
+
+func lowCut(rate float64) biquad {
+	const f0, q = 38.13547087602444, 0.5003270373238773
+	k := math.Tan(math.Pi * f0 / rate)
+	a0 := 1 + k/q + k*k
+	return biquad{b0: 1, b1: -2, b2: 1, a1: 2 * (k*k - 1) / a0, a2: (1 - k/q + k*k) / a0}
 }
 
 // biquad is a second-order filter in transposed direct form II.

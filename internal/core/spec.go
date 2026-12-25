@@ -47,6 +47,8 @@ type Licence struct {
 	Attribution   string `json:"attribution,omitempty"`
 	// Terms, when set, must be shown and accepted before the first download.
 	Terms string `json:"terms,omitempty"`
+	// Summary says in plain words what Terms ask for, one point each.
+	Summary []string `json:"summary,omitempty"`
 }
 
 type Language struct {
@@ -54,6 +56,12 @@ type Language struct {
 	Name string `json:"name"` // English name
 	// Native is what the engine calls it ("a", "en", "cmn"); empty means Code.
 	Native string `json:"native,omitempty"`
+	// ChunkMax replaces Chunk.Max for a language that needs shorter sections;
+	// 0 = the same.
+	ChunkMax int `json:"chunkMax,omitempty"`
+	// Voice is the voice to start with, for models whose voices speak every
+	// language; empty = the voice marked as Default.
+	Voice string `json:"voice,omitempty"`
 }
 
 type Capabilities struct {
@@ -109,6 +117,8 @@ type Variant struct {
 	PeakMemoryMB int     `json:"peakMemoryMB"` // published or measured by us; an estimate elsewhere
 	RTF          float64 `json:"rtf"`          // time to generate / audio length on our test machine
 	Recommended  bool    `json:"recommended"`
+	// Languages names the only languages that have this variant; empty = all.
+	Languages []string `json:"languages,omitempty"`
 }
 
 type Voice struct {
@@ -161,6 +171,8 @@ type File struct {
 	Variants  []string `json:"variants,omitempty"`
 	Languages []string `json:"languages,omitempty"`
 	Voices    []string `json:"voices,omitempty"`
+	// Cloning marks a file that only cloned voices need.
+	Cloning bool `json:"cloning,omitempty"`
 }
 
 // Chunk tells the splitter how much text the model likes at once, in characters.
@@ -175,4 +187,5 @@ type Choice struct {
 	Variant  string `json:"variant"`
 	Language string `json:"language"`
 	Voice    string `json:"voice"`
+	Cloning  bool   `json:"cloning,omitempty"` // a cloned voice; Voice is then empty
 }

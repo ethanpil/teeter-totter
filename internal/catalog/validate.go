@@ -103,6 +103,9 @@ func (c *checker) languages() {
 	unique(c, "languages", s.Languages, func(l core.Language) string { return l.Code }, langCode)
 	for _, l := range s.Languages {
 		c.want(l.Name != "", "language %q has no name", l.Code)
+		c.want(l.ChunkMax >= 0 && l.ChunkMax <= s.Chunk.Max, "language %q: chunkMax must not be above chunk.max", l.Code)
+		first := s.Voice(l.Voice)
+		c.want(l.Voice == "" || first != nil && first.Speaks(l.Code), "language %q: the voice %q does not speak it", l.Code, l.Voice)
 	}
 	c.want(s.Language(s.DefaultLanguage) != nil, "defaultLanguage %q is not in languages", s.DefaultLanguage)
 }
@@ -116,11 +119,15 @@ func (c *checker) variants() {
 		c.want(v.Label != "", "variant %q has no label", v.ID)
 		c.want(v.PeakMemoryMB > 0, "variant %q: peakMemoryMB is missing", v.ID)
 		c.want(v.RTF >= 0, "variant %q: rtf is below 0", v.ID)
+		c.known(fmt.Sprintf("variant %q", v.ID), "language", v.Languages, func(id string) bool { return s.Language(id) != nil })
 		if v.Recommended {
 			recommended++
 		}
 	}
 	c.want(recommended <= 1, "variants: only one can be recommended")
+	for _, l := range s.Languages {
+		c.want(slices.ContainsFunc(s.Variants, func(v core.Variant) bool { return v.Speaks(l.Code) }), "language %q has no variant", l.Code)
+	}
 }
 
 func (c *checker) controls() {
@@ -236,6 +243,7 @@ func (c *checker) files() {
 		c.known(where, "variant", f.Variants, func(id string) bool { return s.Variant(id) != nil })
 		c.known(where, "language", f.Languages, func(id string) bool { return s.Language(id) != nil })
 		c.known(where, "voice", f.Voices, func(id string) bool { return s.Voice(id) != nil })
+		c.want(!f.Cloning || s.Capabilities.Cloning, "%s is for cloning, which the model cannot do", where)
 	}
 	for i := range s.Files {
 		for dir := path.Dir(strings.ToLower(s.Files[i].Path)); dir != "." && dir != "/"; dir = path.Dir(dir) {

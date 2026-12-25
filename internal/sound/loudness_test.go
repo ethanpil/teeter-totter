@@ -47,3 +47,23 @@ func TestLevels(t *testing.T) {
 		t.Error("Decibels", got)
 	}
 }
+
+func TestFrameLevels(t *testing.T) {
+	const rate = 16000
+	pcm := slices.Concat(tone(997, rate, rate, 1), make([]float32, rate), tone(997, rate, rate+10, Amplitude(-20)))
+	got := Levels(pcm, rate, rate/2)
+	if len(got) != 6 {
+		t.Fatal(got)
+	}
+	for i, want := range map[int]float64{0: -3.01, 1: -3.01, 4: -23.01, 5: -23.01} {
+		if math.Abs(got[i]-want) > 0.3 {
+			t.Errorf("frame %d: %.2f LUFS, want %.2f", i, got[i], want)
+		}
+	}
+	if got[3] > -100 { // the filter still rings in the frame before
+		t.Errorf("silence: %.2f LUFS", got[3])
+	}
+	if got := Levels(nil, rate, 10); len(got) != 0 {
+		t.Error(got)
+	}
+}

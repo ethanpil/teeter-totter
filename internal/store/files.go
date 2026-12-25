@@ -16,11 +16,16 @@ import (
 // WriteFile replaces a file in one step: readers see the old or the new
 // content, never half of it. Missing parent folders are created.
 func WriteFile(path string, data []byte) error {
-	dir := filepath.Dir(path)
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}
-	tmp, err := os.CreateTemp(dir, ".tmp-*")
+	return WriteInFolder(path, data)
+}
+
+// WriteInFolder is WriteFile for a folder that somebody may delete at the same
+// time. It does not bring the folder back.
+func WriteInFolder(path string, data []byte) error {
+	tmp, err := os.CreateTemp(filepath.Dir(path), ".tmp-*")
 	if err != nil {
 		return err
 	}
