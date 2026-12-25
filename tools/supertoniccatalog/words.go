@@ -99,11 +99,11 @@ func tags() []core.Tag {
 	return []core.Tag{
 		{
 			ID: "laugh", Text: "<laugh>", Label: "Laugh", Tested: true,
-			Tip: "A short laugh between two sentences. Heard in about 8 of 10 tries. It is weakest with voice M3.",
+			Tip: "A short laugh between two sentences. A program that recognises sounds found it in about 8 of 10 tries. It is weakest with voice M3.",
 		},
 		{
 			ID: "breath", Text: "<breath>", Label: "Breath", Tested: true,
-			Tip: "Weak. Put it after a sentence. A breath is heard in 6 to 9 of 10 tries, but the model may say the word \"breath\" instead.",
+			Tip: "Weak. Put it after a sentence. A program that recognises sounds found a breath in 6 to 9 of 10 tries, but the model may say the word \"breath\" instead.",
 		},
 		{
 			ID: "sigh", Text: "<sigh>", Label: "Sigh",

@@ -183,7 +183,7 @@
       "id": "laugh",
       "text": "[laugh]",
       "label": "Laugh",
-      "tip": "It varies a lot. A sound is always added, but only about 1 of 7 tries was clearly a laugh in our tests. Make the part again if you do not like it.",
+      "tip": "It varies a lot. A sound is always added, but a program that recognises sounds took only 1 of 7 tries for a laugh. Make the part again if you do not like it.",
       "tested": true
     },
     {
@@ -197,14 +197,14 @@
       "id": "sigh",
       "text": "[sigh]",
       "label": "Sigh",
-      "tip": "A sigh of about a second. Clearly heard in about half of our tries.",
+      "tip": "A sigh of about a second. A program that recognises sounds found it in about half of our tries.",
       "tested": true
     },
     {
       "id": "gasp",
       "text": "[gasp]",
       "label": "Gasp",
-      "tip": "Weak. A short breath, clearly heard in about 2 of 10 tries.",
+      "tip": "Weak. A short breath. A program that recognises sounds found it in about 2 of 10 tries.",
       "tested": true
     },
     {
@@ -218,14 +218,14 @@
       "id": "cough",
       "text": "[cough]",
       "label": "Cough",
-      "tip": "Weak. Clearly heard in about 1 of 10 tries. Put it after a sentence of normal length.",
+      "tip": "Weak. A program that recognises sounds found it in about 1 of 10 tries. Put it after a sentence of normal length.",
       "tested": true
     },
     {
       "id": "clear_throat",
       "text": "[clear throat]",
       "label": "Clear throat",
-      "tip": "Weak. Clearly heard in about 1 of 10 tries.",
+      "tip": "Weak. A program that recognises sounds found it in about 1 of 10 tries.",
       "tested": true
     },
     {
@@ -239,7 +239,7 @@
       "id": "shush",
       "text": "[shush]",
       "label": "Shush",
-      "tip": "A clear \"shh\". It works almost every time.",
+      "tip": "The best of them. Speech recognition heard \"shh\" almost every time.",
       "tested": true
     }
   ],
@@ -269,7 +269,7 @@
     {
       "id": "full",
       "label": "Full size",
-      "help": "For older processors without AVX2, where it is faster than the compressed version. Twice the download, and it sounds the same.",
+      "help": "For older processors without AVX2, where it is faster than the compressed version. Twice the download, and speech recognition understands both equally well.",
       "peakMemoryMB": 2400,
       "rtf": 1.8,
       "recommended": false

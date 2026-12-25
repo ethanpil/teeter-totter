@@ -52,7 +52,7 @@ func describe() core.ModelSpec {
 			{ID: compressed, Label: "Compressed", PeakMemoryMB: 1400, RTF: 1.45, Recommended: true, Needs: []string{"AVX2", "DOTPROD"},
 				Help: "The better choice for most computers. It needs a processor with AVX2, which most have since about 2015. Without it, this version is very slow."},
 			{ID: full, Label: "Full size", PeakMemoryMB: 2400, RTF: 1.8,
-				Help: "For older processors without AVX2, where it is faster than the compressed version. Twice the download, and it sounds the same."},
+				Help: "For older processors without AVX2, where it is faster than the compressed version. Twice the download, and speech recognition understands both equally well."},
 		},
 		Voices: voices(),
 		Chunk:  core.Chunk{Target: 220, Max: 300, Gap: 0.25},
@@ -89,15 +89,15 @@ func controls() []core.Control {
 // neither ever did, the tag does not count as tested.
 func tags() []core.Tag {
 	return []core.Tag{
-		{ID: "laugh", Text: "[laugh]", Label: "Laugh", Tested: true, Tip: "It varies a lot. A sound is always added, but only about 1 of 7 tries was clearly a laugh in our tests. Make the part again if you do not like it."},
+		{ID: "laugh", Text: "[laugh]", Label: "Laugh", Tested: true, Tip: "It varies a lot. A sound is always added, but a program that recognises sounds took only 1 of 7 tries for a laugh. Make the part again if you do not like it."},
 		{ID: "chuckle", Text: "[chuckle]", Label: "Chuckle", Tip: "Unproven. Something short is added, but our tests could not tell that it is a chuckle."},
-		{ID: "sigh", Text: "[sigh]", Label: "Sigh", Tested: true, Tip: "A sigh of about a second. Clearly heard in about half of our tries."},
-		{ID: "gasp", Text: "[gasp]", Label: "Gasp", Tested: true, Tip: "Weak. A short breath, clearly heard in about 2 of 10 tries."},
+		{ID: "sigh", Text: "[sigh]", Label: "Sigh", Tested: true, Tip: "A sigh of about a second. A program that recognises sounds found it in about half of our tries."},
+		{ID: "gasp", Text: "[gasp]", Label: "Gasp", Tested: true, Tip: "Weak. A short breath. A program that recognises sounds found it in about 2 of 10 tries."},
 		{ID: "groan", Text: "[groan]", Label: "Groan", Tested: true, Tip: "Often an \"ugh\" or \"oh\". Put it after a sentence of normal length."},
-		{ID: "cough", Text: "[cough]", Label: "Cough", Tested: true, Tip: "Weak. Clearly heard in about 1 of 10 tries. Put it after a sentence of normal length."},
-		{ID: "clear_throat", Text: "[clear throat]", Label: "Clear throat", Tested: true, Tip: "Weak. Clearly heard in about 1 of 10 tries."},
+		{ID: "cough", Text: "[cough]", Label: "Cough", Tested: true, Tip: "Weak. A program that recognises sounds found it in about 1 of 10 tries. Put it after a sentence of normal length."},
+		{ID: "clear_throat", Text: "[clear throat]", Label: "Clear throat", Tested: true, Tip: "Weak. A program that recognises sounds found it in about 1 of 10 tries."},
 		{ID: "sniff", Text: "[sniff]", Label: "Sniff", Tip: "Unproven. Something short is added, but our tests could not tell that it is a sniff."},
-		{ID: "shush", Text: "[shush]", Label: "Shush", Tested: true, Tip: "A clear \"shh\". It works almost every time."},
+		{ID: "shush", Text: "[shush]", Label: "Shush", Tested: true, Tip: "The best of them. Speech recognition heard \"shh\" almost every time."},
 	}
 }
 

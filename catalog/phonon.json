@@ -204,7 +204,7 @@
     {
       "id": "full",
       "label": "Full",
-      "help": "The makers' model with nothing lost that you could hear.",
+      "help": "The makers' model, with almost no loss when it was made smaller.",
       "peakMemoryMB": 500,
       "rtf": 0.27,
       "recommended": true
@@ -212,7 +212,7 @@
     {
       "id": "compact",
       "label": "Compact",
-      "help": "A smaller download that needs less memory and is faster. It sounds nearly the same.",
+      "help": "A smaller download that needs less memory and is faster. In our measurements the sound differs a little.",
       "peakMemoryMB": 370,
       "rtf": 0.18,
       "recommended": false

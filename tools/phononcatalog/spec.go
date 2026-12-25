@@ -47,8 +47,8 @@ func describe() core.ModelSpec {
 			"It cannot copy a voice from a recording, because the makers have not published that part.",
 		},
 		Variants: []core.Variant{ // measured with 1 thread on 3000 characters
-			{ID: full, Label: "Full", Help: "The makers' model with nothing lost that you could hear.", PeakMemoryMB: 500, RTF: 0.27, Recommended: true},
-			{ID: compact, Label: "Compact", Help: "A smaller download that needs less memory and is faster. It sounds nearly the same.", PeakMemoryMB: 370, RTF: 0.18},
+			{ID: full, Label: "Full", Help: "The makers' model, with almost no loss when it was made smaller.", PeakMemoryMB: 500, RTF: 0.27, Recommended: true},
+			{ID: compact, Label: "Compact", Help: "A smaller download that needs less memory and is faster. In our measurements the sound differs a little.", PeakMemoryMB: 370, RTF: 0.18},
 		},
 		Voices:  voices(),
 		Chunk:   core.Chunk{Target: 170, Max: 300, Gap: 0.2},

@@ -137,14 +137,14 @@
       "id": "laugh",
       "text": "<laugh>",
       "label": "Laugh",
-      "tip": "A short laugh between two sentences. Heard in about 8 of 10 tries. It is weakest with voice M3.",
+      "tip": "A short laugh between two sentences. A program that recognises sounds found it in about 8 of 10 tries. It is weakest with voice M3.",
       "tested": true
     },
     {
       "id": "breath",
       "text": "<breath>",
       "label": "Breath",
-      "tip": "Weak. Put it after a sentence. A breath is heard in 6 to 9 of 10 tries, but the model may say the word \"breath\" instead.",
+      "tip": "Weak. Put it after a sentence. A program that recognises sounds found a breath in 6 to 9 of 10 tries, but the model may say the word \"breath\" instead.",
       "tested": true
     },
     {
