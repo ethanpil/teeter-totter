@@ -1,0 +1,41 @@
+[
+ {
+  "phonemes": "ðə bˈɜɹʧ kənˈu slˈɪd ˌɔn ðə smˈuð plˈæŋks ænd ɡlˈIdᵻd tˈɔɹd ðə kwˈIət hˈɑɹbəɹ. ɡlˈu ðə ʃˈit tə ðə dˈɑɹk blˈu bˈækɡɹˌWnd bəfˈɔɹ ðə pˈAnt ɪz kəmplˈitli dɹˈI. ˈɛvəɹi mˈɔɹnɪŋ ˌI wˈɔk dˌWn tə ðə hˈɑɹbəɹ wɪð ɐ hˈɑt kˈɔfi ænd wˈɑʧ ðə fˈɪʃɪŋ bˈOts kˈʌm ˈɪn. ðə mjuzˈiəm ˈOpᵊnz æt nˈIn, bˌʌt ðə spˈɛʃᵊl ˌɛksəbˈɪʃən dˈʌz nˌɑt stˈɑɹt ˌʌntˈɪl nˈun. ʃˌi sˈɛlz hˈændmˌAd ʤˈuᵊlɹi æt ðə fˈɑɹməɹz mˈɑɹkət nˌɪɹ ði ˈOld ɹˈAlwˌA stˈAʃən. nˈObˌɑdi ɪkspˈɛktᵻd ðə kəmˈɪTi tʊ əpɹˈuv ðə bˈʌʤət wɪðˈWt ɐ sˈɪŋɡᵊl kwˈɛsʧᵊn. ˌɪf ju tˈɜɹn lˈɛft ˈæftəɹ ðə bˈAkəɹi, ju wɪl sˈi ɐ nˈɛɹO stˈɛɹkˌAs lˈidɪŋ tə ðə ɹˈɪvəɹ. ðə sˈIəntɪsts pˈʌblɪʃt ðɛɹ fˈIndɪŋz ɪn ɐ ʤˈɜɹnᵊl ðæt fjˈu pˈipᵊl hæd ˈɛvəɹ ɹˈɛd. wˌʊd ju mˈInd klˈOzɪŋ ðə wˈɪndO? ðə wˈɪnd kˈips blˈOɪŋ mI pˈApəɹz ˈɔf ðə dˈɛsk. wˌi ɹəfjˈuz tə θɹˈO əwˈA ðə ɹˈɛfjˌus ˌʌntˈɪl ðə kˈWnsᵊl ɡˈɪvz ˌʌs ɐ ɹˈɪtn pˈɜɹmɪt. kˈɛvən ænd ʃˈɑɹlət mˈuvd fɹʌm siˈæTᵊl tə kˈOpənhˌAɡən wɪð θɹˈi kˈæts ænd ɐ piˈænO. kˌubəɹnˈɛTiz ænd pˈOstɡəɹ ˌɛskjˌuˈɛl ɑɹ pˈɑpjələɹ tˈulz, ɔlðˈO bəɡˈɪnəɹz ˈɔfᵊn stɹˈʌɡᵊl wɪð bˈOθ. ðə pˈAʃənt wʌz pɹiskɹˈIbd əmˌɑksəsˈɪlɪn twˈIs dˈAli ˈæftəɹ ði ɛndˈɑskəpi. ɔlðˈO ðə θˈʌndəɹstˌɔɹm nˈɑkt ˈWt ðə pˈWəɹ, ðə hˈɑspˌɪTᵊl ʤˈɛnəɹˌATəɹz stˈɑɹTᵻd ɪmˈidiətli.",
+  "limit": 300,
+  "chunks": [
+   "ðə bˈɜɹʧ kənˈu slˈɪd ˌɔn ðə smˈuð plˈæŋks ænd ɡlˈIdᵻd tˈɔɹd ðə kwˈIət hˈɑɹbəɹ. ɡlˈu ðə ʃˈit tə ðə dˈɑɹk blˈu bˈækɡɹˌWnd bəfˈɔɹ ðə pˈAnt ɪz kəmplˈitli dɹˈI. ˈɛvəɹi mˈɔɹnɪŋ ˌI wˈɔk dˌWn tə ðə hˈɑɹbəɹ wɪð ɐ hˈɑt kˈɔfi ænd wˈɑʧ ðə fˈɪʃɪŋ bˈOts kˈʌm ˈɪn.",
+   "ðə mjuzˈiəm ˈOpᵊnz æt nˈIn, bˌʌt ðə spˈɛʃᵊl ˌɛksəbˈɪʃən dˈʌz nˌɑt stˈɑɹt ˌʌntˈɪl nˈun. ʃˌi sˈɛlz hˈændmˌAd ʤˈuᵊlɹi æt ðə fˈɑɹməɹz mˈɑɹkət nˌɪɹ ði ˈOld ɹˈAlwˌA stˈAʃən. nˈObˌɑdi ɪkspˈɛktᵻd ðə kəmˈɪTi tʊ əpɹˈuv ðə bˈʌʤət wɪðˈWt ɐ sˈɪŋɡᵊl kwˈɛsʧᵊn.",
+   "ˌɪf ju tˈɜɹn lˈɛft ˈæftəɹ ðə bˈAkəɹi, ju wɪl sˈi ɐ nˈɛɹO stˈɛɹkˌAs lˈidɪŋ tə ðə ɹˈɪvəɹ. ðə sˈIəntɪsts pˈʌblɪʃt ðɛɹ fˈIndɪŋz ɪn ɐ ʤˈɜɹnᵊl ðæt fjˈu pˈipᵊl hæd ˈɛvəɹ ɹˈɛd. wˌʊd ju mˈInd klˈOzɪŋ ðə wˈɪndO? ðə wˈɪnd kˈips blˈOɪŋ mI pˈApəɹz ˈɔf ðə dˈɛsk.",
+   "wˌi ɹəfjˈuz tə θɹˈO əwˈA ðə ɹˈɛfjˌus ˌʌntˈɪl ðə kˈWnsᵊl ɡˈɪvz ˌʌs ɐ ɹˈɪtn pˈɜɹmɪt. kˈɛvən ænd ʃˈɑɹlət mˈuvd fɹʌm siˈæTᵊl tə kˈOpənhˌAɡən wɪð θɹˈi kˈæts ænd ɐ piˈænO. kˌubəɹnˈɛTiz ænd pˈOstɡəɹ ˌɛskjˌuˈɛl ɑɹ pˈɑpjələɹ tˈulz, ɔlðˈO bəɡˈɪnəɹz ˈɔfᵊn stɹˈʌɡᵊl wɪð bˈOθ.",
+   "ðə pˈAʃənt wʌz pɹiskɹˈIbd əmˌɑksəsˈɪlɪn twˈIs dˈAli ˈæftəɹ ði ɛndˈɑskəpi. ɔlðˈO ðə θˈʌndəɹstˌɔɹm nˈɑkt ˈWt ðə pˈWəɹ, ðə hˈɑspˌɪTᵊl ʤˈɛnəɹˌATəɹz stˈɑɹTᵻd ɪmˈidiətli."
+  ]
+ },
+ {
+  "phonemes": "ðə bˈɜɹʧ kənˈu slˈɪd ˌɔn ðə smˈuð plˈæŋks ænd ɡlˈIdᵻd tˈɔɹd ðə kwˈIət hˈɑɹbəɹ. ɡlˈu ðə ʃˈit tə ðə dˈɑɹk blˈu bˈækɡɹˌWnd bəfˈɔɹ ðə pˈAnt ɪz kəmplˈitli dɹˈI. ˈɛvəɹi mˈɔɹnɪŋ ˌI wˈɔk dˌWn tə ðə hˈɑɹbəɹ wɪð ɐ hˈɑt kˈɔfi ænd wˈɑʧ ðə fˈɪʃɪŋ bˈOts kˈʌm ˈɪn. ðə mjuzˈiəm ˈOpᵊnz æt nˈIn, bˌʌt ðə spˈɛʃᵊl ˌɛksəbˈɪʃən dˈʌz nˌɑt stˈɑɹt ˌʌntˈɪl nˈun. ʃˌi sˈɛlz hˈændmˌAd ʤˈuᵊlɹi æt ðə fˈɑɹməɹz mˈɑɹkət nˌɪɹ ði ˈOld ɹˈAlwˌA stˈAʃən. nˈObˌɑdi ɪkspˈɛktᵻd ðə kəmˈɪTi tʊ əpɹˈuv ðə bˈʌʤət wɪðˈWt ɐ sˈɪŋɡᵊl kwˈɛsʧᵊn. ˌɪf ju tˈɜɹn lˈɛft ˈæftəɹ ðə bˈAkəɹi, ju wɪl sˈi ɐ nˈɛɹO stˈɛɹkˌAs lˈidɪŋ tə ðə ɹˈɪvəɹ. ðə sˈIəntɪsts pˈʌblɪʃt ðɛɹ fˈIndɪŋz ɪn ɐ ʤˈɜɹnᵊl ðæt fjˈu pˈipᵊl hæd ˈɛvəɹ ɹˈɛd. wˌʊd ju mˈInd klˈOzɪŋ ðə wˈɪndO? ðə wˈɪnd kˈips blˈOɪŋ mI pˈApəɹz ˈɔf ðə dˈɛsk. wˌi ɹəfjˈuz tə θɹˈO əwˈA ðə ɹˈɛfjˌus ˌʌntˈɪl ðə kˈWnsᵊl ɡˈɪvz ˌʌs ɐ ɹˈɪtn pˈɜɹmɪt. kˈɛvən ænd ʃˈɑɹlət mˈuvd fɹʌm siˈæTᵊl tə kˈOpənhˌAɡən wɪð θɹˈi kˈæts ænd ɐ piˈænO. kˌubəɹnˈɛTiz ænd pˈOstɡəɹ ˌɛskjˌuˈɛl ɑɹ pˈɑpjələɹ tˈulz, ɔlðˈO bəɡˈɪnəɹz ˈɔfᵊn stɹˈʌɡᵊl wɪð bˈOθ. ðə pˈAʃənt wʌz pɹiskɹˈIbd əmˌɑksəsˈɪlɪn twˈIs dˈAli ˈæftəɹ ði ɛndˈɑskəpi. ɔlðˈO ðə θˈʌndəɹstˌɔɹm nˈɑkt ˈWt ðə pˈWəɹ, ðə hˈɑspˌɪTᵊl ʤˈɛnəɹˌATəɹz stˈɑɹTᵻd ɪmˈidiətli.",
+  "limit": 350,
+  "chunks": [
+   "ðə bˈɜɹʧ kənˈu slˈɪd ˌɔn ðə smˈuð plˈæŋks ænd ɡlˈIdᵻd tˈɔɹd ðə kwˈIət hˈɑɹbəɹ. ɡlˈu ðə ʃˈit tə ðə dˈɑɹk blˈu bˈækɡɹˌWnd bəfˈɔɹ ðə pˈAnt ɪz kəmplˈitli dɹˈI. ˈɛvəɹi mˈɔɹnɪŋ ˌI wˈɔk dˌWn tə ðə hˈɑɹbəɹ wɪð ɐ hˈɑt kˈɔfi ænd wˈɑʧ ðə fˈɪʃɪŋ bˈOts kˈʌm ˈɪn. ðə mjuzˈiəm ˈOpᵊnz æt nˈIn, bˌʌt ðə spˈɛʃᵊl ˌɛksəbˈɪʃən dˈʌz nˌɑt stˈɑɹt ˌʌntˈɪl nˈun.",
+   "ʃˌi sˈɛlz hˈændmˌAd ʤˈuᵊlɹi æt ðə fˈɑɹməɹz mˈɑɹkət nˌɪɹ ði ˈOld ɹˈAlwˌA stˈAʃən. nˈObˌɑdi ɪkspˈɛktᵻd ðə kəmˈɪTi tʊ əpɹˈuv ðə bˈʌʤət wɪðˈWt ɐ sˈɪŋɡᵊl kwˈɛsʧᵊn. ˌɪf ju tˈɜɹn lˈɛft ˈæftəɹ ðə bˈAkəɹi, ju wɪl sˈi ɐ nˈɛɹO stˈɛɹkˌAs lˈidɪŋ tə ðə ɹˈɪvəɹ. ðə sˈIəntɪsts pˈʌblɪʃt ðɛɹ fˈIndɪŋz ɪn ɐ ʤˈɜɹnᵊl ðæt fjˈu pˈipᵊl hæd ˈɛvəɹ ɹˈɛd.",
+   "wˌʊd ju mˈInd klˈOzɪŋ ðə wˈɪndO? ðə wˈɪnd kˈips blˈOɪŋ mI pˈApəɹz ˈɔf ðə dˈɛsk. wˌi ɹəfjˈuz tə θɹˈO əwˈA ðə ɹˈɛfjˌus ˌʌntˈɪl ðə kˈWnsᵊl ɡˈɪvz ˌʌs ɐ ɹˈɪtn pˈɜɹmɪt. kˈɛvən ænd ʃˈɑɹlət mˈuvd fɹʌm siˈæTᵊl tə kˈOpənhˌAɡən wɪð θɹˈi kˈæts ænd ɐ piˈænO. kˌubəɹnˈɛTiz ænd pˈOstɡəɹ ˌɛskjˌuˈɛl ɑɹ pˈɑpjələɹ tˈulz, ɔlðˈO bəɡˈɪnəɹz ˈɔfᵊn stɹˈʌɡᵊl wɪð bˈOθ.",
+   "ðə pˈAʃənt wʌz pɹiskɹˈIbd əmˌɑksəsˈɪlɪn twˈIs dˈAli ˈæftəɹ ði ɛndˈɑskəpi. ɔlðˈO ðə θˈʌndəɹstˌɔɹm nˈɑkt ˈWt ðə pˈWəɹ, ðə hˈɑspˌɪTᵊl ʤˈɛnəɹˌATəɹz stˈɑɹTᵻd ɪmˈidiətli."
+  ]
+ },
+ {
+  "phonemes": "abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc abc ",
+  "limit": 50,
+  "chunks": [
+   "abc abc abc abc abc abc abc abc abc abc abc abc",
+   "abc abc abc abc abc abc abc abc abc abc abc abc",
+   "abc abc abc abc abc abc"
+  ]
+ },
+ {
+  "phonemes": "xxxxxxxxxxxxxxxxxxxxxxxxx",
+  "limit": 10,
+  "chunks": [
+   "xxxxxxxxxx",
+   "xxxxxxxxxx",
+   "xxxxx"
+  ]
+ }
+]
