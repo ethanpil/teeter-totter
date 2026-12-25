@@ -1,0 +1,166 @@
+{
+  "id": "kitten",
+  "name": "Kitten TTS 2 Nano",
+  "engine": "kitten",
+  "order": 10,
+  "tagline": "Tiny and quick. English is included",
+  "description": "A very small model that runs on almost any computer. English comes with the app, and each other language is a small download.",
+  "homepage": "https://huggingface.co/KittenML/kitten-tts-2-nano",
+  "licence": {
+    "name": "Apache 2.0",
+    "url": "https://huggingface.co/KittenML/kitten-tts-2-nano/blob/main/README.md",
+    "nonCommercial": false
+  },
+  "sampleRate": 24000,
+  "preferMirror": false,
+  "languages": [
+    {"code":"en-US","name":"English (US)","native":"en-us"},
+    {"code":"fr-FR","name":"French","native":"fr"},
+    {"code":"de-DE","name":"German","native":"de"},
+    {"code":"hi-IN","name":"Hindi","native":"hi"},
+    {"code":"it-IT","name":"Italian","native":"it"},
+    {"code":"pt-BR","name":"Portuguese (Brazil)","native":"pt-br"},
+    {"code":"ru-RU","name":"Russian","native":"ru"},
+    {"code":"es-ES","name":"Spanish","native":"es"}
+  ],
+  "defaultLanguage": "en-US",
+  "capabilities": {
+    "cloning": false,
+    "instructions": false,
+    "voiceDesign": false,
+    "phonemes": true,
+    "blend": false,
+    "seed": false,
+    "fixed": false,
+    "streaming": false
+  },
+  "controls": [
+    {
+      "id": "speed",
+      "label": "Speed",
+      "help": "1 is the voice's normal pace, and 2 is twice as fast. Words can go missing above about 1.5.",
+      "type": "range",
+      "min": 0.5,
+      "max": 2,
+      "step": 0.05,
+      "default": 1,
+      "unit": "x",
+      "advanced": false,
+      "shared": "speed"
+    },
+    {
+      "id": "part_length",
+      "label": "Longest part",
+      "help": "Longer text is divided into parts of at most this many sounds. Try a lower number if words go missing.",
+      "type": "range",
+      "min": 50,
+      "max": 500,
+      "step": 10,
+      "default": 350,
+      "unit": "sounds",
+      "advanced": true
+    }
+  ],
+  "tags": [],
+  "tips": [
+    "Write whole sentences with their marks. Single words can sound odd.",
+    "The English voices play a part, such as a sports announcer or a museum guide. Try several, because they differ a lot.",
+    "To fix a word, write it as [word](/phonemes/), for example [tomato](/təmˈɑːtoʊ/).",
+    "Commas and full stops shape the rhythm. There are no sound effects such as laughing."
+  ],
+  "variants": [
+    {
+      "id": "standard",
+      "label": "Standard",
+      "help": "The makers' usual version.",
+      "peakMemoryMB": 590,
+      "rtf": 0.16,
+      "recommended": true
+    },
+    {
+      "id": "small",
+      "label": "Small",
+      "help": "Half the download, with nearly the same sound and speed.",
+      "peakMemoryMB": 590,
+      "rtf": 0.16,
+      "recommended": false
+    }
+  ],
+  "voices": [
+    {"id":"grace","name":"Grace","languages":["en-US"],"gender":"female","description":"Soothing nurse","nonCommercial":false,"licenceUnsure":false,"default":true,"featured":true},
+    {"id":"danny","name":"Danny","languages":["en-US"],"gender":"male","description":"Cheerful podcast host","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":true},
+    {"id":"eleanor","name":"Eleanor","languages":["en-US"],"gender":"female","description":"Somber historian","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"max","name":"Max","languages":["en-US"],"gender":"male","description":"Energetic sports announcer","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"martha","name":"Martha","languages":["en-US"],"gender":"female","description":"Weathered radio journalist","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"serena","name":"Serena","languages":["en-US"],"gender":"female","description":"Gentle yoga instructor","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"iris","name":"Iris","languages":["en-US"],"gender":"female","description":"Hushed museum guide","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"edith","name":"Edith","languages":["en-US"],"gender":"female","description":"Soft, elderly grandmother","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"otis","name":"Otis","languages":["en-US"],"gender":"male","description":"Rumbling blues musician","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"vincent","name":"Vincent","languages":["en-US"],"gender":"male","description":"Hushed museum guide","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"juliette","name":"Juliette","languages":["fr-FR"],"gender":"female","nonCommercial":false,"licenceUnsure":false,"default":true,"featured":true},
+    {"id":"gabriel","name":"Gabriel","languages":["fr-FR"],"gender":"male","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":true},
+    {"id":"nicolas","name":"Nicolas","languages":["fr-FR"],"gender":"male","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"anna","name":"Anna","languages":["de-DE"],"gender":"female","nonCommercial":false,"licenceUnsure":false,"default":true,"featured":true},
+    {"id":"lukas","name":"Lukas","languages":["de-DE"],"gender":"male","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":true},
+    {"id":"mia","name":"Mia","languages":["de-DE"],"gender":"female","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"paul","name":"Paul","languages":["de-DE"],"gender":"male","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"priya","name":"Priya","languages":["hi-IN"],"gender":"female","nonCommercial":false,"licenceUnsure":false,"default":true,"featured":true},
+    {"id":"arjun","name":"Arjun","languages":["hi-IN"],"gender":"male","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":true},
+    {"id":"ananya","name":"Ananya","languages":["hi-IN"],"gender":"female","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"vikram","name":"Vikram","languages":["hi-IN"],"gender":"male","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"francesca","name":"Francesca","languages":["it-IT"],"gender":"female","nonCommercial":false,"licenceUnsure":false,"default":true,"featured":true},
+    {"id":"alessandro","name":"Alessandro","languages":["it-IT"],"gender":"male","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":true},
+    {"id":"giorgio","name":"Giorgio","languages":["it-IT"],"gender":"male","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"davide","name":"Davide","languages":["it-IT"],"gender":"male","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"juliana","name":"Juliana","languages":["pt-BR"],"gender":"female","nonCommercial":false,"licenceUnsure":false,"default":true,"featured":true},
+    {"id":"gustavo","name":"Gustavo","languages":["pt-BR"],"gender":"male","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":true},
+    {"id":"larissa","name":"Larissa","languages":["pt-BR"],"gender":"female","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"caio","name":"Caio","languages":["pt-BR"],"gender":"male","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"olga","name":"Olga","languages":["ru-RU"],"gender":"female","nonCommercial":false,"licenceUnsure":false,"default":true,"featured":true},
+    {"id":"sergei","name":"Sergei","languages":["ru-RU"],"gender":"male","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":true},
+    {"id":"tatiana","name":"Tatiana","languages":["ru-RU"],"gender":"female","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"alexei","name":"Alexei","languages":["ru-RU"],"gender":"male","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"sofia","name":"Sofia","languages":["es-ES"],"gender":"female","nonCommercial":false,"licenceUnsure":false,"default":true,"featured":true},
+    {"id":"pablo","name":"Pablo","languages":["es-ES"],"gender":"male","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":true},
+    {"id":"elena","name":"Elena","languages":["es-ES"],"gender":"female","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"mateo","name":"Mateo","languages":["es-ES"],"gender":"male","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false}
+  ],
+  "sources": {
+    "hf": {
+      "repo": "KittenML/kitten-tts-2-nano",
+      "revision": "0843ae614780b04e4260c91b601e374c4b81250d"
+    }
+  },
+  "files": [
+    {"path":"kitten_tts_2_nano_de.onnx","bytes":17364795,"sha256":"ca09996f77955c3c50ac7713f4660fb1c4aa7c691a2db97ad4161942fd1127f6","source":"hf","mirror":"kitten-nano-de.onnx","variants":["standard"],"languages":["de-DE"]},
+    {"path":"kitten_tts_2_nano_de_int4.onnx","bytes":8832665,"sha256":"74597d6263a5643563fcedbba72b718935524905926cf265d7763746b4799c87","source":"hf","mirror":"kitten-nano-de_int4.onnx","variants":["small"],"languages":["de-DE"]},
+    {"path":"kitten_tts_2_nano_en.onnx","bytes":17364795,"sha256":"3a63a18b3f5cb1dbd99d7f53cb60fdb995e23a21e98d21f9f32d378668dab98e","source":"hf","mirror":"kitten-nano-en.onnx","variants":["standard"],"languages":["en-US"]},
+    {"path":"kitten_tts_2_nano_en_int4.onnx","bytes":8832023,"sha256":"f6a5c905c0cdc079c224dd569e934dd7aa1a3fd10b045624b34d3128779c21c2","source":"hf","mirror":"kitten-nano-en_int4.onnx","variants":["small"],"languages":["en-US"]},
+    {"path":"kitten_tts_2_nano_es.onnx","bytes":17364795,"sha256":"7efddfea453df71990aa8f89ba2cebb9d2e5cdba87175055cbb6af5e1079e9fa","source":"hf","mirror":"kitten-nano-es.onnx","variants":["standard"],"languages":["es-ES"]},
+    {"path":"kitten_tts_2_nano_es_int4.onnx","bytes":8832919,"sha256":"297a4206f32ff99b235916f633cd0b6d9838e0eed2280c2b12b418448c97995c","source":"hf","mirror":"kitten-nano-es_int4.onnx","variants":["small"],"languages":["es-ES"]},
+    {"path":"kitten_tts_2_nano_fr.onnx","bytes":17364795,"sha256":"8fa2289b36fc15108801997a76df3c36c57cfc922c6b0276aa97e75299f904c6","source":"hf","mirror":"kitten-nano-fr.onnx","variants":["standard"],"languages":["fr-FR"]},
+    {"path":"kitten_tts_2_nano_fr_int4.onnx","bytes":8832919,"sha256":"0220989ea1ce4418ea12215d3ab00c77e7718df723db3671b3bf52ae1d40f332","source":"hf","mirror":"kitten-nano-fr_int4.onnx","variants":["small"],"languages":["fr-FR"]},
+    {"path":"kitten_tts_2_nano_hi.onnx","bytes":17364795,"sha256":"6345d5d67974741e7e6c60f3e90bb0df0785ee759c439150755f32b5c7e138b3","source":"hf","mirror":"kitten-nano-hi.onnx","variants":["standard"],"languages":["hi-IN"]},
+    {"path":"kitten_tts_2_nano_hi_int4.onnx","bytes":8832665,"sha256":"f3279d0028314d6e3658b80ebbce1dcf28e1f6618925308a25b75315d8870a08","source":"hf","mirror":"kitten-nano-hi_int4.onnx","variants":["small"],"languages":["hi-IN"]},
+    {"path":"kitten_tts_2_nano_it.onnx","bytes":17364795,"sha256":"eb62fe46239893884f0125eb5be738f11727136f861df5881013dbd2a3ff883b","source":"hf","mirror":"kitten-nano-it.onnx","variants":["standard"],"languages":["it-IT"]},
+    {"path":"kitten_tts_2_nano_it_int4.onnx","bytes":8832665,"sha256":"b37da4a620fbe0fd2ac64537e46fa90ce5af27d838cb37d4438f6b47247bfa56","source":"hf","mirror":"kitten-nano-it_int4.onnx","variants":["small"],"languages":["it-IT"]},
+    {"path":"kitten_tts_2_nano_pt.onnx","bytes":17364795,"sha256":"e7797db01877d02941b755801161b209884f76648386fffdefb4fd889b550152","source":"hf","mirror":"kitten-nano-pt.onnx","variants":["standard"],"languages":["pt-BR"]},
+    {"path":"kitten_tts_2_nano_pt_int4.onnx","bytes":8832665,"sha256":"5597ba35140af6742793b05be460818bf88782bb6590ed22e7c944b92017436b","source":"hf","mirror":"kitten-nano-pt_int4.onnx","variants":["small"],"languages":["pt-BR"]},
+    {"path":"kitten_tts_2_nano_ru.onnx","bytes":17364795,"sha256":"b65aebabab795be6b1ee59ac351136ae880075807760b3eebc15ce6ce99c48cf","source":"hf","mirror":"kitten-nano-ru.onnx","variants":["standard"],"languages":["ru-RU"]},
+    {"path":"kitten_tts_2_nano_ru_int4.onnx","bytes":8829593,"sha256":"a699efe6ad0f891e4cb7f79c8c9361dbfac79f8f6fa01748551aa9be46b5c534","source":"hf","mirror":"kitten-nano-ru_int4.onnx","variants":["small"],"languages":["ru-RU"]},
+    {"path":"voices_de.npz","bytes":2089942,"sha256":"6e2d792497a0097ce8deec3ec1ead649653dcaf7c1819faadc2789e89ac31827","source":"hf","mirror":"kitten-nano-voices_de.npz","languages":["de-DE"]},
+    {"path":"voices_en.npz","bytes":5224846,"sha256":"8dd673489b0130f23dd32d8c8b7cd49cf454cad029eaa6f0cd8c0f386c374e3e","source":"hf","mirror":"kitten-nano-voices_en.npz","languages":["en-US"]},
+    {"path":"voices_es.npz","bytes":2089950,"sha256":"e88542f65387a9b00700ba0b65361ac6329cfc35a97386a6cd232267f8e50052","source":"hf","mirror":"kitten-nano-voices_es.npz","languages":["es-ES"]},
+    {"path":"voices_fr.npz","bytes":1567482,"sha256":"0ea74dde2948acc3a5e7ebb664a2cbc0e7c6d021ffdaf3edbbb1707a35355c22","source":"hf","mirror":"kitten-nano-voices_fr.npz","languages":["fr-FR"]},
+    {"path":"voices_hi.npz","bytes":2089954,"sha256":"10a0e6474419bfda843adede81ca3cb22cfd428319a40979ecb26761fb2cce3d","source":"hf","mirror":"kitten-nano-voices_hi.npz","languages":["hi-IN"]},
+    {"path":"voices_it.npz","bytes":2089974,"sha256":"314a0321a0764c0af60b59b71db4b2df276eb0013a797e51a03fabec6fcb9355","source":"hf","mirror":"kitten-nano-voices_it.npz","languages":["it-IT"]},
+    {"path":"voices_pt.npz","bytes":2089960,"sha256":"080d85a7f4d3b3ab5deb83bd7f4ba3278ef040a0be86b743ca80ad4a9e277807","source":"hf","mirror":"kitten-nano-voices_pt.npz","languages":["pt-BR"]},
+    {"path":"voices_ru.npz","bytes":2089956,"sha256":"833bb1d28a719c0ce4fd969bf1377ea03099fa1e6714949e0df5b0fd5c1bebe7","source":"hf","mirror":"kitten-nano-voices_ru.npz","languages":["ru-RU"]}
+  ],
+  "chunk": {
+    "target": 200,
+    "max": 300,
+    "gap": 0.15
+  },
+  "custom": false
+}
