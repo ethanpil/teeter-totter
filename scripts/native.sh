@@ -10,7 +10,7 @@
 #   third_party/<target>/runtime   shared libraries to ship with the app
 #   third_party/espeak-ng-data     pronunciation data, the same for every target
 #
-# Needs bash, curl, tar, a C compiler and ar; unzip for Windows. Every download
+# Needs bash, curl, tar, a C compiler and ar; unzip to cross-build for Windows. Every download
 # is pinned by sha256. Finished parts are skipped, so running it again is cheap.
 # CC, AR, HOSTCC and HOSTAR override the tools. See docs/BUILDING.md.
 #
@@ -285,6 +285,16 @@ install_file() {
   mv "$2.part" "$2"
 }
 
+# unzip_one <archive> <file inside> <folder>. Git Bash has no unzip, but Windows
+# itself has a tar that reads zip files.
+unzip_one() {
+  if command -v unzip >/dev/null; then
+    unzip -qj "$1" "$2" -d "$3"
+  else
+    "$(cygpath "$SYSTEMROOT")/System32/tar.exe" -xf "$1" -C "$3" --strip-components=2 "$2"
+  fi
+}
+
 # ort_from_microsoft <archive> <sha256> <file inside> <name to ship> <sha256>
 ort_from_microsoft() {
   local dst=$TP/$target/runtime/$4 tmp=$TP/build/ort inside=${1%.*}/lib/$3
@@ -293,7 +303,7 @@ ort_from_microsoft() {
   rm -rf "${tmp:?}"
   mkdir -p "$tmp"
   case $1 in
-    *.zip) unzip -qj "$DOWNLOADS/$1" "$inside" -d "$tmp" ;;
+    *.zip) unzip_one "$DOWNLOADS/$1" "$inside" "$tmp" ;;
     *) tar -xzf "$DOWNLOADS/$1" -C "$tmp" --strip-components=2 "$inside" ;;
   esac
   install_file "$tmp/$3" "$dst" "$5"

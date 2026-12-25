@@ -1,0 +1,33 @@
+name: ONNX Runtime for Intel Macs
+
+# Nobody else publishes a build that works on every Intel Mac; see
+# scripts/native/onnxruntime-mac-intel.sh. The result goes to the release
+# "native-1", where scripts/native.sh finds it by checksum. It is built once: to
+# replace it, use a new release name here and in scripts/native.sh.
+on:
+  push:
+    branches: [main]
+    paths: [scripts/native/onnxruntime-mac-intel.sh, .github/workflows/native-mac-intel.yml]
+  workflow_dispatch:
+
+permissions: { contents: write }
+
+concurrency: { group: native-mac-intel, cancel-in-progress: true }
+
+env: { RELEASE: native-1 }
+
+jobs:
+  build:
+    runs-on: macos-15-intel
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build
+        run: scripts/native/onnxruntime-mac-intel.sh "$RUNNER_TEMP/ort" "$RUNNER_TEMP/out"
+      - name: Publish
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release view "$RELEASE" > /dev/null 2>&1 || gh release create "$RELEASE" --prerelease --latest=false \
+            --title "Native parts" \
+            --notes "Libraries that the build of Teeter Totter downloads. Not the app: look at the other releases for that. ONNX Runtime 1.28.3 (MIT licence, Microsoft) for Intel Macs, built by .github/workflows/native-mac-intel.yml."
+          gh release upload "$RELEASE" "$RUNNER_TEMP"/out/*
