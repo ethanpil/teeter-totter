@@ -1,0 +1,117 @@
+package store
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"time"
+
+	"github.com/ethanpil/teeter-totter/internal/core"
+)
+
+// WriteFile replaces a file in one step: readers see the old or the new
+// content, never half of it. Missing parent folders are created.
+func WriteFile(path string, data []byte) error {
+	dir := filepath.Dir(path)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	tmp, err := os.CreateTemp(dir, ".tmp-*")
+	if err != nil {
+		return err
+	}
+	_, err = tmp.Write(data)
+	if err == nil {
+		err = tmp.Chmod(0o644)
+	}
+	if err == nil {
+		err = tmp.Sync()
+	}
+	err = errors.Join(err, tmp.Close())
+	if err == nil {
+		err = Rename(tmp.Name(), path)
+	}
+	if err != nil {
+		os.Remove(tmp.Name())
+	}
+	return err
+}
+
+// Rename moves a file over another one. Windows refuses while a virus scanner
+// or the search index still holds a new file, so it is tried for a second.
+func Rename(from, to string) error {
+	var err error
+	for wait := 10 * time.Millisecond; wait < time.Second; wait *= 2 {
+		if err = os.Rename(from, to); err == nil || !inUse(err) {
+			return err
+		}
+		time.Sleep(wait)
+	}
+	return err
+}
+
+// WriteJSON writes v as an indented JSON file in one step.
+func WriteJSON(path string, v any) error {
+	b, err := json.MarshalIndent(v, "", "  ")
+	if err != nil {
+		return err
+	}
+	return WriteFile(path, append(b, '\n'))
+}
+
+// DamagedError says that a JSON file could not be read completely. The file was
+// renamed to Aside so that nothing in it is lost.
+type DamagedError struct {
+	Path, Aside string
+	Cause       error
+}
+
+func (e *DamagedError) Error() string {
+	return fmt.Sprintf("%s is damaged and was set aside as %s: %v", e.Path, filepath.Base(e.Aside), e.Cause)
+}
+func (e *DamagedError) Unwrap() error { return e.Cause }
+
+// ReadJSON fills v from a file. A missing file gives fs.ErrNotExist. A damaged
+// one is set aside and reported as *DamagedError; v then holds whatever could
+// be read, so callers can carry on with defaults for the rest.
+func ReadJSON(path string, v any) error {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	cause := json.Unmarshal(TrimBOM(b), v)
+	if cause == nil {
+		return nil
+	}
+	aside := fmt.Sprintf("%s.damaged-%s", path, time.Now().Format("20060102-150405"))
+	if err := Rename(path, aside); err != nil {
+		return errors.Join(cause, err)
+	}
+	return &DamagedError{Path: path, Aside: aside, Cause: cause}
+}
+
+// TrimBOM drops the byte order mark that Windows Notepad may put in front.
+func TrimBOM(b []byte) []byte { return bytes.TrimPrefix(b, []byte("\xef\xbb\xbf")) }
+
+// SaveError turns a failed write into a sentence for people. what is the thing
+// that could not be saved, for example "the clip".
+func SaveError(err error, what, folder string) error {
+	var known *core.UserError
+	switch {
+	case err == nil:
+		return nil
+	case errors.As(err, &known):
+		return err
+	case IsDiskFull(err):
+		return core.Userf(err, "There is not enough disk space to save %s. Free some space on the drive that holds %s and try again.", what, folder)
+	case errors.Is(err, fs.ErrPermission), isReadOnly(err):
+		return core.Userf(err, "Could not save %s, because %s cannot be written to. Choose another folder in Settings, or check its permissions.", what, folder)
+	case errors.Is(err, fs.ErrNotExist):
+		return core.Userf(err, "Could not save %s, because %s cannot be found. If it is on a removable drive, connect the drive and try again.", what, folder)
+	}
+	return core.Userf(err, "Could not save %s in %s.", what, folder)
+}

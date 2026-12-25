@@ -1,0 +1,2 @@
+go test fuzz v1
+string("Ry\x1e\x1e\x1e\x1e\x1e\x1e\xe1̀")
