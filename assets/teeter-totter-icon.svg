@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#131620" />
+      <stop offset="100%" stop-color="#0A0C12" />
+    </linearGradient>
+    <linearGradient id="warmSplash" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF5E7E" />
+      <stop offset="100%" stop-color="#FF9A5A" />
+    </linearGradient>
+    <linearGradient id="coolSplash" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2AF5D6" />
+      <stop offset="100%" stop-color="#3B82F6" />
+    </linearGradient>
+    <linearGradient id="sharedWave" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FF7B6D" />
+      <stop offset="100%" stop-color="#32BEE5" />
+    </linearGradient>
+    <filter id="voiceGlow" x="-35%" y="-35%" width="170%" height="170%">
+      <feGaussianBlur stdDeviation="12" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+  </defs>
+
+  <!-- App Icon Base -->
+  <rect width="512" height="512" rx="116" fill="url(#bgGrad)" />
+  <!-- Tilted Seesaw Plank & Fulcrum -->
+  <g transform="rotate(12 256 365)">
+    <line x1="76" y1="365" x2="436" y2="365" stroke="#2A3045" stroke-width="10" stroke-linecap="round" />
+  </g>
+  <polygon points="256,374 240,402 272,402" fill="#3B435E" />
+
+  <!-- Left Person Silhouette (Soundwave Profile Facing Right) -->
+  <g fill="#F1F5F9">
+    <rect x="68" y="146.8" width="16" height="84" rx="8" />
+    <rect x="92" y="120.8" width="16" height="154" rx="8" />
+    <rect x="116" y="108.8" width="16" height="204" rx="8" />
+    <rect x="140" y="114.8" width="16" height="186" rx="8" />
+    <rect x="164" y="126.8" width="16" height="74" rx="8" />
+    <rect x="164" y="238.8" width="16" height="44" rx="8" />
+    <rect x="188" y="160.8" width="16" height="36" rx="8" />
+  </g>
+
+  <!-- Right Person Silhouette (Soundwave Profile Facing Left) -->
+  <g fill="#F1F5F9">
+    <rect x="308" y="215.2" width="16" height="36" rx="8" />
+    <rect x="332" y="181.2" width="16" height="74" rx="8" />
+    <rect x="332" y="293.2" width="16" height="44" rx="8" />
+    <rect x="356" y="169.2" width="16" height="186" rx="8" />
+    <rect x="380" y="163.2" width="16" height="204" rx="8" />
+    <rect x="404" y="175.2" width="16" height="154" rx="8" />
+    <rect x="428" y="201.2" width="16" height="84" rx="8" />
+  </g>
+
+  <!-- Mouth-to-Mouth Dialogue Soundwaves -->
+  <g filter="url(#voiceGlow)">
+    <rect x="190" y="211.7" width="14" height="26" rx="7" fill="url(#warmSplash)" />
+    <rect x="209.7" y="209.1" width="14" height="46" rx="7" fill="url(#warmSplash)" />
+    <rect x="229.3" y="205.6" width="14" height="68" rx="7" fill="url(#warmSplash)" />
+    <rect x="249" y="196" width="14" height="102" rx="7" fill="url(#sharedWave)" />
+    <rect x="268.7" y="219.9" width="14" height="69" rx="7" fill="url(#coolSplash)" />
+    <rect x="288.3" y="238.9" width="14" height="46" rx="7" fill="url(#coolSplash)" />
+    <rect x="308" y="257.8" width="14" height="23" rx="7" fill="url(#coolSplash)" />
+  </g>
+</svg>

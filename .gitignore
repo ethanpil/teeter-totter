@@ -1,0 +1,9 @@
+/bin/
+/build/out/
+/dist/
+/third_party/
+/.task/
+node_modules/
+frontend/dist/
+*.part
+.DS_Store
