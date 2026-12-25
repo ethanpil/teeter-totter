@@ -122,7 +122,7 @@ func spanishNoun(word string) form {
 		return counting
 	case has("día mapa tranvía planeta cometa", word), hasSuffix(word, "ema", "ama", "oma"):
 		return masculine
-	case has("noche vez clase calle llave parte gente mujer mujere", word), hasSuffix(word, "a", "ción", "cione", "sión", "sione", "dad", "dade", "tud", "vece"):
+	case has("noche vez clase calle llave parte gente mujer mujere serie ley red luz pared flor", word), hasSuffix(word, "a", "ción", "cione", "sión", "sione", "dad", "dade", "tud", "vece"):
 		return feminine
 	}
 	return masculine
@@ -130,14 +130,21 @@ func spanishNoun(word string) form {
 
 var spanish = &grammar{
 	cardinal: spanishCardinal, ordinal: spanishOrdinal, clock: spanishClock, date: spanishDate, noun: spanishNoun, decimal: pairDecimals,
-	comma: "coma", dot: "punto", minus: "menos", to: "a", ratio: "a", over: "sobre", percent: "por ciento", permille: "por mil",
+	comma: "coma", dot: "punto", minus: "menos", to: "a", ratio: "a", over: "sobre", per: "por", score: "a", percent: "por ciento", permille: "por mil",
 	months:      strings.Fields("enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre"),
 	firstOfMay:  true,
 	dayMonth:    " de ",
 	dateWords:   "el del al día",
-	ordinalMark: regexp.MustCompile(`^\.?(?:º|ª|°|er|ro|ra|do|da|to|ta|mo|ma|vo|va|no|na)`),
+	ordinalMark: regexp.MustCompile(`^\.?(?:º|ª|°|er|ro|ra|do|da|to|ta|mo|ma|vo|va|no|na|a|o)`),
 	hourMark:    regexp.MustCompile(`^ ?(?:horas|hs|h)`),
-	hours:       regexp.MustCompile(`^(\d{1,2}) ?[hH](?: ?(\d{2}))?`),
+	clockWords:  "las la",
+	oneOClock:   "la",
+	singular:    "el al del",
+	smallWords: "a al con de del desde durante e en entre y o u por para pero que según sin sobre hasta hacia el la los las un una " +
+		"es se ya hoy ayer mañana centígrados celsius bajo norte sur este oeste",
+	labels: "número artículo art línea capítulo página tema grupo fórmula nivel fase parte sala canal puesto",
+	phones: regexp.MustCompile(`^(?:[6-9]\d\d ?\d{3} ?\d{3}|9\d[ -]\d{3} \d\d \d\d|[6-9]\d\d \d\d \d\d \d\d)`),
+	hours:  regexp.MustCompile(`^(\d{1,2}) ?[hH] ?(\d{2})`),
 	currencies: currencies(`€|euro|euros|céntimo|céntimos
 		$|dólar|dólares|centavo|centavos
 		£|libra|libras|penique|peniques|f
@@ -145,7 +152,13 @@ var spanish = &grammar{
 		R$|real|reales|centavo|centavos
 		CHF|franco|francos|céntimo|céntimos`),
 	cents: " con ", nameCents: true,
-	scales:  pairs("millón=millón, millones=millones, mil=mil"),
+	scales: units(`millón|millón|millón
+		millones|millones|millones
+		mill|millón|millones
+		mil millones|mil millones|mil millones
+		mil|mil|mil
+		M|millón|millones
+		k|mil|mil`),
 	scaleOf: "de",
 	units: units(`km|kilómetro|kilómetros
 		m|metro|metros
@@ -160,12 +173,45 @@ var spanish = &grammar{
 		l|litro|litros
 		L|litro|litros
 		ml|mililitro|mililitros
+		cl|centilitro|centilitros
+		dl|decilitro|decilitros
+		cm²|centímetro cuadrado|centímetros cuadrados
+		m³|metro cúbico|metros cúbicos
+		cm³|centímetro cúbico|centímetros cúbicos
+		m2|metro cuadrado|metros cuadrados
+		km2|kilómetro cuadrado|kilómetros cuadrados
+		m3|metro cúbico|metros cúbicos
+		t|tonelada|toneladas|f
+		h|hora|horas|f
+		s|segundo|segundos
+		cda|cucharada|cucharadas|f
+		cdas|cucharada|cucharadas|f
+		cdta|cucharadita|cucharaditas|f
+		cdtas|cucharadita|cucharaditas|f
+		Hz|hercio|hercios
+		kHz|kilohercio|kilohercios
+		MHz|megahercio|megahercios
+		GHz|gigahercio|gigahercios
+		V|voltio|voltios
+		W|vatio|vatios
+		kW|kilovatio|kilovatios
+		MW|megavatio|megavatios
+		GW|gigavatio|gigavatios
+		kWh|kilovatio hora|kilovatios hora
+		KB|kilobyte|kilobytes
+		MB|megabyte|megabytes
+		GB|gigabyte|gigabytes
+		TB|terabyte|terabytes
+		cts|céntimo|céntimos
+		H|hora|horas|f
+		Mbit|megabit|megabits
 		min|minuto|minutos
-		x|por|por
+		x|vez|veces|f
 		°C|grado|grados
 		°F|grado Fahrenheit|grados Fahrenheit
 		°|grado|grados`),
-	halves:     pairs("1/2=medio, 1/3=un tercio, 2/3=dos tercios, 1/4=un cuarto, 3/4=tres cuartos"),
-	shortForms: pairs("n.º=número, nº=número, n°=número, N.º=número, Nº=número, N°=número, núm.=número"),
-	signs:      map[rune]string{'&': "y", '+': "más", '=': "igual a", '@': "arroba", '#': "almohadilla", '×': "por"},
+	halves:       pairs("1/2=medio, 1/3=un tercio, 2/3=dos tercios, 1/4=un cuarto, 3/4=tres cuartos, 1/8=un octavo, 24/7=veinticuatro siete"),
+	halfFeminine: "media",
+	shortForms:   pairs("n.º=número, nº=número, n°=número, N.º=número, Nº=número, N°=número, núm.=número"),
+	signs:        map[rune]string{'^': "elevado a", '±': "más menos", '&': "y", '+': "más", '=': "igual a", '@': "arroba", '#': "almohadilla", '×': "por"},
 }

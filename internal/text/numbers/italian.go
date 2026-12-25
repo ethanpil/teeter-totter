@@ -60,7 +60,7 @@ var italianOrdinals = strings.Fields(`- primo secondo terzo quarto quinto sesto 
 
 func italianOrdinal(n int, suffix, _ string) string {
 	last := "o"
-	if strings.Contains(suffix, "ª") {
+	if strings.ContainsAny(suffix, "ªa") {
 		last = "a"
 	}
 	if n > 0 && n < len(italianOrdinals) {
@@ -102,14 +102,21 @@ func italianNoun(word string) form {
 
 var italian = &grammar{
 	cardinal: italianCardinal, ordinal: italianOrdinal, clock: italianClock, date: italianDate, noun: italianNoun, decimal: pairDecimals,
-	comma: "virgola", dot: "punto", minus: "meno", to: "a", ratio: "a", over: "su", percent: "per cento", permille: "per mille",
+	comma: "virgola", dot: "punto", minus: "meno", to: "a", ratio: "a", over: "su", per: "per", score: "a", percent: "per cento", permille: "per mille",
 	months:      strings.Fields("gennaio febbraio marzo aprile maggio giugno luglio agosto settembre ottobre novembre dicembre"),
 	firstOfMay:  true,
 	dayMonth:    " ",
 	dateWords:   "il del dal al",
-	ordinalMark: regexp.MustCompile(`^(?:º|ª|°)`),
+	ordinalMark: regexp.MustCompile(`^(?:º|ª|°|a|o)`),
 	hourMark:    regexp.MustCompile(`^ ?h`),
-	clockWords:  "ore alle dalle",
+	clockWords:  "ore alle dalle le delle all",
+	hours:       regexp.MustCompile(`^(\d{1,2}) ?h ?(\d{2})`),
+	oneOClock:   "all",
+	singular:    "il lo l al allo all del dello dell dal dallo dall nel nello nell sul",
+	smallWords: "a ad ai agli al alla alle allo all c che ci circa con da dal dalla di durante e ed è fa fino fra gli i il in la le ma " +
+		"nel nella nelle nell non o oggi ieri domani per più se si sopra sotto su tra un una verso min max statico ventilato centigradi celsius nord sud est ovest",
+	labels: "numero articolo art comma linea capitolo pagina gruppo formula livello fase parte sala canale",
+	phones: regexp.MustCompile(`^(?:3\d\d[ /-]?\d{3} ?\d{3,4}|800[ -]?\d{3} ?\d{3})`),
 	currencies: currencies(`€|euro|euro|centesimo|centesimi
 		$|dollaro|dollari|centesimo|centesimi
 		£|sterlina|sterline|penny|pence|f
@@ -117,7 +124,14 @@ var italian = &grammar{
 		R$|real|real|centavo|centavos
 		CHF|franco|franchi|centesimo|centesimi`),
 	cents: " e ", nameCents: true,
-	scales:  pairs("milione=milione, milioni=milioni, miliardo=miliardo, miliardi=miliardi, mln=milioni, mld=miliardi"),
+	scales: units(`milione|milione|milione
+		milioni|milioni|milioni
+		miliardo|miliardo|miliardo
+		miliardi|miliardi|miliardi
+		mln|milione|milioni
+		mld|miliardo|miliardi
+		M|milione|milioni
+		k|mille|mila`),
 	scaleOf: "di",
 	units: units(`km|chilometro|chilometri
 		m|metro|metri
@@ -133,12 +147,41 @@ var italian = &grammar{
 		L|litro|litri
 		ml|millilitro|millilitri
 		h|ora|ore|f
+		cl|centilitro|centilitri
+		dl|decilitro|decilitri
+		cm²|centimetro quadrato|centimetri quadrati
+		m³|metro cubo|metri cubi
+		cm³|centimetro cubo|centimetri cubi
+		m2|metro quadrato|metri quadrati
+		mq|metro quadrato|metri quadrati
+		km2|chilometro quadrato|chilometri quadrati
+		m3|metro cubo|metri cubi
+		mc|metro cubo|metri cubi
+		t|tonnellata|tonnellate|f
+		s|secondo|secondi
+		m/s|metro al secondo|metri al secondo
+		Hz|hertz|hertz
+		kHz|chilohertz|chilohertz
+		MHz|megahertz|megahertz
+		GHz|gigahertz|gigahertz
+		V|volt|volt
+		W|watt|watt
+		kW|chilowatt|chilowatt
+		MW|megawatt|megawatt
+		GW|gigawatt|gigawatt
+		kWh|chilowattora|chilowattora
+		KB|kilobyte|kilobyte
+		MB|megabyte|megabyte
+		GB|gigabyte|gigabyte
+		TB|terabyte|terabyte
+		Mbit|megabit|megabit
 		min|minuto|minuti
-		x|per|per
+		x|volta|volte|f
 		°C|grado|gradi
 		°F|grado Fahrenheit|gradi Fahrenheit
 		°|grado|gradi`),
-	halves:     pairs("1/2=mezzo, 1/3=un terzo, 2/3=due terzi, 1/4=un quarto, 3/4=tre quarti"),
-	shortForms: pairs("n.=numero, n°=numero, nº=numero, N°=numero, Nº=numero"),
-	signs:      map[rune]string{'&': "e", '+': "più", '=': "uguale a", '@': "chiocciola", '#': "cancelletto", '×': "per"},
+	halves:       pairs("1/2=mezzo, 1/3=un terzo, 2/3=due terzi, 1/4=un quarto, 3/4=tre quarti, 1/8=un ottavo, 24/7=ventiquattro sette"),
+	halfFeminine: "mezza",
+	shortForms:   pairs("n.=numero, N.=numero, nr.=numero, n°=numero, nº=numero, N°=numero, Nº=numero"),
+	signs:        map[rune]string{'^': "alla", '±': "più o meno", '&': "e", '+': "più", '=': "uguale a", '@': "chiocciola", '#': "cancelletto", '×': "per"},
 }

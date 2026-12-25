@@ -127,7 +127,9 @@ func joinWords(words ...string) string {
 
 func frenchNoun(word string) form {
 	word = strings.TrimSuffix(strings.ToLower(word), "s")
-	if has("heure minute seconde journée foi semaine personne page livre tonne femme fille maison voiture ville place carte table chose partie bouteille tasse nuit part voix", word) ||
+	if has("heure minute seconde journée foi semaine personne page livre tonne femme fille maison voiture ville place carte table "+
+		"chose partie bouteille tasse nuit part voix école équipe main île langue phrase cuillère tomate gousse pomme tranche chaise fleur boîte bière goutte botte noix lettre clé classe étape image fenêtre branche "+
+		"feuille chambre porte étoile guerre douzaine centaine dizaine victoire défaite pièce ligne demande œuvre mère sœur chance", word) ||
 		hasSuffix(word, "tion", "sion", "té", "ée", "ette", "ance", "ence", "ure", "ie", "ine", "elle") {
 		return feminine
 	}
@@ -136,22 +138,30 @@ func frenchNoun(word string) form {
 
 var french = &grammar{
 	cardinal: frenchCardinal, ordinal: frenchOrdinal, clock: frenchClock, date: frenchDate, noun: frenchNoun, decimal: pairDecimals,
-	comma: "virgule", dot: "point", minus: "moins", to: "à", ratio: "à", over: "sur", percent: "pour cent", permille: "pour mille",
+	comma: "virgule", dot: "point", minus: "moins", to: "à", ratio: "à", over: "sur", per: "par", score: "à", percent: "pour cent", permille: "pour mille",
 	months:      strings.Fields("janvier février mars avril mai juin juillet août septembre octobre novembre décembre"),
 	firstOfMay:  true,
 	dayMonth:    " ",
 	dateWords:   "le du au",
 	ordinalMark: regexp.MustCompile(`^(?:ère|ere|er|re|nde|nd|ième|ieme|ème|eme|e|ᵉ)s?`),
 	hourMark:    regexp.MustCompile(`^ ?(?:heures?|h)`),
-	hours:       regexp.MustCompile(`^(\d{1,2}) ?[hH](?: ?(\d{2}))?`),
+	hours:       regexp.MustCompile(`^(\d{1,2}) ?[hH] ?(\d{2})`),
 	currencies: currencies(`€|euro|euros|centime|centimes
 		$|dollar|dollars|cent|cents
 		£|livre|livres|penny|pence|f
 		¥|yen|yens|-|-
 		R$|réal|réaux|centavo|centavos
 		CHF|franc|francs|centime|centimes`),
-	cents:   " ",
-	scales:  pairs("million=million, millions=millions, milliard=milliard, milliards=milliards, M=millions, Md=milliards"),
+	cents: " ",
+	scales: units(`million|million|million
+		millions|millions|millions
+		milliard|milliard|milliard
+		milliards|milliards|milliards
+		M|million|millions
+		Md|milliard|milliards
+		Mds|milliard|milliards
+		k|mille|mille
+		K|mille|mille`),
 	scaleOf: "de",
 	units: units(`km|kilomètre|kilomètres
 		m|mètre|mètres
@@ -166,12 +176,45 @@ var french = &grammar{
 		l|litre|litres
 		L|litre|litres
 		ml|millilitre|millilitres
+		cl|centilitre|centilitres
+		dl|décilitre|décilitres
+		cm²|centimètre carré|centimètres carrés
+		m³|mètre cube|mètres cubes
+		cm³|centimètre cube|centimètres cubes
+		m2|mètre carré|mètres carrés
+		km2|kilomètre carré|kilomètres carrés
+		m3|mètre cube|mètres cubes
+		ha|hectare|hectares
+		t|tonne|tonnes|f
+		h|heure|heures|f
+		s|seconde|secondes|f
+		j|jour|jours
+		Hz|hertz|hertz
+		kHz|kilohertz|kilohertz
+		MHz|mégahertz|mégahertz
+		GHz|gigahertz|gigahertz
+		V|volt|volts
+		W|watt|watts
+		kW|kilowatt|kilowatts
+		MW|mégawatt|mégawatts
+		GW|gigawatt|gigawatts
+		kWh|kilowattheure|kilowattheures
+		Ko|kilooctet|kilooctets
+		Mo|mégaoctet|mégaoctets
+		Go|gigaoctet|gigaoctets
+		To|téraoctet|téraoctets
+		ch|cheval|chevaux
+		c. à soupe|cuillère à soupe|cuillères à soupe|f
+		c. à café|cuillère à café|cuillères à café|f
+		H|heure|heures|f
+		Mbit|mégabit|mégabits
 		min|minute|minutes|f
 		x|fois|fois|f
 		°C|degré|degrés
 		°F|degré Fahrenheit|degrés Fahrenheit
 		°|degré|degrés`),
-	halves:     pairs("1/2=un demi, 1/3=un tiers, 2/3=deux tiers, 1/4=un quart, 3/4=trois quarts"),
-	shortForms: pairs("n°=numéro, nº=numéro, no.=numéro, N°=numéro, Nº=numéro, No.=numéro"),
-	signs:      map[rune]string{'&': "et", '+': "plus", '=': "égale", '@': "arobase", '#': "dièse", '×': "fois"},
+	halves:       pairs("1/2=un demi, 1/3=un tiers, 2/3=deux tiers, 1/4=un quart, 3/4=trois quarts, 1/8=un huitième, 24/7=vingt-quatre sept"),
+	halfFeminine: "une demi",
+	shortForms:   pairs("n°=numéro, nº=numéro, no.=numéro, N°=numéro, Nº=numéro, No.=numéro"),
+	signs:        map[rune]string{'^': "puissance", '±': "plus ou moins", '&': "et", '+': "plus", '=': "égale", '@': "arobase", '#': "dièse", '×': "fois"},
 }

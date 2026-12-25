@@ -81,21 +81,27 @@ func dutchNoun(string) form { return counting }
 
 var dutch = &grammar{
 	cardinal: dutchCardinal, ordinal: dutchOrdinal, year: dutchYear, clock: dutchClock, date: dutchDate, noun: dutchNoun, decimal: pairDecimals,
-	comma: "komma", dot: "punt", minus: "min", to: "tot", ratio: "op", over: "op", percent: "procent", permille: "promille",
+	comma: "komma", dot: "punt", minus: "min", to: "tot", ratio: "op", over: "op", per: "per", percent: "procent", permille: "promille",
 	months:      strings.Fields("januari februari maart april mei juni juli augustus september oktober november december"),
 	dayMonth:    " ",
 	dateWords:   "op van tot vanaf",
 	ordinalMark: regexp.MustCompile(`^(?:ste|de|e)`),
 	hourMark:    regexp.MustCompile(`^ ?(?:uur|u)`),
-	clockWords:  "om vanaf rond",
+	clockWords:  "om vanaf rond tot tussen",
+	hours:       regexp.MustCompile(`^(\d{1,2}) ?[uU] ?(\d{2})`),
 	currencies: currencies(`€|euro|euro|cent|cent
 		$|dollar|dollar|cent|cent
 		£|pond|pond|penny|pence
 		¥|yen|yen|-|-
 		R$|real|real|centavo|centavo
 		CHF|frank|frank|rappen|rappen`),
-	cents:  " ",
-	scales: pairs("miljoen=miljoen, miljard=miljard, mln.=miljoen, mln=miljoen, mld.=miljard, mld=miljard"),
+	cents: " ",
+	scales: units(`miljoen|miljoen|miljoen
+		miljard|miljard|miljard
+		mln|miljoen|miljoen
+		mld|miljard|miljard
+		mrd|miljard|miljard
+		k|duizend|duizend`),
 	units: units(`km|kilometer|kilometer
 		m|meter|meter
 		cm|centimeter|centimeter
@@ -110,13 +116,43 @@ var dutch = &grammar{
 		l|liter|liter
 		L|liter|liter
 		ml|milliliter|milliliter
+		cl|centiliter|centiliter
+		dl|deciliter|deciliter
+		cm²|vierkante centimeter|vierkante centimeter
+		m³|kubieke meter|kubieke meter
+		cm³|kubieke centimeter|kubieke centimeter
+		m2|vierkante meter|vierkante meter
+		km2|vierkante kilometer|vierkante kilometer
+		m3|kubieke meter|kubieke meter
+		ha|hectare|hectare
+		h|uur|uur
+		u|uur|uur
+		s|seconde|seconden
+		el|eetlepel|eetlepels
+		tl|theelepel|theelepels
+		Hz|hertz|hertz
+		kHz|kilohertz|kilohertz
+		MHz|megahertz|megahertz
+		GHz|gigahertz|gigahertz
+		V|volt|volt
+		W|watt|watt
+		kW|kilowatt|kilowatt
+		MW|megawatt|megawatt
+		GW|gigawatt|gigawatt
+		kWh|kilowattuur|kilowattuur
+		KB|kilobyte|kilobyte
+		MB|megabyte|megabyte
+		GB|gigabyte|gigabyte
+		TB|terabyte|terabyte
+		ct|cent|cent
+		Mbit|megabit|megabit
 		min|minuut|minuten
 		x|keer|keer
-		°C|graden|graden
-		°F|graden Fahrenheit|graden Fahrenheit
-		°|graden|graden`),
-	halves:     pairs("1/2=een half, 1/3=een derde, 2/3=twee derde, 1/4=een kwart, 3/4=driekwart"),
-	shortForms: pairs("nr.=nummer, Nr.=nummer"),
-	signs:      map[rune]string{'&': "en", '+': "plus", '=': "is", '@': "apenstaartje", '#': "hekje", '×': "keer"},
+		°C|graad|graden
+		°F|graad Fahrenheit|graden Fahrenheit
+		°|graad|graden`),
+	halves:     pairs("1/2=een half, 1/3=een derde, 2/3=twee derde, 1/4=een kwart, 3/4=driekwart, 1/8=een achtste, 24/7=vierentwintig zeven"),
+	shortForms: pairs("nr.=nummer, Nr.=nummer, t/m=tot en met"),
+	signs:      map[rune]string{'^': "tot de macht", '±': "plusminus", '&': "en", '+': "plus", '=': "is", '@': "apenstaartje", '#': "hekje", '×': "keer"},
 	bareEnding: regexp.MustCompile(`^(?:ers?|tigers?)`),
 }

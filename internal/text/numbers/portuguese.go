@@ -112,7 +112,7 @@ func portugueseNoun(word string) form {
 		return counting
 	case has("dia mapa planeta", word), hasSuffix(word, "ema", "ama", "oma"):
 		return masculine
-	case has("noite vez veze classe chave parte mulher mulhere", word), hasSuffix(word, "a", "ção", "çõe", "são", "sõe", "dade", "gem", "gen"):
+	case has("noite vez veze classe chave parte mulher mulhere colher colhere flor flore cor core mão irmã", word), hasSuffix(word, "a", "ã", "ção", "çõe", "são", "sõe", "dade", "gem", "gen"):
 		return feminine
 	}
 	return masculine
@@ -121,14 +121,21 @@ func portugueseNoun(word string) form {
 // portuguese is written as in Brazil.
 var portuguese = &grammar{
 	cardinal: portugueseCardinal, ordinal: portugueseOrdinal, clock: portugueseClock, date: portugueseDate, noun: portugueseNoun, decimal: pairDecimals,
-	comma: "vírgula", dot: "ponto", minus: "menos", to: "a", ratio: "a", over: "sobre", percent: "por cento", permille: "por mil",
+	comma: "vírgula", dot: "ponto", minus: "menos", to: "a", ratio: "a", over: "sobre", per: "por", score: "a", versus: "a", percent: "por cento", permille: "por mil",
 	months:      strings.Fields("janeiro fevereiro março abril maio junho julho agosto setembro outubro novembro dezembro"),
 	firstOfMay:  true,
 	dayMonth:    " de ",
-	dateWords:   "em no do ao dia",
+	dateWords:   "em no do ao dia até",
 	ordinalMark: regexp.MustCompile(`^\.?(?:º|ª|°|o|a)`),
 	hourMark:    regexp.MustCompile(`^ ?(?:horas|hs|h)`),
-	hours:       regexp.MustCompile(`^(\d{1,2}) ?[hH](?: ?(\d{2}))?`),
+	clockWords:  "às",
+	oneOClock:   "à",
+	singular:    "o ao do no pelo",
+	smallWords: "a à ao aos às até com de do da desde durante e em no na nos nas entre ou por para mas que sem sobre o os as um uma é " +
+		"se já hoje ontem amanhã centígrados celsius abaixo acima norte sul leste oeste",
+	labels: "número artigo art linha capítulo página grupo fórmula nível fase parte sala canal",
+	phones: regexp.MustCompile(`^(?:9\d{4}-\d{4}|9\d\d \d{3} \d{3}|2\d \d{3} \d{4})`),
+	hours:  regexp.MustCompile(`^(\d{1,2}) ?[hH] ?(\d{2})`),
 	currencies: currencies(`€|euro|euros|cêntimo|cêntimos
 		$|dólar|dólares|centavo|centavos
 		£|libra|libras|penny|pence|f
@@ -136,7 +143,16 @@ var portuguese = &grammar{
 		R$|real|reais|centavo|centavos
 		CHF|franco|francos|cêntimo|cêntimos`),
 	cents: " e ", nameCents: true,
-	scales:  pairs("milhão=milhão, milhões=milhões, bilhão=bilhão, bilhões=bilhões, mil=mil"),
+	scales: units(`milhão|milhão|milhão
+		milhões|milhões|milhões
+		bilhão|bilhão|bilhão
+		bilhões|bilhões|bilhões
+		mi|milhão|milhões
+		bi|bilhão|bilhões
+		mil milhões|mil milhões|mil milhões
+		mil|mil|mil
+		M|milhão|milhões
+		k|mil|mil`),
 	scaleOf: "de",
 	units: units(`km|quilômetro|quilômetros
 		m|metro|metros
@@ -151,14 +167,43 @@ var portuguese = &grammar{
 		l|litro|litros
 		L|litro|litros
 		ml|mililitro|mililitros
+		cl|centilitro|centilitros
+		dl|decilitro|decilitros
+		cm²|centímetro quadrado|centímetros quadrados
+		m³|metro cúbico|metros cúbicos
+		cm³|centímetro cúbico|centímetros cúbicos
+		m2|metro quadrado|metros quadrados
+		km2|quilômetro quadrado|quilômetros quadrados
+		m3|metro cúbico|metros cúbicos
+		ha|hectare|hectares
+		t|tonelada|toneladas|f
+		h|hora|horas|f
+		s|segundo|segundos
+		Hz|hertz|hertz
+		kHz|quilohertz|quilohertz
+		MHz|megahertz|megahertz
+		GHz|gigahertz|gigahertz
+		V|volt|volts
+		W|watt|watts
+		kW|quilowatt|quilowatts
+		MW|megawatt|megawatts
+		GW|gigawatt|gigawatts
+		kWh|quilowatt-hora|quilowatts-hora
+		KB|quilobyte|quilobytes
+		MB|megabyte|megabytes
+		GB|gigabyte|gigabytes
+		TB|terabyte|terabytes
+		H|hora|horas|f
+		Mbit|megabit|megabits
 		min|minuto|minutos
 		x|vez|vezes|f
 		°C|grau|graus
 		°F|grau Fahrenheit|graus Fahrenheit
 		°|grau|graus`),
-	halves:     pairs("1/2=meio, 1/3=um terço, 2/3=dois terços, 1/4=um quarto, 3/4=três quartos"),
-	shortForms: pairs("n.º=número, nº=número, n°=número, N.º=número, Nº=número, N°=número"),
-	signs:      map[rune]string{'&': "e", '+': "mais", '=': "é igual a", '@': "arroba", '#': "cerquilha", '×': "vezes"},
+	halves:       pairs("1/2=meio, 1/3=um terço, 2/3=dois terços, 1/4=um quarto, 3/4=três quartos, 1/8=um oitavo, 24/7=vinte e quatro sete"),
+	halfFeminine: "meia",
+	shortForms:   pairs("n.º=número, nº=número, n°=número, N.º=número, Nº=número, N°=número, §=parágrafo, §§=parágrafos"),
+	signs:        map[rune]string{'^': "elevado a", '±': "mais ou menos", '&': "e", '+': "mais", '=': "é igual a", '@': "arroba", '#': "cerquilha", '×': "vezes"},
 }
 
 // europeanPortuguese differs in a few numbers only.

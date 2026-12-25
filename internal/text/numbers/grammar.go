@@ -19,8 +19,8 @@ const (
 type grammar struct {
 	// cardinal writes numbers below limit.
 	cardinal func(n int, f form) string
-	// ordinal writes numbers below 1000. suffix is what stood after the digits,
-	// and before is the word in front of them.
+	// ordinal writes numbers below 1000. suffix is what stood after the digits, in
+	// German with the noun, and before is the word in front of them.
 	ordinal func(n int, suffix, before string) string
 	// year writes a number of four digits from 1100 to 1999 that may be a year.
 	year func(n int) string
@@ -34,6 +34,9 @@ type grammar struct {
 	decimal func(g *grammar, digits string) string
 
 	comma, dot, minus, to, ratio, over string // the words for , . - – : and /
+	per                                string // the / in "km/h"
+	score                              string // the - in "3-0", or ""
+	versus                             string // the x in "3x1" when it is a score, or ""
 	percent, permille                  string
 
 	months     []string
@@ -42,20 +45,26 @@ type grammar struct {
 	dateWords  string // words before a date such as 25/12
 
 	ordinalMark *regexp.Regexp // after the digits, or nil
+	smallWords  string         // words that follow degrees, as opposed to nouns: "30° all'ombra"
+	singular    string         // articles that go with an ordinal: "il 5°"
 	hourMark    *regexp.Regexp // after a time such as 14:30
 	clockWords  string         // words before a time such as 14.30
-	hours       *regexp.Regexp // 14h30 or 14 h, or nil
+	oneOClock   string         // words that make 1 a time of day: "a la 1"
+	hours       *regexp.Regexp // 14h30, or nil
 
-	currencies map[string]currency
-	cents      string            // between euros and cents: " " or " y "
-	nameCents  bool              // say the word for cents after euros too
-	scales     map[string]string // words such as "Mio." after an amount, with their full form
-	scaleOf    string            // "de" in "tres millones de euros"
-	units      map[string]unit
-	halves     map[string]string // words for 1/2, 2/3 and so on
-	shortForms map[string]string // "Nr." before a number
-	signs      map[rune]string
-	bareEnding *regexp.Regexp // letters that join a number, such as "er" in 90er
+	currencies   map[string]currency
+	cents        string          // between euros and cents: " " or " y "
+	nameCents    bool            // say the word for cents after euros too
+	scales       map[string]unit // words such as "Mio." after an amount; one letter needs a currency behind it
+	scaleOf      string          // "de" in "tres millones de euros"
+	units        map[string]unit
+	halves       map[string]string // words for 1/2, 2/3 and so on
+	labels       string            // words that a number names, not counts: "Satz 1"
+	phones       *regexp.Regexp    // phone numbers that do not start with 0 or +, or nil
+	shortForms   map[string]string // "Nr." before a number
+	signs        map[rune]string
+	halfFeminine string         // 1/2 before a feminine noun, when it differs
+	bareEnding   *regexp.Regexp // letters that join a number, such as "er" in 90er; % stands for its word
 }
 
 type unit struct {
@@ -76,12 +85,15 @@ func (u unit) name(single bool) string {
 }
 
 // units reads a table with lines of the form "sign|one|many", and "|f" after a
-// feminine word.
+// feminine word. Degrees may be written "° C" and with the ordinal mark.
 func units(table string) map[string]unit {
 	out := map[string]unit{}
 	for line := range strings.Lines(table) {
 		if f := strings.Split(strings.TrimSpace(line), "|"); len(f) >= 3 {
-			out[f[0]] = newUnit(f[1:])
+			for _, sign := range []string{f[0], strings.Replace(f[0], "°", "° ", 1)} {
+				out[strings.TrimSpace(sign)] = newUnit(f[1:])
+				out[strings.TrimSpace(strings.Replace(sign, "°", "º", 1))] = newUnit(f[1:])
+			}
 		}
 	}
 	return out
@@ -96,7 +108,8 @@ func newUnit(f []string) unit {
 }
 
 // currencies reads lines of the form "sign|one|many|cent|cents", and "|f" when
-// the first word is feminine. A currency without small change has "-" there.
+// the first word is feminine. A currency without small change has "-" there. The
+// names count as signs too: "5,50 euros".
 func currencies(table string) map[string]currency {
 	out := map[string]currency{}
 	for line := range strings.Lines(table) {
@@ -108,7 +121,7 @@ func currencies(table string) map[string]currency {
 		if f[3] != "-" {
 			c.centOne, c.centMany = f[3], f[4]
 		}
-		out[f[0]] = c
+		out[f[0]], out[c.one], out[c.many] = c, c, c
 	}
 	for code, sign := range map[string]string{"EUR": "€", "USD": "$", "US$": "$", "GBP": "£", "JPY": "¥", "BRL": "R$"} {
 		out[code] = out[sign]

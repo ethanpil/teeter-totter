@@ -85,6 +85,15 @@ func TestFrench(t *testing.T) {
 		{"n° 5, A4, MP3, 5G", "numéro cinq, A quatre, MP trois, cinq G"},
 		{"Dupont & Fils", "Dupont et Fils"},
 		{"5 km, 1 km, 130 km/h, 2,5 kg", "cinq kilomètres, un kilomètre, cent trente kilomètres à l'heure, deux virgule cinq kilos"},
+		{"48 h, 24h/24 et 7j/7, 18H", "quarante-huit heures, vingt-quatre heures sur vingt-quatre et sept jours sur sept, dix-huit heures"},
+		{"1 h 30 min, 2 h 3 min 15 s", "une heure trente minutes, deux heures trois minutes quinze secondes"},
+		{"1 M€, 1,5 M€, 1 Md d'euros, 45 k€, un 3M", "un million d'euros, un virgule cinq millions d'euros, un milliard d'euros, quarante-cinq mille euros, un trois M"},
+		{"+10 000 000 €, 0.1234567", "plus dix millions d'euros, zéro point un deux trois quatre cinq six sept"},
+		{"01.23.45.67.89, +33 (0)6 12 34 56 78", "zéro un, vingt-trois, quarante-cinq, soixante-sept, quatre-vingt-neuf, plus trente-trois, zéro, six, douze, trente-quatre, cinquante-six, soixante-dix-huit"},
+		{"3-0, la loi n° 78-17, 10 - 5 = 5", "trois à zéro, la loi numéro soixante-dix-huit dix-sept, dix moins cinq égale cinq"},
+		{"du 1 au 15 août, la saison 2023/24", "du premier au quinze août, la saison deux mille vingt-trois vingt-quatre"},
+		{"12,50 €/m², 5,4 l/100 km, 7,5/10", "douze euros cinquante par mètre carré, cinq virgule quatre litres par cent kilomètres, sept virgule cinq sur dix"},
+		{"1/4 l, 1/2 cuillère, 1m85", "un quart de litre, une demi cuillère, un mètre quatre-vingt-cinq"},
 	})
 }
 
@@ -109,6 +118,22 @@ func TestGerman(t *testing.T) {
 		{"192.168.0.10, 1,2,3", "einhundertzweiundneunzig Punkt einhundertachtundsechzig Punkt null Punkt zehn, eins, zwei, drei"},
 		{"3x täglich, § 5, 5,- Euro, 5,– €", "drei mal täglich, Paragraf fünf, fünf Euro, fünf Euro"},
 		{"Nr. 7, 16-jährig, 1/4", "Nummer sieben, sechzehn-jährig, ein Viertel"},
+		{"1 Million Euro, 1 Mio. €, 1 Mrd. Menschen, 21 Mio. €", "eine Million Euro, eine Million Euro, eine Milliarde Menschen, einundzwanzig Millionen Euro"},
+		{"iPhone 6s", "iPhone sechs s"},
+		{"Es kostet 3 Mio.", "Es kostet drei Millionen."},
+		{"von 14.00 bis 18.00 Uhr, 08.30-12.30 Uhr", "von vierzehn Uhr bis achtzehn Uhr, acht Uhr dreißig bis zwölf Uhr dreißig"},
+		{"von 9.30 bis 18.00, 9.30-18 Uhr, von 22-6 Uhr", "von neun Uhr dreißig bis achtzehn Uhr, neun Uhr dreißig bis achtzehn Uhr, von zweiundzwanzig bis sechs Uhr"},
+		{"Version 3.10 bis 3.12, Maßstab 1:25.000", "Version drei Punkt zehn bis drei Punkt zwölf, Maßstab eins zu fünfundzwanzigtausend"},
+		{"ab 4.50 €, um 12.50 %, ab 2.50 Mio. Euro", "ab vier Euro fünfzig, um zwölf Komma fünf null Prozent, ab zwei Komma fünf null Millionen Euro"},
+		{"zwischen 4.50 und 6.50 €, ab 18.30", "zwischen vier Komma fünf null und sechs Euro fünfzig, ab achtzehn Uhr dreißig"},
+		{"+1.500.000 €, 0.1234567", "plus eine Million fünfhunderttausend Euro, null Punkt eins zwei drei vier fünf sechs sieben"},
+		{"vom 1.-3. Mai, am 5. und 6. Juni, vom 24.-26.12.", "vom ersten bis dritten Mai, am fünften und sechsten Juni, vom vierundzwanzigsten bis sechsundzwanzigsten Dezember"},
+		{"am 14.6., 18.6. und 22.6. sowie", "am vierzehnten Juni, achtzehnten Juni und zweiundzwanzigsten Juni sowie"},
+		{"die 5. Klasse, in der 5. Klasse, 2. Bundesliga, ihr 3. Kind", "die fünfte Klasse, in der fünften Klasse, zweite Bundesliga, ihr drittes Kind"},
+		{"Satz 1 BGB, § 1 Abs. 1 Nr. 1 GG, 1 %", "Satz eins BGB, Paragraf eins Abs. eins Nummer eins GG, ein Prozent"},
+		{"30 Min. backen, 1/2 l, 2 1/2 Stunden, 100%ig", "dreißig Minuten backen, ein halb Liter, zwei einhalb Stunden, einhundertprozentig"},
+		{"ISBN 978-3-446-20000-5, 10 cm x 20 cm", "ISBN neun sieben acht, drei, vier vier sechs, zwei null null null null, fünf, zehn Zentimeter mal zwanzig Zentimeter"},
+		{"(030) 12 34 56 78, 1500 €, 9,58 s", "(null drei null) zwölf, vierunddreißig, sechsundfünfzig, achtundsiebzig, fünfzehnhundert Euro, neun Komma fünf acht Sekunden"},
 	})
 }
 
@@ -124,6 +149,14 @@ func TestSpanish(t *testing.T) {
 		{"a las 14:30, a la 1:15, 21:00 h", "a las catorce y treinta, a la una y quince, veintiuna horas"},
 		{"50 %, 20 °C, nº 4", "cincuenta por ciento, veinte grados, número cuatro"},
 		{"1.000.000 de euros, 2.000.000 €, 201 mujeres", "un millón de euros, dos millones de euros, doscientas una mujeres"},
+		{"20° C, 20º C, 25º a la sombra, a 180° durante 1 h", "veinte grados, veinte grados, veinticinco grados a la sombra, a ciento ochenta grados durante una hora"},
+		{"el 5° lugar, 3º de ESO, 1° y 2° de primaria, entre 15° y 20°", "el quinto lugar, tercero de ESO, primero y segundo de primaria, entre quince grados y veinte grados"},
+		{"72 h, 1 h 30 min, 14h30", "setenta y dos horas, una hora treinta minutos, catorce y treinta"},
+		{"1 M€, 200 mil personas, $3 mil millones", "un millón de euros, doscientas mil personas, tres mil millones de dólares"},
+		{"a las 14.30, de 10.00 a 18.00 h, a las 4.50 €", "a las catorce y treinta, de diez horas a dieciocho horas, a las cuatro euros con cincuenta céntimos"},
+		{"912 345 678, 300 000 000 de euros", "nueve uno dos, tres cuatro cinco, seis siete ocho, trescientos millones de euros"},
+		{"$1,250.50, $1,200, 1,599 €", "mil doscientos cincuenta dólares con cincuenta centavos, mil doscientos dólares, uno coma cinco nueve nueve euros"},
+		{"Ley 39/2015, a la 1, 1/2 taza, 3x al día", "Ley treinta y nueve dos mil quince, a la una, media taza, tres veces al día"},
 	})
 }
 
@@ -137,6 +170,14 @@ func TestItalian(t *testing.T) {
 		{"il 3° posto, la 23ª volta, 1ª, 16°", "il terzo posto, la ventitreesima volta, prima, sedici gradi"},
 		{"alle 14:30, alle 14.30, ore 15:00", "alle quattordici e trenta, alle quattordici e trenta, ore quindici"},
 		{"50%, 100 km/h", "cinquanta per cento, cento chilometri all'ora"},
+		{"Oggi ci sono 20° C, 30° all'ombra, tra 15° e 20°", "Oggi ci sono venti gradi, trenta gradi all'ombra, tra quindici gradi e venti gradi"},
+		{"a 180° ventilato, 45° N, -1°", "a centoottanta gradi ventilato, quarantacinque gradi N, meno un grado"},
+		{"il 5° e il 6° mese, 3° e 4° posto, l'8°, 1° in classifica", "il quinto e il sesto mese, terzo e quarto posto, l'ottavo, primo in classifica"},
+		{"1 mln, 1 mln €, 1 mld di euro", "un milione, un milione di euro, un miliardo di euro"},
+		{"9.00-13.00, dalle 8.30-12.30, dalle 4.50 €", "nove a tredici, dalle otto e trenta a dodici e trenta, dalle quattro euro e cinquanta centesimi"},
+		{"dal 1 al 15 agosto, dall'1 all'8 marzo", "dal primo al quindici agosto, dall'uno all'otto marzo"},
+		{"1 ora, 1h30, la 1a volta, Via Roma 1a", "un'ora, una e trenta, la prima volta, Via Roma uno a"},
+		{"tel. 333 1234567, 10 000 000 €", "tel. tre tre tre, uno due tre quattro cinque sei sette, dieci milioni di euro"},
 	})
 }
 
@@ -149,6 +190,11 @@ func TestPortuguese(t *testing.T) {
 		{"1º lugar, a 12ª vez", "primeiro lugar, a décima segunda vez"},
 		{"às 14h30, 21:00, 1h", "às catorze horas e trinta, vinte e uma horas, uma hora"},
 		{"3,5 e 7%", "três vírgula cinco e sete por cento"},
+		{"20° C, 30° à sombra, 5° lugar, § 1º O prazo", "vinte graus, trinta graus à sombra, quinto lugar, parágrafo primeiro O prazo"},
+		{"72 h, 1h30min, às 14.30, à 1 da manhã", "setenta e duas horas, uma hora trinta minutos, às catorze horas e trinta, à uma da manhã"},
+		{"R$ 1 mi, R$ 3 bi, 1 M€, 200 mil pessoas", "um milhão de reais, três bilhões de reais, um milhão de euros, duzentas mil pessoas"},
+		{"venceu por 3x1, 2 x 2 Santos, 3 x 4 = 12, 10x20 cm", "venceu por três a um, dois a dois Santos, três vezes quatro é igual a doze, dez vezes vinte centímetros"},
+		{"(11) 3456-7890, Lei nº 8.078/1990", "(onze) três quatro cinco seis, sete oito nove zero, Lei número oito mil e setenta e oito mil novecentos e noventa"},
 	})
 	check(t, "pt-PT", []example{{"16, 2.000.000.000", "dezasseis, dois mil milhões"}})
 }
@@ -164,6 +210,11 @@ func TestDutch(t *testing.T) {
 		{"op 25-12-2024", "op vijfentwintig december tweeduizend vierentwintig"},
 		{"€ 5,-, 2x per dag", "vijf euro, twee keer per dag"},
 		{"nr. 5, 2024-12-01", "nummer vijf, één december tweeduizend vierentwintig"},
+		{"24 u, 48 h, 14u30, 1 u", "vierentwintig uur, achtenveertig uur, veertien uur dertig, één uur"},
+		{"van 9.00 tot 17.00 uur, 9.30-12.00, tussen 9.00 en 17.00 uur", "van negen uur tot zeventien uur, negen uur dertig tot twaalf uur, tussen negen uur en zeventien uur"},
+		{"vanaf 4.50 euro, vanaf 9.30", "vanaf vier euro vijftig, vanaf negen uur dertig"},
+		{"€ 1 mln, 1 mld. euro, € 5-10", "één miljoen euro, één miljard euro, vijf tot tien euro"},
+		{"3-0, 1 t/m 15 mei, 1 °C, 1500 euro", "drie nul, één tot en met vijftien mei, één graad, vijftienhonderd euro"},
 	})
 }
 
@@ -190,7 +241,7 @@ func FuzzSpell(f *testing.F) {
 }
 
 func TestLongTextIsQuick(t *testing.T) {
-	for _, s := range []string{"1", "1 ", "1 000 ", "+1 ", "0 1 ", "  ", "a", "1.", "-", "€"} {
+	for _, s := range []string{"1", "1 ", "1 000 ", "+1 ", "0 1 ", "  ", "a", "1.", "-", "€", "1-", "1/", "1:", "1° e ", "1. und ", "14.00-", "1 x ", "1^", "(1) "} {
 		start := time.Now()
 		Spell(strings.Repeat(s, 20_000), "de")
 		if d := time.Since(start); d > 5*time.Second {
