@@ -18,10 +18,10 @@
       },
       {
         "name": "ONNX Runtime",
-        "version": "1.28.3; on macOS 1.28.2",
+        "version": "1.28.3; on Apple silicon 1.28.2",
         "licence": "MIT",
         "file": "native/onnxruntime.txt",
-        "note": "Runs the voice models. https://onnxruntime.ai. The macOS files were built by the sherpa-onnx project (sherpa-onnx-go-macos v2.0.4)."
+        "note": "Runs the voice models. https://onnxruntime.ai. The file for Apple silicon was built by the sherpa-onnx project (sherpa-onnx-go-macos v2.0.4), the one for Intel Macs by Teeter Totter."
       },
       {
         "name": "dr_mp3",

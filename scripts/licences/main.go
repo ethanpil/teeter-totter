@@ -39,8 +39,8 @@ var native = []part{
 		File: "native/lame.txt", Note: "MP3 encoder. https://lame.sourceforge.io",
 	},
 	{
-		Name: "ONNX Runtime", Version: "1.28.3; on macOS 1.28.2", Licence: "MIT",
-		File: "native/onnxruntime.txt", Note: "Runs the voice models. https://onnxruntime.ai. The macOS files were built by the sherpa-onnx project (sherpa-onnx-go-macos v2.0.4).",
+		Name: "ONNX Runtime", Version: "1.28.3; on Apple silicon 1.28.2", Licence: "MIT",
+		File: "native/onnxruntime.txt", Note: "Runs the voice models. https://onnxruntime.ai. The file for Apple silicon was built by the sherpa-onnx project (sherpa-onnx-go-macos v2.0.4), the one for Intel Macs by Teeter Totter.",
 	},
 	{
 		Name: "dr_mp3", Version: "commit aec2dd20667f54acfdb66031217df6d240f56c52", Licence: "Public domain or MIT-0",

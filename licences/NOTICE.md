@@ -16,7 +16,7 @@ published with every release of Teeter Totter.
 |---|---|---|---|
 | espeak-ng and its data<br>Pronunciation. https://github.com/espeak-ng/espeak-ng | commit 724808c5a83f9ef95fdd0db886ba7ba537ff224a | GPL-3.0-or-later | [espeak-ng.txt](native/espeak-ng.txt) |
 | LAME<br>MP3 encoder. https://lame.sourceforge.io | 3.100 | LGPL-2.0-or-later | [lame.txt](native/lame.txt) |
-| ONNX Runtime<br>Runs the voice models. https://onnxruntime.ai. The macOS files were built by the sherpa-onnx project (sherpa-onnx-go-macos v2.0.4). | 1.28.3; on macOS 1.28.2 | MIT | [onnxruntime.txt](native/onnxruntime.txt) |
+| ONNX Runtime<br>Runs the voice models. https://onnxruntime.ai. The file for Apple silicon was built by the sherpa-onnx project (sherpa-onnx-go-macos v2.0.4), the one for Intel Macs by Teeter Totter. | 1.28.3; on Apple silicon 1.28.2 | MIT | [onnxruntime.txt](native/onnxruntime.txt) |
 | dr_mp3<br>MP3 decoder, based on minimp3. https://github.com/mackron/dr_libs | commit aec2dd20667f54acfdb66031217df6d240f56c52 | Public domain or MIT-0 | [dr_mp3.txt](native/dr_mp3.txt) |
 | miniaudio<br>Playback and recording, part of malgo. https://miniaud.io | 0.11.26 | Public domain or MIT-0 | [miniaudio.txt](native/miniaudio.txt) |
 | Piper<br>Its text handling was rewritten in Go. https://github.com/OHF-Voice/piper1-gpl | commit d38c23a6bfcd8f35341a01f44136883a622402bd | GPL-3.0-or-later | [piper.txt](native/piper.txt) |

@@ -29,7 +29,7 @@ LAME_SHA=ddfe36cab873794038ae2c1210557ad34857a4b6bdc515785d1da9e175b1da1e
 DRMP3_COMMIT=aec2dd20667f54acfdb66031217df6d240f56c52 # release 0.7.4
 DRMP3_SHA=f5c8020eeebb79877184432efdd2651f24869f5bb8f379d45450fd0aed1ee915
 ORT_VERSION=1.28.3
-ORT_MAC_TAG=v2.0.4 # sherpa-onnx-go-macos; holds ONNX Runtime 1.28.2
+ORT_MAC_TAG=v2.0.4 # sherpa-onnx-go-macos, for Apple silicon; holds ONNX Runtime 1.28.2
 
 TP=third_party
 DOWNLOADS=$TP/downloads
@@ -311,12 +311,12 @@ ort_from_microsoft() {
   rm -rf "${tmp:?}"
 }
 
-# ort_for_mac <directory in the repository> <sha256>
+# ort_for_mac <file name> <sha256> <url>
 ort_for_mac() {
-  local dst=$TP/$target/runtime/libonnxruntime.dylib file=libonnxruntime-$ORT_MAC_TAG-$target.dylib
+  local dst=$TP/$target/runtime/libonnxruntime.dylib
   has_sha "$dst" "$2" && return
-  fetch "$file" "$2" "https://raw.githubusercontent.com/k2-fsa/sherpa-onnx-go-macos/$ORT_MAC_TAG/lib/$1/libonnxruntime.dylib"
-  install_file "$DOWNLOADS/$file" "$dst" "$2"
+  fetch "$1" "$2" "$3"
+  install_file "$DOWNLOADS/$1" "$dst" "$2"
 }
 
 # onnxruntime.dll needs Microsoft's C++ runtime, which Windows does not include.
@@ -350,10 +350,13 @@ get_runtime() {
         5a1ce74e56e8c4b278d5a9e9d12b7192d9f70811084dde9616da4fa1710efc5a
       ;;
     darwin_arm64)
-      ort_for_mac aarch64-apple-darwin b0613d0ae53199a83b05fa48e169211498e9d40d54beaa372068ebe5ec5b0929
+      ort_for_mac "libonnxruntime-$ORT_MAC_TAG-darwin_arm64.dylib" b0613d0ae53199a83b05fa48e169211498e9d40d54beaa372068ebe5ec5b0929 \
+        "https://raw.githubusercontent.com/k2-fsa/sherpa-onnx-go-macos/$ORT_MAC_TAG/lib/aarch64-apple-darwin/libonnxruntime.dylib"
       ;;
     darwin_amd64)
-      ort_for_mac x86_64-apple-darwin 2bf27180c09e6fd3f407c9ab25205ebf1ff95f2d53bfa35e35409b5849e0ac70
+      # our own build, see scripts/native/onnxruntime-mac-intel.sh
+      ort_for_mac "libonnxruntime-$ORT_VERSION-darwin_amd64.dylib" 3e17b67170d463af6aba3d2d6a985017cc86ebe014416789ac3b0f1ca6918fce \
+        "https://github.com/ethanpil/teeter-totter/releases/download/native-2/libonnxruntime-$ORT_VERSION-darwin_amd64.dylib"
       ;;
   esac
 }

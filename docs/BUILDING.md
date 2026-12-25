@@ -126,7 +126,7 @@ The macOS bundle needs `NSMicrophoneUsageDescription` in its `Info.plist`; witho
 
 Cache `third_party`, with the target and a hash of `scripts/native.sh` and `scripts/native/*` as the key, then run the script in any case: it checks the cache and repairs it. On Windows, run it with `shell: bash`.
 
-The Intel Mac file of ONNX Runtime has a single source, the sherpa-onnx project, because Microsoft no longer publishes one. Keep a copy of `third_party/downloads` with our own releases.
+The Intel Mac file of ONNX Runtime is our own build, because Microsoft no longer publishes one and other builds of 1.28 crash on processors without AVX-VNNI. `scripts/native/onnxruntime-mac-intel.sh` makes it, the workflow "ONNX Runtime for Intel Macs" publishes it in the release `native-2`, and `scripts/native.sh` downloads it.
 
 ## Licence texts
 
