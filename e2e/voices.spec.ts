@@ -3,8 +3,8 @@ import { execFile } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { promisify } from 'node:util'
-import { choose, close, expect, generate, model, restart, test, voice, write, type App } from './app.ts'
-import { cloning, kokoro, pocket } from './models.ts'
+import { choose, close, expect, fixSeed, generate, model, restart, test, voice, write, type App } from './app.ts'
+import { chatterbox, cloning, have, kokoro, pocket } from './models.ts'
 import { listen, pitch, readWav, writeWav, type Sound } from './sound.ts'
 
 const run = promisify(execFile)
@@ -52,9 +52,13 @@ async function save(page: Page, name: string) {
   await expect(voice(page, name)).toBeChecked()
 }
 
-/** Speaks the story and returns the pitch of the voice. */
+/**
+ * Speaks the story and returns the pitch of the voice. The seed is fixed: the
+ * models vary, and about one copy in ten is more than three half tones off.
+ */
 async function tell(page: Page, app: App, name: string): Promise<number> {
   await write(page, story)
+  await fixSeed(page, '7')
   await generate(page, name)
   const file = app.clip(`${name}.wav`)
   const heard = listen(file, story)
@@ -103,7 +107,7 @@ test.describe('with recordings', () => {
     await expect(page.getByRole('region', { name: 'History' })).toContainText('Pocket TTS, Bruno')
 
     await choose(model(page, 'Kokoro'))
-    await expect(page.getByText(/Your voice Bruno: kept, but Kokoro 82M does not use it/)).toBeVisible()
+    await expect(page.getByText('Your voice Bruno and seed: kept, but Kokoro 82M does not use them.')).toBeVisible()
     await expect(voice(page, 'Onyx')).toBeChecked()
     await restart(page, app)
     await choose(model(page, 'Pocket TTS'))
@@ -126,6 +130,30 @@ test.describe('with recordings', () => {
     await page.getByRole('alertdialog').getByText('Close').click()
     await page.getByRole('button', { name: 'Reuse the text and settings of low copy.wav' }).click()
     await expect(page.getByText('The voice Bruno was deleted, so another one was chosen.')).toBeVisible()
+  })
+})
+
+test.describe('with two models that copy voices', () => {
+  test.skip(() => !have(chatterbox), 'needs Chatterbox')
+  test.use({ before: { models: [kokoro, cloning, chatterbox], dialogs: openSound } })
+
+  test('a voice that was added once speaks in both', async ({ page, app }) => {
+    await choose(model(page, 'Kokoro'))
+    await choose(voice(page, 'Onyx'))
+    const original = await readAloud(page, app, 'original')
+    await usePocket(page)
+    await addVoice(page)
+    await openTake(page, app, original, 1)
+    await save(page, 'Bruno')
+    near(await tell(page, app, 'in Pocket'), pitch(original))
+
+    await choose(model(page, 'Chatterbox'))
+    await expect(voice(page, 'Bruno'), 'the voice stays chosen').toBeChecked()
+    near(await tell(page, app, 'in Chatterbox'), pitch(original))
+    const clips = page.getByRole('region', { name: 'History' })
+    await expect(clips).toContainText('Pocket TTS, Bruno')
+    await expect(clips).toContainText('Chatterbox Nano, Bruno')
+    expect(fs.readdirSync(path.join(app.data, 'voices'))).toHaveLength(1)
   })
 })
 

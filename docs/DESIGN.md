@@ -1,7 +1,7 @@
 # Teeter Totter: design
 
-Status: stages 1 and 2 of the build order (section 8) are built. The later stages are plans.
-Facts checked 25 December 2026. Figures of models that are not built yet come from someone else's test. Those of the others were measured on one Linux computer, with two processor threads.
+Status: stages 1 to 3 of the build order (section 8) are built. Stage 4 is a plan.
+Facts checked 25 December 2026. The figures of Qwen3-TTS, which is not built yet, come from someone else's test. Those of the others were measured on one Linux computer, with two processor threads.
 
 ## 1. What it is
 
@@ -55,13 +55,14 @@ Teeter Totter
 | **Piper** | Fast, widest choice of voices | 59 language folders | 63–79 MB per typical voice | Speed, variation, sentence pauses, speaker, phonetic spelling | Voice licences vary |
 | **Kokoro 82M** | 41 voices, voice blending; its Japanese and Chinese voices are left out | 7 | 347 MB; the small version, 104 MB, can be downloaded once our copy is published | Speed, blending, phonetic spelling | Took about 3x the audio length on a Raspberry Pi 4 |
 | **Supertonic 3** | 31 languages, sound tags | 31 | 136 MB; the full version 401 MB | Quality steps, speed, blending, tags `[laugh]` and `[breath]` | Discontinued. We measured about 400 MB of memory (full: 700 MB); the maker reports 2 GB |
-| **Pocket TTS** | Voice cloning | 7 | 136 MB per language; light English versions 39 and 19 MB; 20 MB more for cloning | Cloning, blending, variety, steps, how it ends | No speed control or tags. We measured up to 700 MB of memory (light: 420 MB, very light: 330 MB) |
-| **Phonon 31M** | Very low latency | English | about 63 MB | Small speed changes, temperature, seed | Community ONNX version; needs custom code |
-| **Chatterbox Nano** | Sound tags and cloning | English | 573 MB or more | Cloning, tags | No longer updated; tags unproven in ONNX |
+| **Pocket TTS** | Voice cloning | 7 | 136 MB per language; light English versions 39 and 19 MB; 20 MB more for cloning | Cloning, blending, variety, steps, how it ends | No speed control or tags. We measured up to 700 MB of memory (light: 500 MB, very light: 400 MB) |
+| **Phonon 31M** | Speaks almost at once; 42 voices with a manner of their own | English | 92 MB; the compact version 69 MB. Both can be downloaded once our copies are published | Speed from 0.85 to 1.35, blending, variety, seed | No tags or cloning. About 500 MB of memory (compact: 370 MB) and 0.3 times the audio length. A second processor thread makes it slower, so it gets one |
+| **Chatterbox Nano** | Sound tags and cloning | English | 702 MB; the full version 1.3 GB. For cloning 167 MB more (full: 552 MB) | Cloning, seven tags, variety, faster decoding, seed | No longer updated. The slowest: 1.5 times the audio length (full: 1.8). 1.4 GB of memory (full: 2.4 GB), also while it takes in a new recording. Most tags work only now and then; `[shush]` and `[sigh]` are the best |
 | **Qwen3-TTS 1.7B** | Follows written instructions | 10 | 2.9 GB for each version | Instructions box | Needs 8 GB; about 2.4x the audio length |
 
 - **Qwen3-TTS** comes in two separate downloads. CustomVoice (9 voices that follow instructions) is suggested first; VoiceDesign invents a voice from a description.
-- **Chatterbox Nano stays only if** it takes no more than three times the audio length on your i5 and its main tags sound right to you.
+- **Chatterbox Nano stays only if** it takes no more than three times the audio length on your i5 and its main tags sound right to you. Both are still to be tried.
+- **The compressed Chatterbox** needs a processor with AVX2 (Intel and AMD, from about 2013 to 2015) or DOTPROD (Apple silicon). On others the app recommends the full version, which is faster there.
 - **Full or compressed files:** the app recommends one from speed results on that computer, and you can override it. Compressed files are smaller but not always faster.
 - **Non-commercial voices** (at least 22 of Piper's 190) carry a "personal use only" badge and can be filtered out. Four voices of Pocket are left out, because their licences do not clearly allow every use.
 - **Piper covers Hebrew** through one voice (personal use only). Hebrew is written without vowels, so the app downloads a 21 MB helper model with that voice to add them. Seven Japanese, Chinese, Thai and Lithuanian Piper voices stay hidden, because each needs its own language tool.
@@ -98,7 +99,7 @@ Each model has a description file listing its downloads, memory needs, voices, c
 - Text, language and speed carry over where the new model supports them.
 - Model-only settings are remembered per model and come back when you return.
 - The last voice used with that model is restored; otherwise the closest match by language and gender is picked.
-- A cloned voice stays chosen when you visit a model that cannot clone and come back. It also comes back after a blend is switched off. Later it will carry over between Pocket and Chatterbox.
+- A cloned voice stays chosen when you visit a model that cannot clone and come back. It also comes back after a blend is switched off. It carries over between Pocket and Chatterbox.
 - Anything not in use gets a short note, such as "Instructions: kept, but Kokoro doesn't use them".
 
 ### Every setting is reachable, nothing is filtered
@@ -137,7 +138,7 @@ A **Debug** tab shows exactly what the model received, plus phonemes, settings, 
 
 ### Long texts
 
-Split at sentences, playing as soon as the first part is ready, with progress and time remaining. Cancelling keeps finished parts, and so does a crash: the next start saves them. One bad section can be redone alone.
+Split at sentences, playing as soon as the first part is ready, with progress and time remaining. Cancelling keeps finished parts, and so does a crash: the next start saves them. One bad section can be redone alone. When a model does not find the end of a part, or says nothing, the part and its clip are marked "Words may be missing" until that part is made again.
 
 ## 5. Voice cloning
 
@@ -146,7 +147,7 @@ Split at sentences, playing as soon as the first part is ready, with progress an
 3. Tick a box confirming the voice is yours or you have permission.
 4. Name it, and hear a preview. Up to three takes can be compared.
 
-The original recording is kept so one voice works in both Pocket and, later, Chatterbox. Voices stay on the computer and can be renamed or deleted. No watermark is added. Takes that were not saved are kept until they are discarded, also when the app closes during a recording.
+The original recording is kept so one voice works in both Pocket and Chatterbox. Voices stay on the computer and can be renamed or deleted. No watermark is added. Takes that were not saved are kept until they are discarded, also when the app closes during a recording.
 
 **English script (about 25 seconds):**
 

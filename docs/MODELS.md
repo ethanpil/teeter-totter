@@ -26,6 +26,8 @@ Put a catalog file into the folder `catalog` inside the app's data folder. It is
    | `kokoro.json`, `kitten.json` | `go run ./tools/stylettscatalog` | `tools/stylettscatalog/files.json` |
    | `supertonic.json` | `go run ./tools/supertoniccatalog` | `tools/supertoniccatalog/files.json` |
    | `pocket.json` | `go run ./tools/pocketcatalog` | `tools/pocketcatalog/files.json` |
+   | `phonon.json` | `go run ./tools/phononcatalog` | `tools/phononcatalog/files.json` |
+   | `chatterbox.json` | `go run ./tools/chatterboxcatalog` | `tools/chatterboxcatalog/files.json` |
 
    A new model gets a folder of its own in `tools`, named after the model.
 2. Add the file with its size and sha256. Hugging Face shows both on the page of a file. Pin the commit, never a branch.
@@ -81,7 +83,7 @@ python3 -m venv /tmp/convert && /tmp/convert/bin/pip install --require-hashes -r
 TT_MODELS=<folder> TT_PYTHON=/tmp/convert/bin/python go test -run Conversions -v ./tools/mirror
 ```
 
-Until the workflow has run, the app offers the new version but cannot download it. It then says that the file is not available at the moment and suggests another version.
+Until the workflow has run, the app offers the new version but cannot download it. It then says that the file is not available at the moment and suggests another version or model.
 
 ## The program behind the workflow
 

@@ -81,11 +81,11 @@ cd e2e && npm ci && npx playwright install chromium
 npm test
 ```
 
-They need `frontend/dist`. The first run downloads about 600 MB of models to `third_party/test-models`. Three variables change what happens:
+They need `frontend/dist`. The first run downloads about 600 MB of models to `third_party/test-models`. The tests of Phonon and Chatterbox are skipped unless `TT_MODELS` has their files, because those of Phonon are not published yet and those of Chatterbox take 870 MB. Three variables change what happens:
 
 | Variable | Meaning |
 |---|---|
-| `TT_MODELS` | folder with copies of Hugging Face repositories, used instead of downloading |
+| `TT_MODELS` | folder with copies of Hugging Face repositories, used instead of downloading. Files that we made ourselves are in `<model>/<path>`, as in the models folder of the app |
 | `TT_ASR` | speech recognition command, called with a file, the expected text and a language; it prints JSON with `text` and `wer` (word error rate). With it, the tests check what the clips say |
 | `TT_AUDIO_LOOPBACK` | `1` if this computer has a sound device, real or pretended as above. Live sound must then work, and the tests that record a voice run too. They need `paplay`, and a default microphone that hears it. If the sound server is not found, set `PULSE_SERVER`, because the tests give the app a home folder of its own |
 
@@ -130,4 +130,4 @@ The Intel Mac file of ONNX Runtime is our own build, because Microsoft no longer
 
 ## Licence texts
 
-`go run ./scripts/licences` collects the licences of all Go and JavaScript packages in the app into `licences/`. It needs `frontend/node_modules`. Run it after changing a dependency; it stops at a licence it does not know, so that somebody checks it. The texts in `licences/native` are kept by hand, and those of the word lists beside the lists.
+`go run ./scripts/licences` collects the licences of all Go and JavaScript packages in the app into `licences/`. It needs `frontend/node_modules`. Run it after changing a dependency; it stops at a licence it does not know, so that somebody checks it. The texts in `licences/native` are kept by hand, and those of word lists and built-in voices beside them.

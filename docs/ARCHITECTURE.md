@@ -20,7 +20,7 @@ frontend/ (Svelte 5)  ──Wails bindings──▶  internal/app   (services: t
 catalog/*.json   model descriptions, embedded
 ```
 
-Imports go downwards only. Engines never import `synth`, `app`, `download` or each other; shared engine helpers live in `internal/engines/enginekit`.
+Imports go downwards only. Engines never import `synth`, `app`, `download` or each other; what several engines need lives in `internal/engines/enginekit`: finding model files, reading and blending voices, seeded noise, the word pieces of Pocket and Phonon, and keeping what was computed from a recording.
 
 ## Text markup (one form for every model)
 
@@ -32,6 +32,8 @@ Imports go downwards only. Engines never import `synth`, `app`, `download` or ea
 | `[anything else]` | ordinary text; the text check warns that it is read aloud |
 
 The text in the editor is never changed by switching models.
+
+Two fields of a model description say what it needs from the processor. `threads` is for a model that gets slower with more threads; what the person chooses in the settings comes first. `needs` of a variant names processor features, any one of which is enough. Without them `internal/fit` recommends another variant, and no published speed is shown.
 
 A model that misreads digits sets `spellNumbers` in its catalog options. `internal/text/numbers` then writes numbers out in the language that is spoken.
 
@@ -56,7 +58,7 @@ A model that misreads digits sets `spellNumbers` in its catalog options. `intern
 - **Paths:** nothing is written outside the data folder, the models folder and the history folder. History files are never deleted unless the user asks. Writes are atomic (temporary file, then rename).
 - **Files from outside** (model specs, downloads, recordings) are untrusted: validate sizes, reject paths that leave the folder, verify sha256 before use.
 - **Errors for people** are `core.UserError` with a plain sentence that says what to do. Everything else is wrapped and shown on the Debug tab.
-- **Cancel** must take effect within about a second, even inside an ONNX run (`RunOptions.Terminate`).
+- **Cancel** must take effect within about a second, even inside an ONNX run (`RunOptions.Terminate`). ONNX Runtime cannot stop loading a model, so a cancelled load goes on in the background and is thrown away. `ort.Settled` waits for that, and the next load does too.
 - **Memory:** destroy every tensor; do not keep two models loaded.
 - **Privacy:** ONNX Runtime telemetry is disabled at start. The only network use is `internal/download` and the update check.
 - **No guessing in the UI:** a figure that was not measured on this computer is labelled an estimate.

@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { choose, expect, generate, model, test, voice, write } from './app.ts'
-import { filesOf, piper } from './models.ts'
+import { filesOf, have, phonon, piper } from './models.ts'
 import { listen } from './sound.ts'
 
 test('a language is downloaded from the second address when the first is down, and speaks', async ({ page, app }) => {
@@ -74,6 +74,21 @@ test('a stopped download goes on where it was, and the files can be removed', as
   await page.getByRole('alertdialog').getByRole('button', { name: /^Remove all/ }).click()
   await expect(start).toBeVisible()
   expect(fs.existsSync(voiceFile)).toBe(false)
+})
+
+test.describe('Phonon', () => {
+  test.skip(() => !have(phonon), 'needs Phonon')
+
+  test('files that we made ourselves come from our release', async ({ page, app }) => {
+    await write(page, 'Hello.')
+    await choose(model(page, 'Phonon'))
+    await page.getByRole('button', { name: /^Download \d+ MB/ }).click()
+    await page.getByRole('dialog').getByRole('button', { name: /^Download/ }).click()
+    await expect(page.getByText('Phonon 31M is ready to use.')).toBeVisible({ timeout: 60_000 })
+    expect(app.internet.hits.every((h) => h.url.startsWith('https://github.com/') && h.status === 200)).toBe(true)
+    expect(app.internet.hits).toHaveLength(filesOf(phonon).length)
+    await generate(page, 'hello')
+  })
 })
 
 test.describe('offline', () => {

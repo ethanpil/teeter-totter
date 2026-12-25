@@ -11,6 +11,12 @@ import { program } from './paths.ts'
 export * from '../frontend/tests/e2e/screen.ts'
 export { expect }
 
+interface Pretended {
+  features?: string[]
+  totalMemory?: number
+  freeMemory?: number
+}
+
 /** One copy of the app with its own data, in a folder with spaces and accents. */
 export class App {
   readonly home = fs.mkdtempSync(path.join(os.tmpdir(), 'Teeter Tötter '))
@@ -20,6 +26,8 @@ export class App {
   readonly internet = new Internet(this.home)
   /** Answers of the file dialogs, as TT_DIALOG_OPEN, TT_DIALOG_SAVE and TT_DIALOG_FOLDER. */
   dialogs: Record<string, string> = {}
+  /** What to pretend about this computer: fields of core.Machine. */
+  machine: Pretended = {}
   url = ''
   log = ''
   #process?: ChildProcess
@@ -36,7 +44,7 @@ export class App {
   async start() {
     const port = await freePort()
     this.url = `http://127.0.0.1:${port}`
-    const env = { ...process.env, HOME: this.home, WAILS_SERVER_PORT: String(port), ...this.internet.env, ...this.dialogs }
+    const env = { ...process.env, HOME: this.home, WAILS_SERVER_PORT: String(port), TT_MACHINE: JSON.stringify(this.machine), ...this.internet.env, ...this.dialogs }
     const app = spawn(program, ['-data', this.data], { env, stdio: ['ignore', 'pipe', 'pipe'] })
     for (const out of [app.stdout, app.stderr]) out.on('data', (b: Buffer) => (this.log += b))
     this.#process = app
@@ -67,6 +75,12 @@ export class App {
     await ended
   }
 
+  /** Memory that the app uses now, in bytes. */
+  memory(): number {
+    const status = fs.readFileSync(`/proc/${this.#process!.pid}/status`, 'utf8')
+    return Number(/^VmRSS:\s+(\d+) kB$/m.exec(status)![1]) * 1024
+  }
+
   clip = (name: string) => path.join(this.history, name)
 
   async remove() {
@@ -92,6 +106,7 @@ interface Before {
   models?: Choice[]
   settings?: object
   dialogs?: (app: App) => Record<string, string>
+  machine?: Pretended
 }
 
 /** Settings for a quiet, repeatable run. */
@@ -103,6 +118,7 @@ export const test = base.extend<{ before: Before; expectedProblems: string[]; ap
     const app = new App()
     app.settings(before.settings ?? quiet)
     app.dialogs = before.dialogs?.(app) ?? {}
+    app.machine = before.machine ?? {}
     for (const c of before.models ?? []) installModel(app.models, c)
     await app.internet.start()
     try {
@@ -142,6 +158,15 @@ export async function restart(page: Page, app: App) {
   await close(page, app)
   await app.start()
   await open(page, app)
+}
+
+/** Chooses a seed, so that the same settings make the same speech. */
+export async function fixSeed(page: Page, seed: string) {
+  const fixed = page.getByLabel('Same result every time')
+  if (!(await fixed.isVisible())) await page.getByRole('button', { name: 'Advanced' }).click()
+  await fixed.check()
+  await page.getByRole('spinbutton', { name: 'Seed' }).fill(seed)
+  await page.keyboard.press('Tab')
 }
 
 /** Makes a clip and waits until it is in the history. */

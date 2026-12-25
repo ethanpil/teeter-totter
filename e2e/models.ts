@@ -29,6 +29,8 @@ export interface Choice {
   language: string
   voice: string
   cloning?: boolean
+  /** Never downloaded for the tests: they are skipped unless TT_MODELS has the files. */
+  rare?: boolean
 }
 
 export const piper: Choice = { model: 'piper', variant: 'standard', language: 'en-US', voice: 'en_US-kristin-medium' }
@@ -37,7 +39,11 @@ export const german: Choice = { model: 'kitten', variant: 'standard', language: 
 export const supertonic: Choice = { model: 'supertonic', variant: 'small', language: 'en', voice: '' }
 export const pocket: Choice = { model: 'pocket', variant: 'light', language: 'en', voice: '' }
 export const cloning: Choice = { ...pocket, cloning: true }
-export const choices = [piper, kokoro, german, supertonic, cloning]
+/** The files that we made ourselves are not published yet. */
+export const phonon: Choice = { model: 'phonon', variant: 'full', language: 'en', voice: '', rare: true }
+/** 870 MB */
+export const chatterbox: Choice = { model: 'chatterbox', variant: 'int8', language: 'en', voice: '', cloning: true, rare: true }
+export const choices = [piper, kokoro, german, supertonic, cloning, phonon, chatterbox]
 
 const specs = new Map(choices.map((c) => [c.model, readSpec(c.model)]))
 
@@ -45,9 +51,24 @@ function readSpec(id: string): Spec {
   return JSON.parse(fs.readFileSync(path.join(root, 'catalog', `${id}.json`), 'utf8'))
 }
 
-const hub = (s: Spec, f: SpecFile) => {
-  const { repo, revision } = s.sources[f.source ?? '']
-  return `https://huggingface.co/${repo}/resolve/${revision}/${f.remote ?? f.path}`
+/** Where a file can be had. Files that we made ourselves have no source. */
+function addressesOf(s: Spec, f: SpecFile): string[] {
+  const out: string[] = []
+  if (f.source) {
+    const { repo, revision } = s.sources[f.source]
+    out.push(`https://huggingface.co/${repo}/resolve/${revision}/${f.remote ?? f.path}`)
+  }
+  if (f.mirror) out.push(`https://github.com/ethanpil/teeter-totter/releases/download/models-v1/${f.mirror}`)
+  return out
+}
+
+/** A copy in TT_MODELS: in the folder of its repository, or in that of the model as the app has it. A repository can hold another version. */
+function localCopy(s: Spec, f: SpecFile): string | undefined {
+  const dir = process.env.TT_MODELS
+  if (!dir) return undefined
+  const places = [path.join(dir, s.id, f.path)]
+  if (f.source) places.unshift(path.join(dir, s.sources[f.source].repo, f.remote ?? f.path))
+  return places.find((p) => fs.existsSync(p) && fs.statSync(p).size === f.bytes)
 }
 
 /** Same rule as core.ModelSpec.Needed. */
@@ -60,18 +81,21 @@ export function filesOf(c: Choice): SpecFile[] {
 
 const place = (dir: string, c: Choice, f: SpecFile) => path.join(dir, c.model, f.path)
 
+/** Whether the tests have all files of a choice. Only rare ones can be missing. */
+export const have = (...wanted: Choice[]) => wanted.every((c) => filesOf(c).every((f) => fs.existsSync(place(testModels, c, f))))
+
 /** Gets the models for the tests, once. TT_MODELS can name a folder with copies of Hugging Face repositories. */
 export function fetchModels() {
   for (const c of choices) {
     const spec = specs.get(c.model)!
     for (const f of filesOf(c)) {
       const to = place(testModels, c, f)
-      if (fs.existsSync(to)) continue
+      const local = localCopy(spec, f)
+      if (fs.existsSync(to) || (c.rare && !local)) continue
       fs.mkdirSync(path.dirname(to), { recursive: true })
       const part = `${to}.part`
-      const local = path.join(process.env.TT_MODELS ?? '', spec.sources[f.source!].repo, f.remote ?? f.path)
-      if (process.env.TT_MODELS && fs.existsSync(local)) fs.copyFileSync(local, part)
-      else execFileSync('curl', ['-fsSL', '--retry', '8', '--retry-all-errors', '-o', part, hub(spec, f)], { stdio: 'inherit' })
+      if (local) fs.copyFileSync(local, part)
+      else execFileSync('curl', ['-fsSL', '--retry', '8', '--retry-all-errors', '-o', part, addressesOf(spec, f)[0]], { stdio: 'inherit' })
       const sum = createHash('sha256').update(fs.readFileSync(part)).digest('hex')
       if (sum !== f.sha256) throw new Error(`${part} has the wrong sha256 ${sum}`)
       fs.renameSync(part, to)
@@ -96,11 +120,9 @@ export function installModel(modelsDir: string, c: Choice) {
 /** Every address the app may ask for, with the file that belongs there. */
 export function addresses(): Map<string, string> {
   const out = new Map<string, string>()
-  for (const c of choices) {
+  for (const c of choices.filter((c) => have(c))) {
     for (const f of filesOf(c)) {
-      const file = place(testModels, c, f)
-      out.set(hub(specs.get(c.model)!, f), file)
-      if (f.mirror) out.set(`https://github.com/ethanpil/teeter-totter/releases/download/models-v1/${f.mirror}`, file)
+      for (const address of addressesOf(specs.get(c.model)!, f)) out.set(address, place(testModels, c, f))
     }
   }
   return out
