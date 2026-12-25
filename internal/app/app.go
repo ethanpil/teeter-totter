@@ -20,6 +20,7 @@ import (
 	"github.com/ethanpil/teeter-totter/internal/fit"
 	"github.com/ethanpil/teeter-totter/internal/library"
 	"github.com/ethanpil/teeter-totter/internal/ort"
+	"github.com/ethanpil/teeter-totter/internal/presets"
 	"github.com/ethanpil/teeter-totter/internal/sound"
 	"github.com/ethanpil/teeter-totter/internal/store"
 	"github.com/ethanpil/teeter-totter/internal/synth"
@@ -81,6 +82,7 @@ type App struct {
 	Synth    *SynthService
 	History  *HistoryService
 	Voices   *VoiceService
+	Presets  *PresetService
 	Settings *SettingsService
 	System   *SystemService
 
@@ -95,6 +97,7 @@ type App struct {
 	fit       *fit.Checker
 	library   *library.Library
 	voices    *voices.Shelf
+	presets   *presets.Shelf
 	booth     *voices.Booth
 	previews  *previews
 	runner    *synth.Runner
@@ -117,7 +120,7 @@ type App struct {
 func New(o Options) (*App, error) {
 	a := &App{shell: o.Shell, version: o.Version, store: o.Store}
 	a.Models, a.Synth, a.History, a.Voices = &ModelService{a}, &SynthService{a}, &HistoryService{a}, &VoiceService{a}
-	a.Settings, a.System = &SettingsService{a}, &SystemService{a}
+	a.Presets, a.Settings, a.System = &PresetService{a}, &SettingsService{a}, &SystemService{a}
 	a.ctx, a.cancel = context.WithCancel(context.Background())
 	a.samples = bundled("samples")
 	a.updates = newUpdateCheck(o.Store.Path("update.json"), o.Version)
@@ -140,6 +143,7 @@ func New(o Options) (*App, error) {
 	}
 	a.library = library.Open(settings.HistoryDir)
 	a.voices = voices.Open(o.Store.Path("voices"), o.Store.Path("takes"))
+	a.presets = presets.Open(o.Store.Path("presets"))
 	a.booth = voices.NewBooth(a.voices, a.openMicrophone, a.recordingChanged)
 	a.previews = &previews{dir: o.Store.Path("previews")}
 	a.previews.clear()

@@ -23,10 +23,7 @@ import (
 	"strings"
 	"sync"
 	"time"
-	"unicode"
 	"unicode/utf8"
-
-	"golang.org/x/text/unicode/norm"
 
 	"github.com/ethanpil/teeter-totter/internal/core"
 	"github.com/ethanpil/teeter-totter/internal/sound"
@@ -263,12 +260,7 @@ func (s *Shelf) write(v core.ClonedVoice) error {
 
 // freeName cleans a typed name and refuses one that another voice has.
 func (s *Shelf) freeName(typed, id string) (string, error) {
-	name := composed(strings.Join(strings.Fields(strings.Map(func(r rune) rune {
-		if unicode.IsControl(r) {
-			return ' '
-		}
-		return r
-	}, strings.ToValidUTF8(typed, ""))), " "))
+	name := store.CleanTitle(typed)
 	if name == "" {
 		return "", core.Userf(nil, "Type a name for the voice.")
 	}
@@ -279,15 +271,11 @@ func (s *Shelf) freeName(typed, id string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if slices.ContainsFunc(all, func(v core.ClonedVoice) bool { return v.ID != id && strings.EqualFold(composed(v.Name), name) }) {
+	if slices.ContainsFunc(all, func(v core.ClonedVoice) bool { return v.ID != id && strings.EqualFold(store.CleanTitle(v.Name), name) }) {
 		return "", core.Userf(nil, "You already have a voice called %s. Choose another name.", name)
 	}
 	return name, nil
 }
-
-// composed writes every letter with its accents as one character. Names of files
-// from a Mac have them apart, which looks the same.
-func composed(name string) string { return norm.NFC.String(name) }
 
 // Rename gives a voice another name. Clips made with it keep the old one.
 func (s *Shelf) Rename(id, name string) (core.ClonedVoice, error) {

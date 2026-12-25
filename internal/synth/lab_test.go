@@ -145,7 +145,13 @@ func newLabIn(t *testing.T, history string) *lab {
 	echo.Files = append(slices.Clip(echo.Files), core.File{
 		Path: "encoder.bin", Bytes: int64(len(file)), SHA256: hex.EncodeToString(sum[:]), URLs: []string{"https://example.org/encoder.bin"}, Cloning: true,
 	})
-	for _, s := range []core.ModelSpec{spec, echo} {
+	design, huge := spec, spec
+	design.ID, design.Name, design.Order, design.Voices = "design", "Design", 2, nil
+	design.Capabilities = core.Capabilities{VoiceDesign: true}
+	design.Files = spec.Files[:1]
+	huge.ID, huge.Name, huge.Order = "huge", "Huge", 3
+	huge.Variants = []core.Variant{{ID: "full", Label: "Full", PeakMemoryMB: 100_000, RTF: 0.01}}
+	for _, s := range []core.ModelSpec{spec, echo, design, huge} {
 		b, err := json.Marshal(s)
 		if err != nil {
 			t.Fatal(err)

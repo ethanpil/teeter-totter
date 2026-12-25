@@ -2,6 +2,8 @@ import { capital, sentenceList } from './format'
 import {
   closestVoice,
   controlDefault,
+  designsVoice,
+  findVariant,
   findVoice,
   fitToControl,
   languageName,
@@ -10,9 +12,10 @@ import {
   personalUseOnly,
   recommendedVariant,
   speaks,
+  variantsDiffer,
   variantsFor,
 } from './spec'
-import type { Choice, Control, Model, Request, Settings, Spec, Voice, VoiceMix } from './types'
+import type { Choice, Control, Model, Request, Settings, Setup, Spec, Variant, Voice, VoiceMix } from './types'
 
 /** What the app remembers for one model while others are in use. */
 export interface Memory {
@@ -24,7 +27,8 @@ export interface Memory {
   blending: boolean
   blend: VoiceMix[]
   unblended: string // the cloned voice from before the blend, which comes back after it
-  instruction: string
+  instruction: string // how to speak
+  description: string // of the voice, for a version that makes one
   seed: number | null // null = a new one every time
 }
 
@@ -54,6 +58,7 @@ export const newMemory = (): Memory => ({
   blend: [],
   unblended: '',
   instruction: '',
+  description: '',
   seed: null,
 })
 
@@ -91,7 +96,7 @@ export function select(s: Session, m: Model, hideNonCommercial: boolean): Select
   const language = matchLanguage(spec, s.language, mem.language) ?? spec.defaultLanguage
   const variant = variantsFor(spec, language).some((v) => v.id === mem.variant) ? mem.variant : recommendedVariant(m, language)
   const clone = cloneOf(s, spec)
-  const voice = clone ? undefined : presetVoice(s, m, variant, language, hideNonCommercial)
+  const voice = clone || designsVoice(spec, variant) ? undefined : presetVoice(s, m, variant, language, hideNonCommercial)
   const speakers = voice?.speakers ?? []
   const wanted = voice ? mem.speakers[voice.id] : undefined
   return {
@@ -99,7 +104,7 @@ export function select(s: Session, m: Model, hideNonCommercial: boolean): Select
     clone,
     voice,
     speaker: speakers.some((x) => x.id === wanted) ? wanted! : (speakers[0]?.id ?? 0),
-    settings: Object.fromEntries(spec.controls.map((c) => [c.id, controlSetting(s, mem, c, voice)])),
+    settings: Object.fromEntries(spec.controls.map((c) => [c.id, controlSetting(s, mem, c, voice, findVariant(spec, variant))])),
   }
 }
 
@@ -113,10 +118,10 @@ function presetVoice(s: Session, m: Model, variant: string, language: string, hi
   return closestVoice(spec, language, { gender: s.gender, hideNonCommercial, ready })
 }
 
-function controlSetting(s: Session, mem: Memory, c: Control, voice?: Voice): number {
+function controlSetting(s: Session, mem: Memory, c: Control, voice?: Voice, variant?: Variant): number {
   const chosen = c.shared === 'speed' ? s.speed : mem.controls[c.id]
   // A default may lie between two steps and is passed on exactly.
-  return chosen === undefined || chosen === null ? controlDefault(c, voice) : fitToControl(c, chosen)
+  return chosen === undefined || chosen === null ? controlDefault(c, voice, variant) : fitToControl(c, chosen)
 }
 
 /** Writes down the voice in use, so that a later download or filter cannot change it silently. */
@@ -193,16 +198,18 @@ export function resetControl(s: Session, model: string, c: Control): Session {
 
 export const setMemory = withMemory
 
-/** Back to the model's defaults. The voice, language and text stay. */
+/** Back to the model's defaults. The voice, language and text stay, and so does a version that does something else. */
 export function resetControls(s: Session, spec: Spec): Session {
-  const next = withMemory(s, spec.id, { controls: {}, seed: null, variant: '' })
+  const variant = variantsDiffer(spec) ? memoryOf(s, spec.id).variant : ''
+  const next = withMemory(s, spec.id, { controls: {}, seed: null, variant })
   return spec.controls.some((c) => c.shared === 'speed') ? { ...next, speed: null } : next
 }
 
 export function isChanged(s: Session, spec: Spec): boolean {
   const mem = memoryOf(s, spec.id)
   const speed = s.speed !== null && spec.controls.some((c) => c.shared === 'speed')
-  return speed || mem.seed !== null || mem.variant !== '' || Object.keys(mem.controls).length > 0
+  const variant = mem.variant !== '' && !variantsDiffer(spec)
+  return speed || mem.seed !== null || variant || Object.keys(mem.controls).length > 0
 }
 
 /** True when voices are picked for a blend, even if there is only one so far. */
@@ -226,16 +233,14 @@ export function switchNotes(s: Session, from: Spec, to: Spec, cloneName = ''): s
   const mem = memoryOf(s, from.id)
   const kept: string[] = []
   if (cloneOf(s, from) && !to.capabilities.cloning) kept.push(`your voice ${cloneName}`.trim())
-  if (mem.instruction.trim() && from.capabilities.instructions && !to.capabilities.instructions) kept.push('instructions')
+  if (designsVoice(from, mem.variant)) {
+    if (mem.description.trim() && !to.variants.some((v) => designsVoice(to, v.id))) kept.push('voice description')
+  } else if (mem.instruction.trim() && from.capabilities.instructions && !to.capabilities.instructions) kept.push('instructions')
   if (isBlending(from, mem) && !to.capabilities.blend) kept.push('voice blend')
   const controls = from.controls.filter((c) => (c.shared === 'speed' ? s.speed !== null : mem.controls[c.id] !== undefined))
   for (const c of controls) if (!to.controls.some((t) => t.id === c.id || (c.shared && t.shared === c.shared))) kept.push(c.label.toLowerCase())
   if (mem.seed !== null && from.capabilities.seed && !to.capabilities.seed) kept.push('seed')
-  if (kept.length) {
-    const list = sentenceList(kept)
-    const it = kept.length > 1 || kept[0] === 'instructions' ? 'them' : 'it'
-    notes.push(`${capital(list)}: kept, but ${to.name} does not use ${it}.`)
-  }
+  if (kept.length) notes.push(keptNote(kept, to.name))
 
   if (matchLanguage(to, s.language, '') === undefined) {
     const wanted = languageName(from, s.language)
@@ -244,10 +249,28 @@ export function switchNotes(s: Session, from: Spec, to: Spec, cloneName = ''): s
   return notes
 }
 
+function keptNote(kept: string[], user: string): string {
+  const it = kept.length > 1 || kept[0] === 'instructions' ? 'them' : 'it'
+  return `${capital(sentenceList(kept))}: kept, but ${user} does not use ${it}.`
+}
+
+/** The same as switchNotes for two versions of a model. A style is not a voice, so neither takes over the words of the other. */
+export function variantNotes(s: Session, spec: Spec, from: string, to: string): string[] {
+  const designs = designsVoice(spec, to)
+  if (designsVoice(spec, from) === designs) return []
+  const { instruction, description } = memoryOf(s, spec.id)
+  const label = findVariant(spec, to)?.label ?? to
+  if (designs) return instruction.trim() ? [keptNote(['instructions'], label)] : []
+  return description.trim() ? [keptNote(['voice description'], label)] : []
+}
+
 /** Names the voice or voices that will speak. */
 export function speakerNames(s: Session, m: Model, hideNonCommercial: boolean): string {
   const mem = memoryOf(s, m.spec.id)
-  if (!isBlending(m.spec, mem)) return select(s, m, hideNonCommercial).voice?.name ?? ''
+  if (!isBlending(m.spec, mem)) {
+    const { voice, choice } = select(s, m, hideNonCommercial)
+    return voice?.name ?? (designsVoice(m.spec, choice.variant) ? 'Described voice' : '')
+  }
   return sentenceList(mem.blend.map((v) => findVoice(m.spec, v.voice)?.name ?? v.voice))
 }
 
@@ -255,6 +278,12 @@ export function speakerNames(s: Session, m: Model, hideNonCommercial: boolean): 
 export function foreignVoices(spec: Spec, mem: Memory, language: string): Voice[] {
   if (!isBlending(spec, mem)) return []
   return mem.blend.map((v) => findVoice(spec, v.voice)).filter((v) => v !== undefined && !speaks(v, language)) as Voice[]
+}
+
+/** The words that go with the text: how to speak, or what the voice is like. */
+function wordsFor(spec: Spec, variant: string, mem: Memory): string {
+  if (designsVoice(spec, variant)) return mem.description.trim()
+  return spec.capabilities.instructions ? mem.instruction.trim() : ''
 }
 
 export function buildRequest(s: Session, draft: Draft, m: Model, settings: Settings): Request {
@@ -271,7 +300,7 @@ export function buildRequest(s: Session, draft: Draft, m: Model, settings: Setti
     blend: !clone && isBlending(spec, mem) ? shares(mem.blend) : [],
     clone,
     text: draft.text,
-    instruction: can.instructions || can.voiceDesign ? mem.instruction.trim() : '',
+    instruction: wordsFor(spec, choice.variant, mem),
     settings: controls,
     seed: can.seed && mem.seed !== null ? mem.seed : -1,
     tidy: settings.tidy,
@@ -282,15 +311,18 @@ export function buildRequest(s: Session, draft: Draft, m: Model, settings: Setti
   }
 }
 
-/** Loads the settings a clip was made with. */
-export function reuse(s: Session, r: Request, spec: Spec): Session {
+/** Loads the settings a clip was made with, or those of a preset. */
+export function reuse(s: Session, r: Setup, spec: Spec): Session {
   const speed = spec.controls.find((c) => c.shared === 'speed')
   const mem = memoryOf(s, spec.id)
   const voice = findVoice(spec, r.voice)
+  const variant = findVariant(spec, r.variant)
+  const designs = designsVoice(spec, r.variant)
   const changed = (c: Control) => {
     const value = r.settings[c.id]
-    return value === undefined || value === controlDefault(c, voice) ? null : value
+    return value === undefined || value === controlDefault(c, voice, variant) ? null : value
   }
+  const blend = r.blend.filter((v) => findVoice(spec, v.voice))
   const controls: Record<string, number> = {}
   for (const c of spec.controls) {
     const value = changed(c)
@@ -310,10 +342,11 @@ export function reuse(s: Session, r: Request, spec: Spec): Session {
     voices: voice ? { ...mem.voices, [r.language]: voice.id } : mem.voices,
     speakers: voice ? { ...mem.speakers, [voice.id]: r.speaker } : mem.speakers,
     controls,
-    blending: r.blend.length > 1,
-    blend: r.blend.length > 1 ? r.blend : mem.blend,
+    blending: blend.length > 1,
+    blend: blend.length > 1 ? blend : mem.blend,
     unblended: '',
-    instruction: r.instruction || mem.instruction,
+    instruction: !designs && spec.capabilities.instructions ? r.instruction : mem.instruction,
+    description: designs ? r.instruction : mem.description,
     seed: r.seed >= 0 ? r.seed : null,
   })
 }

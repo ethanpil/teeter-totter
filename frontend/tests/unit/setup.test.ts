@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest'
+import { buildRequest, newSession, reuse } from '../../src/lib/session'
+import { changesOf, lostNotes, requestFor, sameSetup, setupOf } from '../../src/lib/setup'
+import type { Setup } from '../../src/lib/types'
+import { kokoro, qwen, settings, supertonic } from './fixtures'
+
+const setup: Setup = {
+  model: 'supertonic', variant: 'full', language: 'en', voice: 'F1', speaker: 0, blend: [], clone: '', instruction: '', settings: { speed: 1, steps: 8 }, seed: -1,
+} // prettier-ignore
+
+it('holds neither the text nor the switches of the app', () => {
+  const kept = setupOf(buildRequest(newSession(), { text: 'Secret', filename: 'secret' }, kokoro, settings))
+  expect(JSON.stringify(kept)).not.toContain('ecret')
+  expect(Object.keys(kept)).not.toContain('tidy')
+})
+
+it('sends the switches of the app, an automatic name and no sound while it is made', () => {
+  expect(requestFor(setup, 'Hi', { tidy: false, keepTags: true, format: 'wav' })).toEqual({
+    ...setup, text: 'Hi', tidy: false, keepTags: true, format: 'wav', filename: '', autoplay: false,
+  }) // prettier-ignore
+})
+
+describe('sameSetup', () => {
+  const blend = [
+    { voice: 'a', weight: 0.5 },
+    { voice: 'b', weight: 0.5 },
+  ]
+  it.each<[string, Partial<Setup>, Partial<Setup>, boolean]>([
+    ['nothing changed', {}, {}, true],
+    ['order of the settings', { settings: { steps: 8, speed: 1 } }, {}, true],
+    ['tiny rounding', { settings: { speed: 1.0000000001, steps: 8 } }, {}, true],
+    ['any random seed', { seed: -5 }, {}, true],
+    ['space around the instruction', { instruction: ' slowly ' }, { instruction: 'slowly' }, true],
+    ['a remembered voice behind a blend', { blend, voice: 'a' }, { blend: [...blend].reverse(), voice: 'b' }, true],
+    ['a remembered voice behind an own voice', { clone: 'x', voice: 'a' }, { clone: 'x', voice: '' }, true],
+    ['another voice', { voice: 'M1' }, {}, false],
+    ['another speed', { settings: { speed: 1.05, steps: 8 } }, {}, false],
+    ['a fixed seed', { seed: 7 }, {}, false],
+    ['other shares', { blend }, { blend: [{ voice: 'a', weight: 0.6 }, { voice: 'b', weight: 0.4 }] }, false],
+  ])('%s', (_, a, b, same) => expect(sameSetup({ ...setup, ...a }, { ...setup, ...b })).toBe(same))
+})
+
+it('names only what differs from the defaults', () => {
+  expect(changesOf(setup, supertonic.spec)).toEqual([])
+  expect(changesOf({ ...setup, settings: { speed: 1.2, steps: 8 }, seed: 42 }, supertonic.spec)).toEqual(['Speed 1.20', 'Seed 42'])
+  expect(changesOf({ ...setup, settings: {} }, supertonic.spec)).toEqual([])
+})
+
+describe('what is lost', () => {
+  it('is nothing when all is there', () => expect(lostNotes(setup, setup, supertonic.spec)).toEqual([]))
+  it('is said for the version, the language and voices of a blend', () => {
+    const wanted = { ...setup, variant: 'huge', language: 'xx', blend: [{ voice: 'F1', weight: 0.5 }, { voice: 'gone', weight: 0.5 }] } // prettier-ignore
+    const notes = lostNotes(wanted, setup, supertonic.spec)
+    expect(notes).toHaveLength(3)
+    expect(notes[0]).toContain('“Full quality” was chosen')
+    expect(notes[1]).toContain('English was chosen')
+    expect(notes[2]).toBe('gone: no longer available, so the blend goes on without it.')
+  })
+})
+
+describe('taking over a setup', () => {
+  const instructed = { ...setup, model: 'qwen', voice: 'ryan', settings: {} }
+  const words = (s: ReturnType<typeof newSession>, m = qwen) => buildRequest(s, { text: '', filename: '' }, m, settings).instruction
+
+  it('takes the instruction too, also when it is empty', () => {
+    const loud = reuse(newSession(), { ...instructed, instruction: 'loudly' }, qwen.spec)
+    expect(words(loud)).toBe('loudly')
+    expect(words(reuse(loud, instructed, qwen.spec))).toBe('')
+  })
+  it('gives back the same setup', () => {
+    const wanted = { ...setup, voice: 'M1', settings: { speed: 1.2, steps: 10 }, seed: 5 }
+    const back = buildRequest(reuse(newSession(), wanted, supertonic.spec), { text: '', filename: '' }, supertonic, settings)
+    expect(sameSetup(back, wanted)).toBe(true)
+  })
+})

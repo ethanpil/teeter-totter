@@ -58,7 +58,7 @@ func (r *Runner) testRequest(ctx context.Context, spec *core.ModelSpec, c core.C
 		Model: spec.ID, Variant: c.Variant, Language: c.Language, Voice: c.Voice,
 		Text: testText(c.Language), Seed: 1,
 	}
-	if spec.Capabilities.VoiceDesign {
+	if spec.DesignsVoice(c.Variant) {
 		req.Instruction = "A calm, friendly voice of middle age."
 	}
 	return req

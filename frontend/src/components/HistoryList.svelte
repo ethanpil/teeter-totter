@@ -1,8 +1,10 @@
 <script lang="ts">
+  import { comparisons } from '../lib/compare'
   import { bytes, clipLength, clipTitle, count, incompleteParts, when } from '../lib/format'
   import { tip } from '../lib/tip'
   import type { Clip } from '../lib/types'
   import { api } from '../lib/api'
+  import { compare } from '../state/compare.svelte'
   import { history } from '../state/history.svelte'
   import { jobs } from '../state/jobs.svelte'
   import { player } from '../state/player.svelte'
@@ -25,6 +27,8 @@
     { label: 'Save a copy', icon: 'save', disabled: c.missing, run: () => history.saveCopy(c) },
     { label: 'Show in folder', icon: 'folder', disabled: c.missing, run: () => history.showInFolder(c) },
     { label: 'Rename', icon: 'pencil', disabled: c.missing, run: () => ui.open({ kind: 'rename', clip: c }) },
+    { label: 'Add to Compare', icon: 'plus', run: () => compare.add(c.request, c, c.request.text) },
+    ...(c.group ? [{ label: 'Show the comparison', icon: 'columns' as const, run: () => compare.reopen(comparisons(history.clips).find((x) => x.group === c.group)!) }] : []),
     {
       label: 'How it was made',
       icon: 'info',
@@ -97,7 +101,7 @@
           <div class="what">
             <strong {@attach tip(c.name)}><span>{title.start}</span>{title.end}</strong>
             <span>
-              {(c.missing ? ['File not found'] : [c.modelName, c.voiceName, c.partial && 'stopped early', incompleteParts(c.sections) && 'words may be missing'])
+              {(c.missing ? ['File not found'] : [c.modelName, c.voiceName, c.group && 'compared', c.partial && 'stopped early', incompleteParts(c.sections) && 'words may be missing'])
                 .filter(Boolean)
                 .join(', ')}
             </span>

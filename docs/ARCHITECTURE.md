@@ -10,6 +10,7 @@ frontend/ (Svelte 5)  ──Wails bindings──▶  internal/app   (services: t
       internal/synth  jobs, sections, one loaded model, joining, progress
       internal/library  history folder, clips, redo data
       internal/voices  cloned voices            internal/fit  memory rule, measurements, time estimates
+      internal/presets  setups under a name
       internal/catalog  specs → ModelStatus      internal/download  mirrors, resume, sha256
       internal/text  markup, tidying, splitting, text check
                                              │
@@ -20,7 +21,7 @@ frontend/ (Svelte 5)  ──Wails bindings──▶  internal/app   (services: t
 catalog/*.json   model descriptions, embedded
 ```
 
-Imports go downwards only. Engines never import `synth`, `app`, `download` or each other; what several engines need lives in `internal/engines/enginekit`: finding model files, reading and blending voices, seeded noise, the word pieces of Pocket and Phonon, and keeping what was computed from a recording.
+Imports go downwards only. Engines never import `synth`, `app`, `download` or each other; what several engines need lives in `internal/engines/enginekit`: finding model files, reading and blending voices, seeded noise, the word pieces of Pocket, Phonon, Chatterbox and Qwen, and keeping what was computed from a recording.
 
 ## Text markup (one form for every model)
 
@@ -35,6 +36,8 @@ The text in the editor is never changed by switching models.
 
 Two fields of a model description say what it needs from the processor. `threads` is for a model that gets slower with more threads; what the person chooses in the settings comes first. `needs` of a variant names processor features, any one of which is enough. Without them `internal/fit` recommends another variant, and no published speed is shown.
 
+The variants of a model are normally the same thing in different sizes. A variant with `voiceDesign` does something else: it has no ready-made voices, and the instruction describes the voice and is required. Ask `ModelSpec.DesignsVoice` and not the capabilities of the model. `defaults` of a variant replaces the defaults of controls.
+
 A model that misreads digits sets `spellNumbers` in its catalog options. `internal/text/numbers` then writes numbers out in the language that is spoken.
 
 ## From click to clip
@@ -44,6 +47,14 @@ A model that misreads digits sets `spellNumbers` in its catalog options. `intern
 3. `synth` checks fit and disk space, loads the engine if needed (one model at a time), and calls `Speak` for each section.
 4. Audio is played as it arrives and written to section files. Sections are joined, encoded and saved to the history folder. Until then `unfinished.json` beside the section files names what is done, so that the next start can save it after a crash.
 5. `job` events carry progress. The clip keeps the request, the section times and seeds, so one section can be made again.
+
+## Compare and presets
+
+1. A `core.Setup` is a `SynthRequest` without the text and without the switches of the app. A preset is a `Setup` with a name, one file each in the folder `presets` of the data folder. A file that cannot be read stays where it is and is listed as damaged.
+2. `Runner.Outlook` says whether a request can be made, what is in the way (`core.Trouble`), what the model would receive and how long it would take. Compare and the list of presets both use it.
+3. `Runner.Compare` queues one clip for each choice. They share a group id, which is in every `JobUpdate` and `Clip` along with the place from 1 to 4. `Cancel` takes a job or a group. There is no other record of a comparison: the history has all of it.
+4. A model that the next clip cannot use is unloaded before its memory is measured, so the figures of a clip are its own.
+5. In the frontend `state/compare.svelte.ts` gets the updates that have a group, `state/jobs.svelte.ts` all others.
 
 ## From recording to voice
 
@@ -59,7 +70,7 @@ A model that misreads digits sets `spellNumbers` in its catalog options. `intern
 - **Files from outside** (model specs, downloads, recordings) are untrusted: validate sizes, reject paths that leave the folder, verify sha256 before use.
 - **Errors for people** are `core.UserError` with a plain sentence that says what to do. Everything else is wrapped and shown on the Debug tab.
 - **Cancel** must take effect within about a second, even inside an ONNX run (`RunOptions.Terminate`). ONNX Runtime cannot stop loading a model, so a cancelled load goes on in the background and is thrown away. `ort.Settled` waits for that, and the next load does too.
-- **Memory:** destroy every tensor; do not keep two models loaded.
+- **Memory:** destroy every tensor; do not keep two models loaded. An engine whose networks are too large together loads them in turn, as `qwen` does, and calls `sysinfo.ReleaseMemory` in between.
 - **Privacy:** ONNX Runtime telemetry is disabled at start. The only network use is `internal/download` and the update check.
 - **No guessing in the UI:** a figure that was not measured on this computer is labelled an estimate.
 - **Tests:** pure logic has table tests. Engines have golden tests that run without model files, and a real-speech test that is skipped when the model is not in `$TT_MODELS`.

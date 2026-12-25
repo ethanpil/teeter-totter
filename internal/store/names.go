@@ -44,5 +44,18 @@ func CleanName(s string) string {
 	return s
 }
 
+// CleanTitle tidies a typed name that is shown but never used as a file name:
+// single spaces, no control characters, and every letter with its accents as one
+// character. Names from a Mac have them apart, which looks the same.
+func CleanTitle(s string) string {
+	s = strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) {
+			return ' '
+		}
+		return r
+	}, strings.ToValidUTF8(s, ""))
+	return norm.NFC.String(strings.Join(strings.Fields(s), " "))
+}
+
 // isJoiner keeps the invisible marks that Persian and Indic spelling needs.
 func isJoiner(r rune) bool { return r == '\u200c' || r == '\u200d' }

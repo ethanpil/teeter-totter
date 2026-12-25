@@ -3,6 +3,7 @@
 
 import * as HistoryService from "./historyservice.js";
 import * as ModelService from "./modelservice.js";
+import * as PresetService from "./presetservice.js";
 import * as SettingsService from "./settingsservice.js";
 import * as SynthService from "./synthservice.js";
 import * as SystemService from "./systemservice.js";
@@ -10,6 +11,7 @@ import * as VoiceService from "./voiceservice.js";
 export {
     HistoryService,
     ModelService,
+    PresetService,
     SettingsService,
     SynthService,
     SystemService,

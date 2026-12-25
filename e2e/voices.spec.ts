@@ -5,52 +5,11 @@ import path from 'node:path'
 import { promisify } from 'node:util'
 import { choose, close, expect, fixSeed, generate, model, restart, test, voice, write, type App } from './app.ts'
 import { chatterbox, cloning, have, kokoro, pocket } from './models.ts'
-import { listen, pitch, readWav, writeWav, type Sound } from './sound.ts'
+import { addVoice, button, dialog, openSound, openTake, readAloud, save, take, usePocket } from './own-voice.ts'
+import { pitch, readWav } from './sound.ts'
+import { expectWords, story } from './words.ts'
 
 const run = promisify(execFile)
-const script =
-  'Every morning I walk down to the harbor with a hot coffee and watch the fishing boats come in. ' +
-  'The air is usually cool, and the gulls make quite a noise. Do I ever get tired of it? Not really. ' +
-  "There's something joyful about a small, ordinary routine, and I think you'd enjoy it too."
-const story = 'The old lighthouse keeper climbed the stairs every evening. He lit the lamp and watched the ships go by.'
-
-const dialog = (page: Page) => page.getByRole('dialog', { name: 'Add a voice' })
-const take = (page: Page, number: number) => dialog(page).getByRole('radio', { name: new RegExp(`^Take ${number}`) })
-const button = (page: Page, name: string | RegExp) => dialog(page).getByRole('button', { name })
-
-/** Has a model read the text aloud that a person would read. */
-async function readAloud(page: Page, app: App, name: string): Promise<Sound> {
-  await write(page, script)
-  await generate(page, name)
-  return readWav(app.clip(`${name}.wav`))
-}
-
-/** Opens a sound as a take. The dialog of the system always finds the same file. */
-async function openTake(page: Page, app: App, sound: Pick<Sound, 'rate' | 'samples'>, number: number) {
-  writeWav(app.dialogs.TT_DIALOG_OPEN, sound)
-  await button(page, 'Open a file').click()
-  await expect(take(page, number)).toBeVisible()
-}
-
-async function addVoice(page: Page) {
-  await page.getByRole('button', { name: 'Add a voice' }).click()
-  await expect(dialog(page)).toBeVisible()
-}
-
-async function usePocket(page: Page) {
-  await choose(model(page, 'Pocket TTS'))
-  await page.getByLabel('Quality').selectOption('Light')
-}
-
-async function save(page: Page, name: string) {
-  await button(page, 'Next').click()
-  await dialog(page).getByLabel('Name', { exact: true }).fill(name)
-  await expect(button(page, 'Save the voice'), 'the permission is missing').toBeDisabled()
-  await dialog(page).getByLabel(/^This is my voice/).check()
-  await button(page, 'Save the voice').click()
-  await expect(dialog(page)).toBeHidden()
-  await expect(voice(page, name)).toBeChecked()
-}
 
 /**
  * Speaks the story and returns the pitch of the voice. The seed is fixed: the
@@ -61,8 +20,7 @@ async function tell(page: Page, app: App, name: string): Promise<number> {
   await fixSeed(page, '7')
   await generate(page, name)
   const file = app.clip(`${name}.wav`)
-  const heard = listen(file, story)
-  if (heard) expect(heard.wer, heard.text).toBeLessThanOrEqual(0.15)
+  expectWords(file, story, 0.15)
   return pitch(readWav(file))
 }
 
@@ -73,8 +31,6 @@ async function menu(page: Page, name: string, item: string) {
   await page.getByRole('button', { name: `More for ${name}` }).click()
   await page.getByRole('menuitem', { name: item }).click()
 }
-
-const openSound = (app: App) => ({ TT_DIALOG_OPEN: path.join(app.home, 'Meine Stimme – 声.wav') })
 
 test.describe('with recordings', () => {
   test.use({ before: { models: [kokoro, cloning], dialogs: openSound }, expectedProblems: ['status of 422', 'The voice Bruno was deleted'] })

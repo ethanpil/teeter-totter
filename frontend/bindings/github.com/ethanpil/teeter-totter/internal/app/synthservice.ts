@@ -15,7 +15,8 @@ import { Call as $Call, CancellablePromise as $CancellablePromise } from "@wails
 import * as core$0 from "../core/models.js";
 
 /**
- * Cancel stops a job. Finished parts are kept as a shorter clip.
+ * Cancel stops a job, or all jobs of a comparison. Finished parts are kept as a
+ * shorter clip.
  */
 export function Cancel(job: string): $CancellablePromise<void> {
     return $Call.ByID(1894682219, job);
@@ -29,10 +30,26 @@ export function Check(r: core$0.SynthRequest): $CancellablePromise<core$0.CheckR
 }
 
 /**
+ * Compare queues one clip for each choice and returns the id of the comparison.
+ * group is "" for a new one. A choice that cannot be made reports it with "job"
+ * and does not keep the others from being made.
+ */
+export function Compare(group: string, choices: core$0.CompareChoice[] | null): $CancellablePromise<string> {
+    return $Call.ByID(161887524, group, choices);
+}
+
+/**
  * Generate queues one clip and returns the job id.
  */
 export function Generate(r: core$0.SynthRequest): $CancellablePromise<string> {
     return $Call.ByID(4265617826, r);
+}
+
+/**
+ * Outlook tells whether a clip can be made, and if not, what is in the way.
+ */
+export function Outlook(r: core$0.SynthRequest): $CancellablePromise<core$0.Outlook> {
+    return $Call.ByID(3496952436, r);
 }
 
 /**

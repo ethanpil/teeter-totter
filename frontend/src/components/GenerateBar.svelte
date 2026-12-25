@@ -1,11 +1,13 @@
 <script lang="ts">
   import { bytes } from '../lib/format'
   import { tip } from '../lib/tip'
+  import { compare } from '../state/compare.svelte'
   import { downloads } from '../state/downloads.svelte'
   import { jobs } from '../state/jobs.svelte'
   import { ui } from '../state/ui.svelte'
   import { workspace } from '../state/workspace.svelte'
   import Icon from './Icon.svelte'
+  import PresetMenu from './PresetMenu.svelte'
 
   const download = $derived(downloads.active[workspace.session.model])
   const shortcut = $derived(workspace.info?.os === 'darwin' ? 'Command+Enter' : 'Ctrl+Enter')
@@ -19,7 +21,17 @@
     if (!workspace.blocker && !workspace.missing) void jobs.generate()
   }}
 >
-  <p class="who">Voice: <strong>{workspace.speaker}</strong></p>
+  <div class="who">
+    <p>Voice: <strong>{workspace.speaker}</strong></p>
+    <PresetMenu />
+    <button
+      type="button"
+      class="btn btn-quiet btn-sm"
+      disabled={!workspace.request}
+      onclick={() => compare.addPresent()}
+      {@attach tip('Add this voice with its settings to Compare, to hear it beside others')}><Icon name="plus" size={11} />Compare</button
+    >
+  </div>
   <input
     class="form-control"
     placeholder="File name (automatic)"

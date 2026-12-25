@@ -83,6 +83,14 @@ export function variantsFor(s: Spec, language: string): Variant[] {
   return able.length ? able : s.variants
 }
 
+export const findVariant = (s: Spec, id: string) => s.variants.find((v) => v.id === id)
+
+/** Whether a variant makes a voice from a description, and has no ready-made ones. Same rule as core.ModelSpec.DesignsVoice. */
+export const designsVoice = (s: Spec, variant: string) => s.capabilities.voiceDesign || !!findVariant(s, variant)?.voiceDesign
+
+/** Whether the variants do different things, rather than the same with more or less quality. */
+export const variantsDiffer = (s: Spec) => new Set(s.variants.map((v) => designsVoice(s, v.id))).size > 1
+
 export function recommendedVariant(m: Model, language = m.spec.defaultLanguage): string {
   const variants = variantsFor(m.spec, language)
   return (variants.find((v) => v.id === m.bestVariant) ?? variants.find((v) => v.recommended) ?? variants[0])?.id ?? ''
@@ -131,9 +139,9 @@ export function ownName(spec: Spec, name: string): string {
 export const cloningDownload = (m: Model, c: Choice) =>
   m.spec.files.filter((f) => f.cloning && allows(f.variants, c.variant) && allows(f.languages, c.language) && !m.installed.includes(f.path)).reduce((n, f) => n + f.bytes, 0)
 
-/** A control's value before the person has touched it. */
-export function controlDefault(c: Control, voice?: Voice): number {
-  return voice?.defaults[c.id] ?? c.default
+/** A control's value before the person has touched it. Same rule as core.ModelSpec.Default. */
+export function controlDefault(c: Control, voice?: Voice, variant?: Variant): number {
+  return voice?.defaults[c.id] ?? variant?.defaults[c.id] ?? c.default
 }
 
 /** Brings a value carried over from elsewhere into the control's own range and steps. */

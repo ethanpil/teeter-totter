@@ -27,18 +27,28 @@ const diskSpare = 100 << 20
 // Generate checks a request and queues it. The returned job id is also the id
 // of the clip.
 func (r *Runner) Generate(req core.SynthRequest) (string, error) {
-	if voices.IsTake(req.Clone) { // the clip could not be made again later
-		return "", core.Userf(nil, "Save this recording as a voice first.")
-	}
-	p, err := r.newPlan(req)
+	p, err := r.clipPlan(req)
 	if err != nil {
 		return "", err
 	}
-	if err := r.checkFiles(r.ctx, p); err != nil {
-		return "", err
-	}
 	id := library.NewID()
-	return id, r.queueJob(id, false, p, func(ctx context.Context, pr *progress) (*core.Clip, *core.JobTrace, error) {
+	return id, r.queueClip(id, p)
+}
+
+// clipPlan is a plan for which everything is there that a clip needs.
+func (r *Runner) clipPlan(req core.SynthRequest) (*plan, error) {
+	if voices.IsTake(req.Clone) { // the clip could not be made again later
+		return nil, core.Userf(nil, "Save this recording as a voice first.")
+	}
+	p, err := r.newPlan(req)
+	if err != nil {
+		return nil, err
+	}
+	return p, r.checkFiles(r.ctx, p)
+}
+
+func (r *Runner) queueClip(id string, p *plan) error {
+	return r.queueJob(id, false, p, func(ctx context.Context, pr *progress) (*core.Clip, *core.JobTrace, error) {
 		return r.make(ctx, id, p, pr)
 	})
 }
@@ -46,9 +56,11 @@ func (r *Runner) Generate(req core.SynthRequest) (string, error) {
 type jobFunc func(ctx context.Context, pr *progress) (*core.Clip, *core.JobTrace, error)
 
 func (r *Runner) queueJob(id string, redo bool, p *plan, work jobFunc) error {
-	pr := newProgress(r.opt.Notify, core.JobUpdate{ID: id, Model: p.spec.ID, Redo: redo, State: core.JobQueued, Sections: len(p.sections)})
+	pr := newProgress(r.opt.Notify, core.JobUpdate{
+		ID: id, Group: p.group, Place: p.place, Model: p.spec.ID, Redo: redo, State: core.JobQueued, Sections: len(p.sections),
+	})
 	pr.send()
-	_, err := r.enqueue(id, func(ctx context.Context) {
+	_, err := r.enqueue(id, p.group, func(ctx context.Context) {
 		var clip *core.Clip
 		var trace *core.JobTrace
 		stop := pr.report()
@@ -109,17 +121,10 @@ func (r *Runner) load(ctx context.Context, p *plan) (engine core.Engine, secs fl
 	if err := ort.Settled(ctx); err != nil { // its memory must count as free again
 		return nil, 0, 0, err
 	}
-	m, err := r.opt.Fit.Machine()
+	o, err := r.loadOptions(p)
 	if err != nil {
 		return nil, 0, 0, err
 	}
-	threads = threadsFor(p, m)
-	// The engine outlives this job, and so must the function that finds files.
-	files, err := r.opt.Catalog.Files(r.ctx, p.spec.ID)
-	if err != nil {
-		return nil, 0, 0, err
-	}
-	o := core.LoadOptions{Spec: p.spec, Choice: p.choice, File: files, Threads: threads, DataDir: r.opt.DataDir}
 	if !r.slot.holds(keyOf(o, p.engine)) {
 		f, err := r.opt.Fit.Check(p.spec, p.choice.Variant, p.choice.Voice, r.slot.memory())
 		if err != nil {
@@ -130,7 +135,27 @@ func (r *Runner) load(ctx context.Context, p *plan) (engine core.Engine, secs fl
 		}
 	}
 	engine, secs, err = r.slot.load(ctx, o, p.engine)
-	return engine, secs, threads, err
+	return engine, secs, o.Threads, err
+}
+
+func (r *Runner) loadOptions(p *plan) (core.LoadOptions, error) {
+	m, err := r.opt.Fit.Machine()
+	if err != nil {
+		return core.LoadOptions{}, err
+	}
+	// The engine outlives this job, and so must the function that finds files.
+	files, err := r.opt.Catalog.Files(r.ctx, p.spec.ID)
+	return core.LoadOptions{Spec: p.spec, Choice: p.choice, File: files, Threads: threadsFor(p, m), DataDir: r.opt.DataDir}, err
+}
+
+// makeRoom unloads a model that this plan cannot use. Its memory would otherwise
+// count as memory that the next one needs.
+func (r *Runner) makeRoom(p *plan) error {
+	o, err := r.loadOptions(p)
+	if err == nil && !r.slot.holds(keyOf(o, p.engine)) {
+		r.slot.unload()
+	}
+	return err
 }
 
 // threadsFor is the number that the person chose, or else what suits the computer
@@ -227,6 +252,9 @@ func firstSeed(asked int64) int64 {
 // make produces a new clip. After a failure it returns the finished part along
 // with the error.
 func (r *Runner) make(ctx context.Context, id string, p *plan, pr *progress) (*core.Clip, *core.JobTrace, error) {
+	if err := r.makeRoom(p); err != nil {
+		return nil, nil, err
+	}
 	meter, err := sysinfo.WatchPeak()
 	if err != nil {
 		return nil, nil, err
@@ -273,7 +301,7 @@ func (rec *recording) newClip(id string) (*newClip, error) {
 		return nil, errors.Join(store.SaveError(err, "the clip", dir), rec.r.opt.Library.Discard(id))
 	}
 	return &newClip{recording: rec, out: out, keep: p.settings.KeepSections, clip: core.Clip{
-		ID: id, ModelName: p.spec.Name, VoiceName: p.voiceName, Request: p.req, Sections: []core.Section{},
+		ID: id, ModelName: p.spec.Name, VoiceName: p.voiceName, Group: p.group, Place: p.place, Request: p.req, Sections: []core.Section{},
 	}}, nil
 }
 

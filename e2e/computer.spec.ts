@@ -1,13 +1,23 @@
 import type { Page } from '@playwright/test'
 import { choose, close, expect, generate, model, test, write } from './app.ts'
-import { chatterbox, cloning, have, kokoro, phonon, piper, supertonic } from './models.ts'
-import { level, listen, readWav } from './sound.ts'
+import { chatterbox, choices, cloning, have, kokoro, phonon, piper, qwen, supertonic, type Choice } from './models.ts'
+import { level, readWav } from './sound.ts'
+import { expectWords, story } from './words.ts'
 
 // What the app makes of the computer it runs on. TT_MACHINE pretends another one.
 
 const gb = 1024 ** 3
-const story = 'The old lighthouse keeper climbed the stairs every evening. He lit the lamp and watched the ships go by.'
-const names = ['Kitten TTS 2 Nano', 'Piper', 'Kokoro 82M', 'Supertonic 3', 'Pocket TTS', 'Phonon 31M', 'Chatterbox Nano']
+const files: Record<string, Choice | undefined> = {
+  'Kitten TTS 2 Nano': undefined, // comes with the app
+  Piper: piper,
+  'Kokoro 82M': kokoro,
+  'Supertonic 3': supertonic,
+  'Pocket TTS': cloning,
+  'Phonon 31M': phonon,
+  'Chatterbox Nano': chatterbox,
+  'Qwen3-TTS 1.7B': qwen,
+}
+const names = Object.keys(files)
 
 const row = (page: Page, name: string) => model(page, name).locator('..')
 const controls = (page: Page) => page.getByRole('complementary', { name: /^Settings of/ })
@@ -62,6 +72,32 @@ test.describe('with 2.5 GB of memory', () => {
   })
 })
 
+test.describe('with 4 GB of memory', () => {
+  test.use({ before: { machine: { features: ['AVX', 'AVX2'], totalMemory: 4 * gb, freeMemory: 2.5 * gb } } })
+
+  test('only the largest model is refused, also in Compare', async ({ page }) => {
+    const reason = 'Needs a computer with about 4.6 GB of memory. This one has 4 GB.'
+    await write(page, story)
+    for (const name of names) {
+      const refused = row(page, name).getByText('Will not run')
+      await (name.startsWith('Qwen') ? expect(refused).toBeVisible() : expect(refused, name).toBeHidden())
+    }
+    await choose(model(page, 'Qwen3-TTS'))
+    await expect(controls(page)).toContainText(reason)
+    await controls(page).getByLabel('Version').selectOption('VoiceDesign')
+    await expect(controls(page), 'the other version is just as large').toContainText(reason)
+    await expect(page.getByRole('button', { name: /^Download/ })).toBeHidden()
+    await expect(page.getByRole('button', { name: 'Generate' })).toBeDisabled()
+
+    await controls(page).getByLabel('Version').selectOption('CustomVoice')
+    await page.locator('.tt-generate').getByRole('button', { name: 'Compare' }).click()
+    await page.getByRole('button', { name: 'Open', exact: true }).click()
+    const card = page.getByRole('listitem', { name: 'Choice 1' })
+    await expect(card).toContainText(reason)
+    await expect(card.getByRole('button', { name: /^Download/ })).toBeHidden()
+  })
+})
+
 test.describe('with little free memory', () => {
   test.skip(() => !have(chatterbox), 'needs Chatterbox')
   test.use({
@@ -81,21 +117,20 @@ test.describe('with little free memory', () => {
 })
 
 test.describe('with every model', () => {
-  test.skip(() => !have(phonon, chatterbox), 'needs Phonon and Chatterbox')
-  test.use({ before: { models: [piper, kokoro, supertonic, cloning, phonon, chatterbox] } })
+  const there = names.filter((name) => !files[name] || have(files[name]))
+  test.use({ before: { models: choices.filter((c) => have(c)) } })
 
   test('one after the other speaks, and gives its memory back', async ({ page, app }) => {
     await write(page, story)
     await generate(page, 'Kitten')
     const small = app.memory() / 2 ** 20
-    for (const name of [...names.slice(1), names[0]]) {
+    for (const name of [...there.slice(1), there[0]]) {
       await choose(model(page, name))
       if (name === 'Pocket TTS') await quality(page).selectOption('Light')
       await generate(page, name)
       const file = app.clip(`${name}.wav`)
       expect(level(readWav(file)), name).toBeGreaterThan(0.01)
-      const heard = listen(file, story)
-      if (heard) expect(heard.wer, `${name}: ${heard.text}`).toBeLessThanOrEqual(0.12)
+      expectWords(file, story)
     }
     // The app itself grows a little with use, up to about 200 MB; Chatterbox alone would add far more.
     await expect.poll(() => app.memory() / 2 ** 20, { timeout: 5000 }).toBeLessThan(small + 300)

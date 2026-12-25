@@ -150,7 +150,8 @@ func run(dataDir string) error {
 	}
 	for _, s := range []application.Service{
 		application.NewService(services.Models), application.NewService(services.Synth), application.NewService(services.History),
-		application.NewService(services.Voices), application.NewService(services.Settings), application.NewService(services.System),
+		application.NewService(services.Voices), application.NewService(services.Presets), application.NewService(services.Settings),
+		application.NewService(services.System),
 	} {
 		wails.RegisterService(s)
 	}

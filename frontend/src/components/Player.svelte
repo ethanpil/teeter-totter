@@ -1,6 +1,7 @@
 <script lang="ts">
-  import { clipLength, clock, duration } from '../lib/format'
+  import { clipLength, clock, duration, jobStep } from '../lib/format'
   import { tip } from '../lib/tip'
+  import { compare } from '../state/compare.svelte'
   import { jobs } from '../state/jobs.svelte'
   import { player } from '../state/player.svelte'
   import { ui } from '../state/ui.svelte'
@@ -31,13 +32,12 @@
   const progress = $derived.by(() => {
     if (!job) return 'Starting'
     if (jobs.cancelling) return 'Stopping'
-    if (job.message) return job.message
-    if (job.state === 'queued') return 'Waiting'
-    if (job.state === 'loading') return 'Loading the model'
-    const part = Math.min(job.section + 1, job.sections)
-    return job.sections > 1 ? `Making part ${part} of ${job.sections}` : 'Making the clip'
+    return job.group ? `${compare.progress}. ${jobStep(job)}` : jobStep(job)
   })
-  const remaining = $derived(job && job.remainSecs >= 0 && job.state === 'running' ? `about ${duration(job.remainSecs)} left` : '')
+  const remaining = $derived.by(() => {
+    const left = job?.group ? compare.remaining : job?.state === 'running' && job.remainSecs >= 0 ? job.remainSecs : undefined
+    return left === undefined ? '' : `about ${duration(left)} left`
+  })
 
   let loud = 1
   function mute() {

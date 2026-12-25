@@ -1,4 +1,4 @@
-import type { Clip, Control, Section } from './types'
+import type { Clip, Control, Job, Section } from './types'
 
 /** Download and disk sizes in decimal units, as file managers and stores show them. */
 export function bytes(n: number): string {
@@ -102,6 +102,14 @@ export function incompleteParts(sections: Section[]): string {
   if (parts.length === 0) return ''
   if (sections.length === 1) return 'in this clip'
   return parts.length > 5 ? `in ${parts.length} parts` : `in ${parts.length === 1 ? 'part' : 'parts'} ${sentenceList(parts)}`
+}
+
+/** What is being done for a clip right now. */
+export function jobStep(j: Job): string {
+  if (j.message) return j.message
+  if (j.state === 'queued') return 'Waiting'
+  if (j.state === 'loading') return 'Loading the model'
+  return j.sections > 1 ? `Making part ${Math.min(j.section + 1, j.sections)} of ${j.sections}` : 'Making the clip'
 }
 
 export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)

@@ -530,6 +530,29 @@ test('the chosen model stays in sight when the window gets smaller', async ({ pa
   await expect(row).toBeInViewport({ ratio: 1 })
 })
 
+test('a version that invents voices has a description of its own', async ({ page }) => {
+  await open(page)
+  await choose(model(page, 'Qwen3-TTS'))
+  const settings = page.getByRole('complementary', { name: /^Settings of/ })
+  const voices = page.getByRole('radiogroup', { name: 'Voices' })
+  await settings.getByRole('textbox', { name: 'Instructions' }).fill('Speak slowly.')
+  await expect(voices.getByRole('radio')).toHaveCount(9)
+
+  await settings.getByLabel('Version').selectOption('VoiceDesign')
+  await expect(settings.getByRole('status')).toHaveText('Instructions: kept, but VoiceDesign does not use them.')
+  const description = settings.getByRole('textbox', { name: 'Describe the voice' })
+  await expect(description).toHaveValue('')
+  await description.fill('An old man.')
+  await expect(voices).toContainText('This version has no ready-made voices.')
+
+  await settings.getByLabel('Version').selectOption('CustomVoice')
+  await expect(settings.getByRole('textbox', { name: 'Instructions' })).toHaveValue('Speak slowly.')
+  await expect(voices.getByRole('radio')).toHaveCount(9)
+
+  await settings.getByLabel('Language', { exact: true }).selectOption('und')
+  await expect(settings.getByText('The model finds the language out from the text.')).toBeVisible()
+})
+
 test('everything can be reached and closed with the keyboard', async ({ page }) => {
   await open(page)
   await page.getByRole('button', { name: 'Settings', exact: true }).focus()

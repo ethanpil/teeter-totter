@@ -1,5 +1,5 @@
 import { editor, expect, finished, restart, test } from './app.ts'
-import { listen } from './sound.ts'
+import { expectWords } from './words.ts'
 
 test.use({ before: { settings: { autoplay: false } } })
 
@@ -14,8 +14,7 @@ test('a new person hears speech after one click and a shortcut', async ({ page, 
   await page.keyboard.press('ControlOrMeta+Enter') // works from anywhere
   const name = 'Kitten TTS 2 Nano - Grace - Hello, and welcome to Teeter Totter.mp3'
   await finished(page, name)
-  const heard = listen(app.clip(name), 'Hello, and welcome to Teeter Totter. Type anything here, choose a voice, and press Generate.')
-  if (heard) expect(heard.wer, heard.text).toBeLessThanOrEqual(0.15)
+  expectWords(app.clip(name), 'Hello, and welcome to Teeter Totter. Type anything here, choose a voice, and press Generate.', 0.15)
 
   await restart(page, app)
   await expect(page.getByRole('dialog')).toBeHidden()

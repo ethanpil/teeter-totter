@@ -6,8 +6,10 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/ethanpil/teeter-totter/internal/core"
+	"github.com/ethanpil/teeter-totter/internal/sound"
 	"github.com/ethanpil/teeter-totter/internal/store"
 	"github.com/ethanpil/teeter-totter/internal/sysinfo"
 )
@@ -68,6 +70,24 @@ func (s *HistoryService) Get(id string) (core.Clip, error) {
 		return c, err
 	}
 	return withURL(c), nil
+}
+
+// maxLoudness is the longest clip whose loudness is measured. It is held in
+// memory as a whole.
+const maxLoudness = 10 * time.Minute
+
+// Loudness returns how loud people hear a clip, in LUFS (ITU-R BS.1770-4).
+func (s *HistoryService) Loudness(id string) (float64, error) {
+	c, err := s.present(id)
+	if err != nil {
+		return 0, err
+	}
+	heard, err := sound.Load(c.Path, maxLoudness)
+	if err != nil {
+		return 0, err
+	}
+	const silence = -70 // the standard counts nothing below
+	return max(silence, sound.Loudness(heard.PCM, heard.SampleRate)), nil
 }
 
 // Rename gives a clip's file another name.

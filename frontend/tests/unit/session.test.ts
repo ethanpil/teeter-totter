@@ -22,6 +22,7 @@ import {
   speakerNames,
   switchBlend,
   switchNotes,
+  variantNotes,
   type Session,
 } from '../../src/lib/session'
 import { findVoice } from '../../src/lib/spec'
@@ -263,6 +264,47 @@ describe('restoring', () => {
     expect(Object.keys(s.memories)).toEqual(['kokoro'])
     expect(s.memories.kokoro).toMatchObject({ variant: 'small', voices: {}, seed: null, blend: [{ voice: 'a', weight: 1 }] })
     expect(restoreDraft({ text: 'a', filename: 4 })).toEqual({ text: 'a', filename: '' })
+  })
+})
+
+describe('versions that do different things', () => {
+  const [ready] = qwen.spec.variants
+  const both = model('both', {
+    ...qwen.spec, id: 'both', name: 'Both', controls: [slider('length', 'Length', 0.5)],
+    variants: [{ ...ready, id: 'ready', label: 'Ready' }, { ...ready, id: 'design', label: 'Design', recommended: false, voiceDesign: true, defaults: { length: 0.8 } }],
+  }) // prettier-ignore
+  const words = { instruction: ' Angry. ', description: ' An old man. ' }
+  const styled = setMemory(start(both), 'both', words)
+  const designed = setMemory(styled, 'both', { variant: 'design' })
+  const request = (s: Session) => buildRequest(s, draft, both, settings)
+
+  it('send their own words, voice and defaults', () => {
+    expect(request(styled)).toMatchObject({ variant: 'ready', voice: 'ryan', instruction: 'Angry.', settings: { length: 0.5 } })
+    expect(request(designed)).toMatchObject({ variant: 'design', voice: '', instruction: 'An old man.', settings: { length: 0.8 } })
+    expect(speakerNames(designed, both, false)).toBe('Described voice')
+    expect(request(settle(designed, both, false)).voice).toBe('')
+    expect(request(setMemory(settle(designed, both, false), 'both', { variant: 'ready' })).voice).toBe('ryan')
+  })
+
+  it('get their words back with a clip, and the others stay', () => {
+    const back = reuse(setMemory(start(both), 'both', { instruction: 'Sad.' }), request(designed), both.spec)
+    expect(memoryOf(back, 'both')).toMatchObject({ variant: 'design', instruction: 'Sad.', description: 'An old man.', controls: {} })
+    const plain = reuse(designed, { ...request(styled), instruction: '' }, both.spec)
+    expect(memoryOf(plain, 'both')).toMatchObject({ variant: 'ready', instruction: '', description: ' An old man. ' })
+  })
+
+  it('stay when the settings are reset', () => {
+    expect(isChanged(designed, both.spec)).toBe(false)
+    const s = resetControls(setMemory(designed, 'both', { seed: 1 }), both.spec)
+    expect(memoryOf(s, 'both')).toMatchObject({ variant: 'design', seed: null })
+  })
+
+  it('tell what they do not use', () => {
+    expect(variantNotes(styled, both.spec, 'ready', 'design')).toEqual(['Instructions: kept, but Design does not use them.'])
+    expect(variantNotes(designed, both.spec, 'design', 'ready')).toEqual(['Voice description: kept, but Ready does not use it.'])
+    expect(variantNotes(styled, both.spec, 'ready', 'ready')).toEqual([])
+    expect(variantNotes(start(both), both.spec, 'ready', 'design')).toEqual([])
+    expect(switchNotes(designed, both.spec, qwen.spec)).toEqual(['Voice description: kept, but Qwen does not use it.'])
   })
 })
 

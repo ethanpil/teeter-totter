@@ -1,11 +1,14 @@
 <script lang="ts" module>
+  import arrowLeft from 'bootstrap-icons/icons/arrow-left.svg?raw'
   import arrowRepeat from 'bootstrap-icons/icons/arrow-repeat.svg?raw'
+  import bookmark from 'bootstrap-icons/icons/bookmark.svg?raw'
   import boxArrow from 'bootstrap-icons/icons/box-arrow-up-right.svg?raw'
   import check from 'bootstrap-icons/icons/check2.svg?raw'
   import checkCircle from 'bootstrap-icons/icons/check-circle.svg?raw'
   import chevronDown from 'bootstrap-icons/icons/chevron-down.svg?raw'
   import chevronRight from 'bootstrap-icons/icons/chevron-right.svg?raw'
   import close from 'bootstrap-icons/icons/x-lg.svg?raw'
+  import columns from 'bootstrap-icons/icons/layout-three-columns.svg?raw'
   import dots from 'bootstrap-icons/icons/three-dots.svg?raw'
   import download from 'bootstrap-icons/icons/download.svg?raw'
   import folder from 'bootstrap-icons/icons/folder2-open.svg?raw'
@@ -33,7 +36,7 @@
   import warning from 'bootstrap-icons/icons/exclamation-triangle.svg?raw'
 
   const icons = {
-    arrowRepeat, boxArrow, check, checkCircle, chevronDown, chevronRight, close, dots, download, folder, gear,
+    arrowLeft, arrowRepeat, bookmark, boxArrow, check, checkCircle, chevronDown, chevronRight, close, columns, dots, download, folder, gear,
     headphones, hourglass, info, mic, mute, page, pause, pencil, play, plus, save, search, sliders, speech, square, stop,
     stopwatch, trash, undo, volume, warning,
   } // prettier-ignore

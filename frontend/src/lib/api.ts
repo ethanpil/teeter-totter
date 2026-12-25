@@ -1,7 +1,9 @@
 import { Events, Stream } from '@wailsio/runtime'
-import { HistoryService, ModelService, SettingsService, SynthService, SystemService, VoiceService } from '$go/app/index.js'
+import { HistoryService, ModelService, PresetService, SettingsService, SynthService, SystemService, VoiceService } from '$go/app/index.js'
 import * as fill from './fill'
-import type { Choice, DownloadUpdate, FilesDropped, Job, Machine, MoveProgress, NewVoice, RecordingUpdate, Request, Settings } from './types'
+import type {
+  Choice, CompareChoice, DownloadUpdate, FilesDropped, Job, Machine, MoveProgress, NewVoice, Preset, RecordingUpdate, Request, Settings,
+} from './types' // prettier-ignore
 
 /** Everything the screen asks of the Go side, with lists that are never null. */
 export const api = {
@@ -20,7 +22,11 @@ export const api = {
   synth: {
     check: async (r: Request) => fill.check(await SynthService.Check(r)),
     generate: (r: Request) => SynthService.Generate(r),
-    cancel: (job: string) => SynthService.Cancel(job),
+    outlook: async (r: Request) => fill.outlook(await SynthService.Outlook(r)),
+    /** The group is "" for a new comparison. */
+    compare: (group: string, choices: CompareChoice[]) => SynthService.Compare(group, choices),
+    /** Takes a job or a whole comparison. */
+    cancel: (id: string) => SynthService.Cancel(id),
     redo: (clip: string, section: number, newSeed: boolean) => SynthService.Redo(clip, section, newSeed),
     pauseLive: (paused: boolean) => SynthService.PauseLive(paused),
     stopLive: () => SynthService.StopLive(),
@@ -33,6 +39,7 @@ export const api = {
     rename: async (id: string, name: string) => fill.clip(await HistoryService.Rename(id, name)),
     remove: (ids: string[]) => HistoryService.Delete(ids),
     saveCopy: (id: string) => HistoryService.SaveCopy(id),
+    loudness: (id: string) => HistoryService.Loudness(id),
     showInFolder: (id: string) => HistoryService.ShowInFolder(id),
     openFolder: () => HistoryService.OpenFolder(),
   },
@@ -58,6 +65,12 @@ export const api = {
     remove: (id: string) => VoiceService.Delete(id),
     /** Cancelling the promise stops the work. */
     preview: (r: Request) => VoiceService.Preview(r),
+  },
+  presets: {
+    list: async () => fill.presets(await PresetService.List()),
+    save: async (p: Preset) => fill.preset(await PresetService.Save(p)),
+    remove: (id: string) => PresetService.Delete(id),
+    openFolder: () => PresetService.OpenFolder(),
   },
   settings: {
     get: async () => fill.settings(await SettingsService.Get()),

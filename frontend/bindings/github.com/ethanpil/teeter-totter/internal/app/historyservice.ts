@@ -47,6 +47,13 @@ export function List(): $CancellablePromise<core$0.Clip[] | null> {
 }
 
 /**
+ * Loudness returns how loud people hear a clip, in LUFS (ITU-R BS.1770-4).
+ */
+export function Loudness(id: string): $CancellablePromise<number> {
+    return $Call.ByID(2393826576, id);
+}
+
+/**
  * OpenFolder opens the history folder in the file manager.
  */
 export function OpenFolder(): $CancellablePromise<void> {

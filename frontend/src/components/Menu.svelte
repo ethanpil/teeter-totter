@@ -7,6 +7,7 @@
     icon?: IconName
     danger?: boolean
     disabled?: boolean
+    apart?: boolean // with a line above
     run: () => void
   }
 </script>
@@ -80,8 +81,8 @@
 </button>
 {#if open}
   <ul bind:this={popup} class="tt-menu" role="menu" aria-label={label} {onkeydown}>
-    {#each items as item (item.label)}
-      <li role="none">
+    {#each items as item, i (i)}
+      <li role="none" class={{ apart: item.apart }}>
         <button
           type="button"
           role="menuitem"

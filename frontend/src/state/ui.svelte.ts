@@ -1,5 +1,5 @@
 import { problem, type Problem } from '../lib/errors'
-import type { ClonedVoice, Clip } from '../lib/types'
+import type { Choice, ClonedVoice, Clip, Preset, Setup } from '../lib/types'
 
 export type PanelTab = 'check' | 'preview' | 'debug'
 
@@ -11,6 +11,7 @@ export interface Layout {
   bottomHeight: number
   modelsHeight: number
   volume: number
+  matchLoudness: boolean // in Compare
   microphone: string // "" = the one the system uses
 }
 
@@ -21,13 +22,14 @@ export const defaultLayout: Layout = {
   bottomHeight: 176,
   modelsHeight: 272,
   volume: 1,
+  matchLoudness: true,
   microphone: '',
 }
 
 export type DialogState =
   | { kind: 'welcome' }
   | { kind: 'settings'; page?: string }
-  | { kind: 'download' }
+  | { kind: 'download'; model?: string; choice?: Choice } // without them, what is chosen on the main screen
   | { kind: 'pronounce'; word: string; language?: string }
   | { kind: 'rename'; clip: Clip }
   | { kind: 'delete'; clip: Clip }
@@ -36,6 +38,10 @@ export type DialogState =
   | { kind: 'add-voice' }
   | { kind: 'rename-voice'; voice: ClonedVoice }
   | { kind: 'delete-voice'; voice: ClonedVoice }
+  | { kind: 'presets' }
+  | { kind: 'save-preset'; setup: Setup; modelName: string; voiceName: string }
+  | { kind: 'rename-preset'; preset: Preset }
+  | { kind: 'delete-preset'; preset: Preset }
 
 export interface Toast {
   id: number
@@ -58,10 +64,12 @@ class UI {
     this.dialog = null
   }
 
-  toast(text: string, action?: Toast['action'], ms = 6000) {
+  /** Returns a number for dismiss. */
+  toast(text: string, action?: Toast['action'], ms = 6000): number {
     const id = this.#next++
     this.toasts = [...this.toasts.slice(-2), { id, text, action }]
     setTimeout(() => this.dismiss(id), action ? ms * 2 : ms)
+    return id
   }
   dismiss(id: number) {
     this.toasts = this.toasts.filter((t) => t.id !== id)

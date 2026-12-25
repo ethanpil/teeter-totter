@@ -19,6 +19,7 @@
   const spec = $derived(model.spec)
   const selection = $derived(workspace.selection!)
   const hide = $derived(workspace.settings.hideNonCommercial)
+  const designing = $derived(workspace.designing)
 
   let search = $state('')
   let gender = $state('')
@@ -33,11 +34,11 @@
   }
 
   /** Only languages that some voices do not speak are worth a filter. */
-  const perLanguage = $derived(spec.languages.length > 1 && spec.voices.some((v) => v.languages.length > 0))
-  const genders = $derived(new Set(spec.voices.map((v) => v.gender).filter(Boolean)))
+  const perLanguage = $derived(!designing && spec.languages.length > 1 && spec.voices.some((v) => v.languages.length > 0))
+  const genders = $derived(new Set(designing ? [] : spec.voices.map((v) => v.gender).filter(Boolean)))
   const filter = $derived({ search, gender, language: perLanguage && language !== everyLanguage ? language : '', hideNonCommercial: hide })
-  const found = $derived(filterVoices(spec, filter))
-  const hidden = $derived(hide ? filterVoices(spec, { ...filter, hideNonCommercial: false }).length - found.length : 0)
+  const found = $derived(designing ? [] : filterVoices(spec, filter))
+  const hidden = $derived(hide && !designing ? filterVoices(spec, { ...filter, hideNonCommercial: false }).length - found.length : 0)
   const downloads = $derived(voiceDownloads(model, selection.choice.variant, selection.choice.language))
   const mem = $derived(memoryOf(workspace.session, spec.id))
   const mine = $derived(spec.capabilities.cloning ? voices.list.filter((v) => v.name.toLowerCase().includes(search.trim().toLowerCase())) : [])
@@ -78,15 +79,17 @@
 
 <section class="tt-voices" aria-label="Voices">
   <div class="tt-filters">
-    <h2>Voices <small>{found.length + mine.length}</small></h2>
+    <h2>Voices {#if !designing}<small>{found.length + mine.length}</small>{/if}</h2>
     {#if spec.capabilities.cloning}
       <button type="button" class="btn btn-sm btn-soft" onclick={openVoiceDialog}><Icon name="plus" size={12} />Add a voice</button>
     {/if}
-    <label class={['tt-search', { wide: spec.capabilities.cloning }]}>
-      <Icon name="search" size={12} />
-      <span class="visually-hidden">Search voices</span>
-      <input type="search" class="form-control form-control-sm" placeholder="Search" bind:value={search} />
-    </label>
+    {#if !designing}
+      <label class={['tt-search', { wide: spec.capabilities.cloning }]}>
+        <Icon name="search" size={12} />
+        <span class="visually-hidden">Search voices</span>
+        <input type="search" class="form-control form-control-sm" placeholder="Search" bind:value={search} />
+      </label>
+    {/if}
     {#if perLanguage}
       <select
         class="form-select form-select-sm"
@@ -161,8 +164,10 @@
         {#if chosen && !mixing}<VoiceDetails {spec} voice={v} speaker={selection.speaker} />{/if}
       </div>
     {:else}
-      {#if !spec.voices.length}
-        <p class="tt-empty">This model has no ready-made voices. It makes one from your description, on the right.</p>
+      {#if designing}
+        <p class="tt-empty">
+          {spec.voices.length ? 'This version' : 'This model'} has no ready-made voices. It makes one from your description, on the right.
+        </p>
       {:else if !searching || !mine.length}
         <p class="tt-empty">No voice matches.{wayOut ? ` Try ${wayOut}.` : ''}</p>
       {/if}

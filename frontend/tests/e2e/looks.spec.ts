@@ -16,6 +16,17 @@ async function startRecording(page: Page) {
   await expect(page.getByRole('region', { name: 'Text to read aloud' })).toBeVisible()
 }
 
+/** Kitten, Piper and Kokoro can be made, and Qwen3-TTS is too large for this computer. */
+async function collectFour(page: Page) {
+  await write(page, 'The ferry leaves at nine. Bring a warm coat, because the wind out there is cold. [laugh]')
+  for (const name of ['Kitten TTS', 'Piper', 'Kokoro', 'Qwen3-TTS']) {
+    await choose(model(page, name))
+    await page.locator('.tt-generate').getByRole('button', { name: 'Compare' }).click()
+  }
+  await page.locator('.tt-header').getByRole('button', { name: /^Compare/ }).click()
+  await expect(page.getByRole('listitem', { name: 'Choice 4' })).toContainText('needs 8 GB')
+}
+
 /** Each scene is looked at by a person and checked for contrast, names and roles. */
 const scenes: Record<string, { options?: string; act: (page: Page) => Promise<void> }> = {
   empty: { options: 'empty', act: async () => {} },
@@ -82,6 +93,44 @@ const scenes: Record<string, { options?: string; act: (page: Page) => Promise<vo
   blocked: { act: (page) => choose(model(page, 'Qwen3-TTS')) },
   pronounce: { act: (page) => page.getByRole('button', { name: 'Pronunciation', exact: true }).click() },
   settings: { act: settings },
+  presets: {
+    options: 'presets',
+    act: async (page) => {
+      await page.getByRole('button', { name: /^Presets/ }).click()
+      await page.getByRole('menuitem', { name: 'Manage presets' }).click()
+      await expect(page.getByRole('dialog')).toContainText('You can only delete this preset')
+    },
+  },
+  'preset-menu': { options: 'presets', act: (page) => page.getByRole('button', { name: /^Presets/ }).click() },
+  'save-preset': {
+    act: async (page) => {
+      await page.getByRole('button', { name: /^Presets/ }).click()
+      await page.getByRole('menuitem', { name: 'Save as a preset' }).click()
+    },
+  },
+  'compare-empty': { options: 'presets', act: (page) => page.getByRole('button', { name: 'Compare' }).first().click() },
+  'compare-problems': { options: 'ready=kokoro', act: collectFour },
+  'compare-working': {
+    options: 'ready=kokoro&pace=300',
+    act: async (page) => {
+      await collectFour(page)
+      await page.getByRole('button', { name: /^Make/ }).click()
+      await expect(page.getByRole('listitem', { name: 'Choice 1' }).getByRole('button', { name: 'Play choice 1' })).toBeVisible({ timeout: 30_000 })
+    },
+  },
+  compare: {
+    options: 'ready=kokoro&pace=5',
+    act: async (page) => {
+      await collectFour(page)
+      await page.getByRole('button', { name: /^Make/ }).click()
+      await expect(page.getByRole('button', { name: 'Play choice 3' })).toBeVisible({ timeout: 30_000 })
+      await expect(page.getByRole('button', { name: /^Make/ })).toBeVisible()
+      await page.keyboard.press('2')
+      await expect(page.getByRole('button', { name: 'Pause choice 2' })).toBeVisible()
+      await page.waitForTimeout(1200)
+      await page.keyboard.press('2')
+    },
+  },
   voices: { options: 'voices&ready=pocket', act: (page) => usePocket(page).then(() => choose(voice(page, 'Hanna'))) },
   'voices-none': { options: 'ready=pocket&nocloning', act: (page) => usePocket(page) },
   'add-voice': { options: 'ready=pocket', act: (page) => usePocket(page).then(() => addVoice(page)) },

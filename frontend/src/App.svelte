@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte'
+  import ComparePane from './components/ComparePane.svelte'
   import ControlsPane from './components/ControlsPane.svelte'
   import Editor from './components/Editor.svelte'
   import GenerateBar from './components/GenerateBar.svelte'
@@ -15,13 +16,16 @@
   import Dialogs from './dialogs/Dialogs.svelte'
   import { api, listen } from './lib/api'
   import { problem, type Problem } from './lib/errors'
+  import { count } from './lib/format'
   import type { Update } from './lib/types'
   import { checker } from './state/checker.svelte'
+  import { compare } from './state/compare.svelte'
   import { downloads } from './state/downloads.svelte'
   import { openDropped } from './state/files'
   import { history } from './state/history.svelte'
   import { jobs } from './state/jobs.svelte'
   import { player } from './state/player.svelte'
+  import { presets } from './state/presets.svelte'
   import { recorder } from './state/recorder.svelte'
   import { sampler } from './state/sampler.svelte'
   import { theme } from './state/theme.svelte'
@@ -65,13 +69,14 @@
   $effect(() => {
     void workspace.session
     void workspace.draft
+    void workspace.comparison
     void $state.snapshot(layout)
     if (workspace.ready) workspace.save()
   })
 
   onMount(() => {
     const stop = listen({
-      job: (j) => jobs.onUpdate(j),
+      job: (j) => (j.group ? compare.onUpdate(j) : jobs.onUpdate(j)),
       download: (d) => downloads.onUpdate(d),
       models: (id) => void workspace.refreshModel(id),
       moving: (p) => (workspace.moving = p),
@@ -103,8 +108,9 @@
       broken = problem(e, 'Teeter Totter could not start.')
       return
     }
-    await history.load()
+    await Promise.all([history.load(), presets.load()])
     player.load(history.clips[0])
+    if (presets.damaged.length) ui.toast(`${count(presets.damaged.length, 'preset')} cannot be read.`, { label: 'Show', run: () => ui.open({ kind: 'presets' }) }, 15_000)
     if (!workspace.settings.firstRunDone) ui.open({ kind: 'welcome' })
     if (workspace.info?.rescued) ui.toast('The app closed before a clip was finished. The finished parts are in the history.', undefined, 15_000)
     if (workspace.settings.checkUpdates) await checkUpdate()
@@ -118,7 +124,8 @@
   function onkeydown(e: KeyboardEvent) {
     if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey) || e.defaultPrevented || ui.dialog || ui.error) return
     e.preventDefault()
-    generate()
+    if (compare.open) void compare.start()
+    else generate()
   }
 
   /** Quiet on failure: being offline is not a problem worth a message. */
@@ -148,7 +155,7 @@
     <button type="button" class="btn btn-primary" onclick={start}>Try again</button>
   </main>
 {:else if workspace.ready}
-  <div class="tt-app" style:--bottom="{Math.min(layout.bottomHeight, maxBottom)}px" inert={ui.dialog !== null || ui.error !== null}>
+  <div class={['tt-app', { comparing: compare.open }]} style:--bottom="{Math.min(layout.bottomHeight, maxBottom)}px" inert={ui.dialog !== null || ui.error !== null}>
     <header class="tt-header">
       <img src="/logo-small.svg" alt="" width="22" height="22" />
       <h1>Teeter Totter</h1>
@@ -159,6 +166,9 @@
           <Icon name="boxArrow" size={12} />Version {version} is available
         </button>
       {/if}
+      <button type="button" class="btn btn-quiet" aria-pressed={compare.open} onclick={() => (compare.open ? compare.close() : compare.show())}>
+        <Icon name="columns" size={14} />Compare{#if compare.entries.length}<span class="tt-count">{compare.entries.length}</span>{/if}
+      </button>
       <button type="button" class="btn btn-quiet" onclick={() => ui.open({ kind: 'settings' })}><Icon name="gear" size={14} />Settings</button>
     </header>
 
@@ -196,6 +206,8 @@
       <Player />
       <HistoryList />
     </div>
+
+    {#if compare.open}<ComparePane />{/if}
   </div>
 {/if}
 <Dialogs />

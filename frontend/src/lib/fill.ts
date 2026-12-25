@@ -1,5 +1,5 @@
 import type * as core from '$go/core/models.js'
-import type { Check, Clip, Job, Machine, Microphones, Model, Request, Settings, Spec, Take, Trace } from './types'
+import type { Check, Clip, Job, Machine, Microphones, Model, Outlook, Preset, Presets, Request, Settings, Setup, Spec, Take, Trace } from './types'
 
 // Turns the generated types, where every list may be null, into the ones the
 // screen uses.
@@ -18,7 +18,7 @@ function spec(s: core.ModelSpec): Spec {
     controls: list(s.controls).map((c) => ({ ...c, options: list(c.options) })),
     tags: list(s.tags),
     tips: list(s.tips),
-    variants: list(s.variants).map((v) => ({ ...v, languages: list(v.languages), needs: list(v.needs) })),
+    variants: list(s.variants).map((v) => ({ ...v, languages: list(v.languages), needs: list(v.needs), defaults: map(v.defaults) })),
     voices: list(s.voices).map((v) => ({
       ...v,
       languages: list(v.languages),
@@ -76,6 +76,22 @@ export function microphones(m: core.Microphones): Microphones {
 
 export function take(t: core.Take): Take {
   return { ...t, findings: list(t.findings), peaks: list(t.peaks) }
+}
+
+export function outlook(o: core.Outlook): Outlook {
+  return { ...o, notes: list(o.notes) }
+}
+
+function setup(s: core.Setup): Setup {
+  return { ...s, blend: list(s.blend), settings: map(s.settings) }
+}
+
+export function preset(p: core.Preset): Preset {
+  return { ...p, setup: setup(p.setup) }
+}
+
+export function presets(p: core.Presets): Presets {
+  return { list: list(p.list).map(preset), damaged: list(p.damaged) }
 }
 
 export const items = list

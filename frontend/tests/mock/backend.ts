@@ -1,8 +1,9 @@
 import type * as core from '$go/core/models.js'
-import { JobState } from '$go/core/models.js'
+import { JobState, Trouble } from '$go/core/models.js'
 import type { DownloadPlan, HistoryInfo } from '$go/app/models.js'
 import { specs } from './specs'
 import type { Service } from './transport'
+import { loudness, makeClip, sampleClips, sampleComparison, samplePresets } from './samples'
 import { sampleVoices, scripts, takeOf } from './voices'
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
@@ -24,16 +25,27 @@ const fits: Record<string, core.Fit> = {
     suggestion: 'kokoro', needBytes: 8 * GB, measured: false,
   }, // prettier-ignore
 }
-const fitOf: Record<string, string> = { supertonic: 'slow', chatterbox: 'slow', 'qwen-custom': 'blocked' }
+const fitOf: Record<string, string> = { supertonic: 'slow', chatterbox: 'slow', qwen: 'blocked' }
 
 const matches = (filter: string[] | null | undefined, v: string) => !filter?.length || filter.includes(v)
+
+/** A clip on its way. */
+interface Task {
+  id: string
+  request: core.SynthRequest
+  redo: boolean
+  group: string // of a comparison, or ""
+  place: number
+  finish: (parts: string[], partial: boolean) => core.Clip
+}
 
 /**
  * A stand-in for the Go side with believable timing. The address can ask for
  * special situations: ?first (first run), ?empty (no clips), ?full (disk almost
  * full), ?rescued (closed while working), ?update and ?source (new version), ?broken (the app cannot start), ?busy (little free
  * memory), ?pace=<ms>, ?ready=<model id> (downloaded), ?nocloning (without the
- * file for copying voices), ?voices (some copied voices), ?mic=ask, denied or none.
+ * file for copying voices), ?voices (some copied voices), ?mic=ask, denied or none, ?presets (some presets, two of
+ * them with problems, and a damaged file), ?compared (a comparison in the history), ?fails=<model id> (its clips fail).
  */
 export class Backend implements Service {
   emit: Service['emit'] = () => {}
@@ -50,9 +62,12 @@ export class Backend implements Service {
   voices: core.ClonedVoice[]
   takes: core.Take[] = []
   access: string
+  presets: core.Presets
   #recording?: { seconds: number; language: string; timer: ReturnType<typeof setInterval> }
   #jobs = 0
   #cancelled = new Set<string>()
+  /** The clips of a comparison that wait for their turn. */
+  #queue: Task[] = []
   #pace: number
 
   constructor(private options: URLSearchParams) {
@@ -60,6 +75,8 @@ export class Backend implements Service {
     this.free = options.has('full') ? 0.4 * GB : 182 * GB
     this.models = specs.map((spec) => this.#status(spec))
     this.clips = options.has('empty') || options.has('first') ? [] : sampleClips()
+    if (options.has('compared')) this.clips = [...sampleComparison(), ...this.clips]
+    this.presets = options.has('presets') ? samplePresets() : { list: null, damaged: null }
     this.voices = options.has('voices') ? sampleVoices() : []
     this.access = { ask: 'ask', denied: 'denied' }[options.get('mic') ?? ''] ?? 'granted'
     this.settings = {
@@ -159,16 +176,20 @@ export class Backend implements Service {
     } // prettier-ignore
   }
 
-  async #run(id: string, redo: boolean, r: core.SynthRequest, finish: (parts: string[], partial: boolean) => core.Clip) {
+  #tell({ id, group, place, request, redo }: Task, u: Partial<core.JobUpdate>) {
+    this.emit('job', {
+      id, group, place, model: request.model, redo, state: JobState.JobRunning, section: 0, sections: 1, percent: 0, audioSecs: 0,
+      spentSecs: 0, remainSecs: -1, message: '', error: '', clip: null, trace: null, ...u,
+    } satisfies core.JobUpdate) // prettier-ignore
+  }
+
+  async #run(task: Task) {
+    const { id, group, request: r, redo, finish } = task
     const parts = r.text.match(/[^.!?]+[.!?]*\s*/g)?.map((s) => s.trim()).filter(Boolean) ?? [r.text]
-    const update = (u: Partial<core.JobUpdate>) =>
-      this.emit('job', {
-        id, group: '', model: r.model, redo, state: JobState.JobRunning, section: 0, sections: parts.length, percent: 0, audioSecs: 0,
-        spentSecs: 0, remainSecs: -1, message: '', error: '', clip: null, trace: null, ...u,
-      } satisfies core.JobUpdate) // prettier-ignore
+    const update = (u: Partial<core.JobUpdate>) => this.#tell(task, { sections: parts.length, ...u })
     update({ state: JobState.JobLoading })
     await wait(this.#pace * 2)
-    if (r.text.includes('FAIL')) {
+    if (r.text.includes('FAIL') || this.options.get('fails') === r.model) {
       const trace = { sections: null, loadSecs: 0.4, firstSound: 0, peakMemory: 4e8, threads: 2, settings: 'speed 1', errorDetail: 'onnxruntime: Run failed: Non-zero status code while running Gather node' }
       update({ state: JobState.JobFailed, error: 'The model stopped with an error. Try shorter sentences.', trace })
       return
@@ -176,7 +197,7 @@ export class Backend implements Service {
     const steps = parts.length * 5
     for (let i = 0; i <= steps; i++) {
       const section = Math.floor(i / 5)
-      if (this.#cancelled.has(id)) {
+      if (this.#cancelled.has(id) || (group && this.#cancelled.has(group))) {
         const clip = section && !redo ? finish(parts.slice(0, section), true) : null
         update({ state: JobState.JobCancelled, section, clip, trace: clip?.trace ?? null })
         return
@@ -192,15 +213,75 @@ export class Backend implements Service {
 
   #start(r: core.SynthRequest, redo: boolean, finish: (id: string, parts: string[], partial: boolean) => core.Clip): string {
     const id = `job-${++this.#jobs}`
-    void this.#run(id, redo, r, (parts, partial) => finish(id, parts, partial))
+    void this.#run({ id, request: r, redo, group: '', place: 0, finish: (parts, partial) => finish(id, parts, partial) })
     return id
   }
 
-  #finished(id: string, r: core.SynthRequest, parts: string[], partial: boolean): core.Clip {
+  /** Clips of a comparison, one after another. One that cannot be made fails at once. */
+  #compare(group: string, choices: core.CompareChoice[]): string {
+    group ||= `group-${++this.#jobs}`
+    this.#cancelled.delete(group)
+    const tasks = choices.map(({ place, request }): Task => {
+      const id = `job-${++this.#jobs}`
+      const finish = (parts: string[], partial: boolean) => this.#finished(id, request, parts, partial, { group, place })
+      return { id, request, redo: false, group, place, finish }
+    })
+    for (const t of tasks) {
+      const { trouble, problem } = this.#outlook(t.request)
+      if (trouble) this.#tell(t, { state: JobState.JobFailed, error: problem })
+      else {
+        this.#tell(t, { state: JobState.JobQueued })
+        this.#queue.push(t)
+      }
+    }
+    void this.#work()
+    return group
+  }
+  async #work() {
+    for (let t = this.#queue.shift(); t; t = this.#queue.shift()) await this.#run(t)
+  }
+  /** Takes a job or a whole comparison. */
+  #cancel(id: string) {
+    const mine = (t: Task) => t.id === id || t.group === id
+    const gone = this.#queue.filter(mine)
+    this.#queue = this.#queue.filter((t) => !mine(t))
+    for (const t of gone) this.#tell(t, { state: JobState.JobCancelled })
+    this.#cancelled.add(id)
+  }
+
+  #outlook(r: core.SynthRequest): core.Outlook {
+    const nothing = { missingBytes: 0, modelName: '', voiceName: '', sent: '', notes: null, audioSecs: 0, spentSecs: -1, measured: false }
+    const m = this.models.find((x) => x.spec.id === r.model)
+    if (!m) return { ...nothing, trouble: Trouble.TroubleModel, problem: 'This model is no longer part of the app.' }
+    const { spec } = m
+    const voice = this.voices.find((v) => v.id === r.clone) ?? spec.voices?.find((v) => v.id === r.voice)
+    const check = this.#check(r)
+    const found: core.Outlook = {
+      ...nothing, trouble: Trouble.$zero, problem: '', modelName: spec.name, voiceName: voice?.name ?? '', sent: check.preview,
+      notes: (check.issues ?? []).filter((i) => i.message.startsWith(spec.name)).map((i) => i.message),
+      audioSecs: check.audioSecs, spentSecs: check.spentSecs, measured: check.measured,
+    } // prettier-ignore
+    const fit = m.fit?.[r.variant]
+    const missing = this.#missing(r.model, { variant: r.variant, language: r.language, voice: r.voice, cloning: r.clone !== '' })
+    const designs = spec.capabilities.voiceDesign || spec.variants?.find((v) => v.id === r.variant)?.voiceDesign
+    if (designs && !r.instruction) return { ...found, trouble: Trouble.TroubleDescribe, problem: 'Describe the voice you want first.' }
+    if (!voice && !designs) {
+      const problem = r.clone ? 'The copied voice was deleted.' : `${spec.name} no longer has this voice.`
+      return { ...found, trouble: Trouble.TroubleChoice, problem }
+    }
+    if (fit?.level === 'blocked') return { ...found, trouble: Trouble.TroubleMemory, problem: fit.message }
+    if (missing.length) {
+      const missingBytes = missing.reduce((n, f) => n + f.bytes, 0)
+      return { ...found, trouble: Trouble.TroubleDownload, problem: 'This choice is not downloaded yet.', missingBytes }
+    }
+    return r.text.trim() ? found : { ...found, trouble: Trouble.TroubleText, problem: 'There is nothing to read aloud.' }
+  }
+
+  #finished(id: string, r: core.SynthRequest, parts: string[], partial: boolean, compared: Pick<core.Clip, 'group' | 'place'> = {}): core.Clip {
     const spec = this.#model(r.model).spec
     const voice = [...this.voices, ...(spec.voices ?? [])].find((v) => v.id === (r.clone || r.voice))
     const clip = makeClip({
-      id, request: r, parts, partial, created: Date.now(), modelName: spec.name, voiceName: voice?.name ?? '',
+      id, request: r, parts, partial, ...compared, created: Date.now(), modelName: spec.name, voiceName: voice?.name ?? '',
       name: `${r.filename || `${spec.name} - ${voice?.name} - ${r.text.split(/\s+/).slice(0, 3).join(' ')}`}.${r.format}`,
     }) // prettier-ignore
     this.clips = [clip, ...this.clips]
@@ -300,7 +381,9 @@ export class Backend implements Service {
 
     'SynthService.Check': (r: core.SynthRequest) => this.#check(r),
     'SynthService.Generate': (r: core.SynthRequest) => this.#start(r, false, (id, parts, partial) => this.#finished(id, r, parts, partial)),
-    'SynthService.Cancel': (id: string) => void this.#cancelled.add(id),
+    'SynthService.Outlook': (r: core.SynthRequest) => this.#outlook(r),
+    'SynthService.Compare': (group: string, choices: core.CompareChoice[]) => this.#compare(group, choices),
+    'SynthService.Cancel': (id: string) => this.#cancel(id),
     'SynthService.Redo': (id: string, section: number) => {
       const old = this.#clip(id)
       const text = old.sections![section].text
@@ -328,6 +411,7 @@ export class Backend implements Service {
     },
     'HistoryService.Delete': (ids: string[]) => void (this.clips = this.clips.filter((c) => !ids.includes(c.id))),
     'HistoryService.SaveCopy': (id: string) => `C:\\Users\\Anna Müller\\Desktop\\${this.#clip(id).name}`,
+    'HistoryService.Loudness': (id: string) => loudness[this.#clip(id).request.model] ?? -20,
     'HistoryService.ShowInFolder': () => null,
     'HistoryService.OpenFolder': () => null,
 
@@ -374,6 +458,21 @@ export class Backend implements Service {
     },
     'VoiceService.Preview': () => wait(this.#pace * 8).then(() => '/media/3-preview.wav'),
 
+    'PresetService.List': () => this.presets,
+    'PresetService.Save': (p: core.Preset): core.Preset => {
+      const others = (this.presets.list ?? []).filter((x) => x.id !== p.id)
+      if (others.some((x) => x.name.toLowerCase() === p.name.toLowerCase())) throw userError(`There is already a preset called ${p.name}.`)
+      const now = Date.now()
+      const saved = { ...p, id: p.id || `preset-${now}`, created: p.created || now, changed: now, ...this.#namesOf(p) }
+      this.presets = { ...this.presets, list: [...others, saved].sort((a, b) => a.name.localeCompare(b.name)) }
+      return saved
+    },
+    'PresetService.Delete': (id: string) => {
+      const keep = this.presets.list?.filter((p) => p.id !== id)
+      this.presets = { list: keep?.length ? keep : null, damaged: this.presets.damaged?.filter((d) => d !== id) ?? null }
+    },
+    'PresetService.OpenFolder': () => null,
+
     'SettingsService.Get': () => this.settings,
     'SettingsService.Save': (s: core.Settings) => (this.settings = s),
     'SettingsService.UIState': () => this.uiState,
@@ -398,6 +497,12 @@ export class Backend implements Service {
     'SystemService.Licences': () => 'Teeter Totter\nGNU General Public License, version 3\n\n'.repeat(20),
   })
 
+  /** The present names, unless the model or the voice is gone. */
+  #namesOf({ setup, modelName, voiceName }: core.Preset) {
+    const look = this.#outlook({ ...setup, text: '', tidy: true, keepTags: false, filename: '', format: 'mp3', autoplay: false })
+    return { modelName: look.modelName || modelName, voiceName: look.voiceName || voiceName }
+  }
+
   #update = () => ({ available: this.options.has('update'), unknown: this.options.has('source'), version: '0.2.0', url: 'https://example.com', notes: '' })
 
   /** Keeps a list of calls, so that tests can see what was sent. */
@@ -418,58 +523,3 @@ const machine: core.Machine = {
   cpu: 'Intel Core i5-8250U', cores: 4, threads: 8, features: ['AVX', 'AVX2'], totalMemory: 7.8 * 2 ** 30, freeMemory: 3.4 * 2 ** 30,
   os: 'Windows 10', arch: 'amd64', defaultThreads: 4,
 } // prettier-ignore
-
-interface ClipParts {
-  id: string
-  name: string
-  request: core.SynthRequest
-  parts: string[]
-  partial: boolean
-  created: number
-  modelName: string
-  voiceName: string
-}
-
-function makeClip(p: ClipParts): core.Clip {
-  let start = 0
-  const sections = p.parts.map((text, i) => {
-    const section = { text, start, seconds: Math.max(1, text.length / 15), seed: 1000 + i, canRedo: true, incomplete: text.includes('STUCK') }
-    start += section.seconds
-    return section
-  })
-  const spent = start * 0.24
-  return {
-    id: p.id, name: p.name, path: `C:\\Users\\Anna Müller\\Documents\\Teeter Totter\\${p.name}`, url: `/media/${start.toFixed(2)}-${p.id}.wav`,
-    created: p.created, seconds: start, bytes: Math.round(start * 16000), spentSecs: spent, rtf: 0.24, peakMemory: 412 * 2 ** 20,
-    modelName: p.modelName, voiceName: p.voiceName, partial: p.partial, missing: false, request: p.request, sections,
-    trace: {
-      sections: p.parts.map((text) => ({
-        sent: text, source: text, incomplete: text.includes('STUCK'), phonemes: 'wˈɛlkəm tə tˈiːtɚ tˈɑːtɚ', tokens: text.length, notes: null, audioSecs: text.length / 15, spentSecs: text.length / 62,
-      })),
-      loadSecs: 0.62, firstSound: 0.38, peakMemory: 412 * 2 ** 20, threads: 4, settings: 'speed 1.00, expressiveness 0.67', errorDetail: '',
-    },
-  } // prettier-ignore
-}
-
-function sampleClips(): core.Clip[] {
-  const text = 'Welcome to Teeter Totter. This is a short clip with three parts. Each part can be made again on its own.'
-  const rows = [
-    ['Welcome take 2.mp3', 'kitten', 'Kitten TTS 2 Nano', 'Bella', 'bella', 8],
-    ['Harbour walk.mp3', 'piper', 'Piper', 'Kristin', 'en_US-kristin-medium', 55],
-    ['Kitten TTS 2 Nano - Jasper - Welcome to Teeter Totter. This is (2).wav', 'kitten', 'Kitten TTS 2 Nano', 'Jasper', 'jasper', 190],
-    ['A very long file name that somebody typed to describe the clip in detail.mp3', 'piper', 'Piper', 'Alba', 'en_GB-alba-medium', 60 * 26],
-    ['Bruno test.mp3', 'kitten', 'Kitten TTS 2 Nano', 'Bruno', 'bruno', 60 * 27],
-    ['Kristin slow.mp3', 'piper', 'Piper', 'Kristin', 'en_US-kristin-medium', 60 * 80],
-  ] as const
-  return rows.map(([name, model, modelName, voiceName, voice, minutes], i) => {
-    const request: core.SynthRequest = {
-      model, variant: '', language: 'en-US', voice, speaker: 0, blend: null, clone: '', text, instruction: '', settings: { speed: i === 5 ? 0.8 : 1 },
-      seed: -1, tidy: true, keepTags: false, filename: '', format: name.slice(-3), autoplay: true,
-    } // prettier-ignore
-    const clip = makeClip({
-      id: `clip-${i}`, name, request, parts: text.match(/[^.]+\./g)!.map((s) => s.trim()), partial: i === 4,
-      created: Date.now() - minutes * 60_000, modelName, voiceName,
-    }) // prettier-ignore
-    return i === 2 ? { ...clip, missing: true } : clip
-  })
-}

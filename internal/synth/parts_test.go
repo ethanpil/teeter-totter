@@ -2,6 +2,7 @@ package synth
 
 import (
 	"math"
+	"strings"
 	"testing"
 	"time"
 
@@ -166,6 +167,45 @@ func TestVoiceName(t *testing.T) {
 	}
 	if got := complete(spec, core.SynthRequest{Voice: "b", Speaker: 9}, core.Settings{}).Speaker; got != 3 {
 		t.Error("unknown speaker became", got)
+	}
+}
+
+func TestVariantThatDesignsVoices(t *testing.T) {
+	spec := &core.ModelSpec{
+		Capabilities: core.Capabilities{Instructions: true},
+		Controls:     []core.Control{{ID: "length", Type: "range", Min: 1, Max: 9, Default: 4}},
+		Languages:    []core.Language{{Code: "en", Name: "English"}},
+		Voices:       []core.Voice{{ID: "a", Name: "Ann"}},
+		Variants:     []core.Variant{{ID: "ready"}, {ID: "design", VoiceDesign: true, Defaults: map[string]float64{"length": 8}}},
+	}
+	for _, c := range []struct {
+		req           core.SynthRequest
+		voice, name   string
+		length        float64
+		refused, tell string
+	}{
+		{core.SynthRequest{Variant: "ready", Voice: "a"}, "a", "Ann", 4, "", ""},
+		{core.SynthRequest{Variant: "ready", Voice: "a", Instruction: "Angry."}, "a", "Ann", 4, "", "Instructions: Angry."},
+		{core.SynthRequest{Variant: "ready"}, "", "", 4, "voice", ""},
+		{core.SynthRequest{Variant: "design", Voice: "a", Instruction: " "}, "", "", 8, "Describe the voice", ""},
+		{core.SynthRequest{Variant: "design", Voice: "a", Instruction: "An old man."}, "", "Described voice", 8, "", "Description of the voice: An old man."},
+	} {
+		c.req.Language = "en"
+		err := checkRequest(spec, c.req)
+		if (err != nil) != (c.refused != "") || err != nil && !strings.Contains(err.Error(), c.refused) {
+			t.Errorf("%+v: %v", c.req, err)
+		}
+		if err != nil {
+			continue
+		}
+		req := complete(spec, c.req, core.Settings{})
+		if req.Voice != c.voice || req.Settings["length"] != c.length || voiceName(spec, req) != c.name {
+			t.Errorf("%+v became %+v, %q", c.req, req, voiceName(spec, req))
+		}
+		p := &plan{spec: spec, req: req, choice: choiceOf(req)}
+		if got := p.describe(); !strings.Contains(got, c.tell) {
+			t.Errorf("described as %q", got)
+		}
 	}
 }
 

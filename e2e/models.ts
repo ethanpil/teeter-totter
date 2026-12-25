@@ -29,7 +29,7 @@ export interface Choice {
   language: string
   voice: string
   cloning?: boolean
-  /** Never downloaded for the tests: they are skipped unless TT_MODELS has the files. */
+  /** Too large to download for the tests: they are skipped unless TT_MODELS has the files. */
   rare?: boolean
 }
 
@@ -39,11 +39,13 @@ export const german: Choice = { model: 'kitten', variant: 'standard', language: 
 export const supertonic: Choice = { model: 'supertonic', variant: 'small', language: 'en', voice: '' }
 export const pocket: Choice = { model: 'pocket', variant: 'light', language: 'en', voice: '' }
 export const cloning: Choice = { ...pocket, cloning: true }
-/** The files that we made ourselves are not published yet. */
-export const phonon: Choice = { model: 'phonon', variant: 'full', language: 'en', voice: '', rare: true }
+export const phonon: Choice = { model: 'phonon', variant: 'full', language: 'en', voice: '' }
 /** 870 MB */
 export const chatterbox: Choice = { model: 'chatterbox', variant: 'int8', language: 'en', voice: '', cloning: true, rare: true }
-export const choices = [piper, kokoro, german, supertonic, cloning, phonon, chatterbox]
+/** 2.9 GB, and 2.4 GB more for the version that invents voices */
+export const qwen: Choice = { model: 'qwen', variant: 'customvoice', language: 'en', voice: '', rare: true }
+export const qwenDesign: Choice = { ...qwen, variant: 'voicedesign' }
+export const choices = [piper, kokoro, german, supertonic, cloning, phonon, chatterbox, qwen, qwenDesign]
 
 const specs = new Map(choices.map((c) => [c.model, readSpec(c.model)]))
 
@@ -85,7 +87,7 @@ const place = (dir: string, c: Choice, f: SpecFile) => path.join(dir, c.model, f
 export const have = (...wanted: Choice[]) => wanted.every((c) => filesOf(c).every((f) => fs.existsSync(place(testModels, c, f))))
 
 /** Gets the models for the tests, once. TT_MODELS can name a folder with copies of Hugging Face repositories. */
-export function fetchModels() {
+export async function fetchModels() {
   for (const c of choices) {
     const spec = specs.get(c.model)!
     for (const f of filesOf(c)) {
@@ -94,26 +96,34 @@ export function fetchModels() {
       if (fs.existsSync(to) || (c.rare && !local)) continue
       fs.mkdirSync(path.dirname(to), { recursive: true })
       const part = `${to}.part`
-      if (local) fs.copyFileSync(local, part)
+      fs.rmSync(part, { force: true }) // it can be a link to a copy that must not be written to
+      if (local) linkOrCopy(local, part)
       else execFileSync('curl', ['-fsSL', '--retry', '8', '--retry-all-errors', '-o', part, addressesOf(spec, f)[0]], { stdio: 'inherit' })
-      const sum = createHash('sha256').update(fs.readFileSync(part)).digest('hex')
+      const hash = createHash('sha256')
+      for await (const piece of fs.createReadStream(part)) hash.update(piece)
+      const sum = hash.digest('hex')
       if (sum !== f.sha256) throw new Error(`${part} has the wrong sha256 ${sum}`)
       fs.renameSync(part, to)
     }
   }
 }
 
-/** Puts models into the folder of one app. Links cost no space, and the app never changes a finished file. */
+/** Puts models into the folder of one app, which never changes a finished file. */
 export function installModel(modelsDir: string, c: Choice) {
   for (const f of filesOf(c)) {
     const to = place(modelsDir, c, f)
     fs.mkdirSync(path.dirname(to), { recursive: true })
-    try {
-      fs.linkSync(place(testModels, c, f), to)
-    } catch (e) {
-      if ((e as NodeJS.ErrnoException).code !== 'EXDEV') throw e
-      fs.copyFileSync(place(testModels, c, f), to) // the temporary folder is on another drive
-    }
+    if (!fs.existsSync(to)) linkOrCopy(place(testModels, c, f), to) // two versions can share it
+  }
+}
+
+/** A link costs no space. */
+function linkOrCopy(from: string, to: string) {
+  try {
+    fs.linkSync(from, to)
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code !== 'EXDEV') throw e
+    fs.copyFileSync(from, to) // on another drive
   }
 }
 

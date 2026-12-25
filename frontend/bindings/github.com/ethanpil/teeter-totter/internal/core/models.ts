@@ -122,6 +122,16 @@ export interface Clip {
     "voiceName": string;
 
     /**
+     * the comparison it belongs to
+     */
+    "group"?: string;
+
+    /**
+     * in the comparison, from 1
+     */
+    "place"?: number;
+
+    /**
      * cancelled before the end
      */
     "partial": boolean;
@@ -173,6 +183,17 @@ export interface ClonedVoice {
      * the recording is gone
      */
     "missing": boolean;
+}
+
+/**
+ * CompareChoice is one of the clips of a comparison.
+ */
+export interface CompareChoice {
+    /**
+     * 1 to MaxCompare
+     */
+    "place": number;
+    "request": SynthRequest;
 }
 
 /**
@@ -387,6 +408,11 @@ export interface JobUpdate {
      * compare run id, or ""
      */
     "group": string;
+
+    /**
+     * in the comparison, from 1
+     */
+    "place": number;
     "model": string;
 
     /**
@@ -664,6 +690,85 @@ export interface Option {
 }
 
 /**
+ * Outlook is what can be said about a clip before it is made.
+ */
+export interface Outlook {
+    /**
+     * "" = it can be made
+     */
+    "trouble": Trouble;
+
+    /**
+     * the same as a sentence
+     */
+    "problem": string;
+    "missingBytes": number;
+
+    /**
+     * "" when unknown
+     */
+    "modelName": string;
+    "voiceName": string;
+
+    /**
+     * Sent is the text that the model receives, and Notes say where that differs
+     * from what was typed, or what else is worth knowing.
+     */
+    "sent": string;
+    "notes": string[] | null;
+    "audioSecs": number;
+
+    /**
+     * below 0 = unknown
+     */
+    "spentSecs": number;
+
+    /**
+     * SpentSecs comes from this computer
+     */
+    "measured": boolean;
+}
+
+/**
+ * Preset is a Setup that was saved under a name.
+ */
+export interface Preset {
+    /**
+     * "" for one that is not saved yet
+     */
+    "id": string;
+    "name": string;
+
+    /**
+     * unix ms
+     */
+    "created": number;
+    "changed": number;
+
+    /**
+     * What to show when the model or the voice is gone.
+     */
+    "modelName": string;
+    "voiceName": string;
+    "setup": Setup;
+}
+
+/**
+ * Presets is everything in the presets folder.
+ */
+export interface Presets {
+    /**
+     * by name
+     */
+    "list": Preset[] | null;
+
+    /**
+     * ids of files that cannot be read
+     */
+    "damaged": string[] | null;
+}
+
+/**
  * Pronunciation is one line of the personal word list.
  */
 export interface Pronunciation {
@@ -818,6 +923,27 @@ export interface Settings {
 }
 
 /**
+ * Setup is who speaks and how: a SynthRequest without its text, and without the
+ * switches that belong to the app. Presets and Compare are made of these.
+ */
+export interface Setup {
+    "model": string;
+    "variant": string;
+    "language": string;
+    "voice": string;
+    "speaker": number;
+    "blend": VoiceMix[] | null;
+    "clone": string;
+    "instruction": string;
+    "settings": { [_ in string]?: number } | null;
+
+    /**
+     * below 0 = pick one
+     */
+    "seed": number;
+}
+
+/**
  * Source is a pinned Hugging Face repository.
  */
 export interface Source {
@@ -969,6 +1095,43 @@ export interface TakeCheck {
     "message": string;
 }
 
+/**
+ * Trouble says what stands in the way of a clip, so that the screen can offer
+ * the right thing to do about it.
+ */
+export enum Trouble {
+    /**
+     * The Go zero value for the underlying type of the enum.
+     */
+    $zero = "",
+
+    /**
+     * the model is gone or cannot run at all
+     */
+    TroubleModel = "model",
+
+    /**
+     * the version, the language or the voice is gone, or they do not go together
+     */
+    TroubleChoice = "choice",
+
+    /**
+     * a voice has to be described first
+     */
+    TroubleDescribe = "describe",
+
+    /**
+     * too large for this computer
+     */
+    TroubleMemory = "memory",
+    TroubleDownload = "download",
+
+    /**
+     * there is nothing to read
+     */
+    TroubleText = "text",
+};
+
 export interface Variant {
     /**
      * "full", "small"
@@ -999,6 +1162,17 @@ export interface Variant {
      * Empty = every processor will do.
      */
     "needs"?: string[] | null;
+
+    /**
+     * VoiceDesign is Capabilities.VoiceDesign for one variant only. It has no
+     * ready-made voices then, whatever the others have.
+     */
+    "voiceDesign"?: boolean;
+
+    /**
+     * Defaults replaces the defaults of controls for this variant.
+     */
+    "defaults"?: { [_ in string]?: number } | null;
 }
 
 export interface Voice {

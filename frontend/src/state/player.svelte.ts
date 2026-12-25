@@ -23,6 +23,8 @@ class Player {
   live = $state.raw<Live | null>(null)
   /** Set while a clip is being made: live sound may pause to wait for more. */
   making = false
+  /** Called when a clip was played to its end. */
+  onEnd: () => void = () => {}
 
   section = $derived.by<{ index: number; part: Section } | undefined>(() => {
     const parts = this.clip?.sections ?? []
@@ -32,6 +34,8 @@ class Player {
   })
 
   #audio = new Audio()
+  #volume = 1
+  #gain = 1
   /** Address of the loaded clip. It changes when the file does. */
   #version = ''
   #blob = ''
@@ -45,7 +49,10 @@ class Player {
       this.#follow()
     })
     a.addEventListener('pause', () => (this.playing = false))
-    a.addEventListener('ended', () => (this.playing = false))
+    a.addEventListener('ended', () => {
+      this.playing = false
+      this.onEnd()
+    })
     a.addEventListener('timeupdate', () => this.#readPosition())
     a.addEventListener('loadedmetadata', () => {
       if (Number.isFinite(a.duration)) this.duration = a.duration
@@ -141,10 +148,12 @@ class Player {
     else void this.play()
   }
 
-  async play(clip = this.clip) {
+  /** Goes on where it stopped, or begins at the given second. */
+  async play(clip = this.clip, at?: number) {
     if (!clip || clip.missing) return
     this.stopLive()
     this.load(clip)
+    if (at !== undefined) this.seek(at)
     const version = this.#version
     try {
       await this.#audio.play()
@@ -173,7 +182,14 @@ class Player {
   }
 
   setVolume(v: number) {
-    this.#audio.volume = v
+    this.#volume = v
+    this.#audio.volume = v * this.#gain
+  }
+
+  /** Turns finished clips down, from 1 for as they are to 0. Live sound stays as it is. */
+  setGain(gain: number) {
+    this.#gain = gain
+    this.#audio.volume = this.#volume * gain
   }
 
   /** One level of the sound Go is playing. It gives way to a clip that was chosen meanwhile. */

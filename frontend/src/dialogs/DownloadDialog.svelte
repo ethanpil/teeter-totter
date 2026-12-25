@@ -54,8 +54,9 @@
       }
       await workspace.refreshModel(spec.id)
     }
+    const started = downloads.start(spec.id, choice) // before closing, which takes the two away
     ui.close()
-    await downloads.start(spec.id, choice)
+    await started
   }
 </script>
 

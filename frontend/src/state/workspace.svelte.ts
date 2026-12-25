@@ -1,4 +1,5 @@
 import { api } from '../lib/api'
+import { restoreEntries, type Entry } from '../lib/compare'
 import { debounce } from '../lib/debounce'
 import { bytes } from '../lib/format'
 import { vocabulary } from '../lib/markup'
@@ -22,17 +23,30 @@ import {
   speakerNames,
   switchBlend,
   switchNotes,
+  variantNotes,
   type Draft,
   type Memory,
   type Session,
 } from '../lib/session'
-import { fitOf, languageName, missingBytes, ownName } from '../lib/spec'
-import type { AppInfo, Clip, ClonedVoice, Control, Machine, Model, MoveProgress, Request, Settings, Voice, VoiceMix } from '../lib/types'
+import { lostNotes, setupOf } from '../lib/setup'
+import { designsVoice, fitOf, languageName, missingBytes, ownName } from '../lib/spec'
+import type { AppInfo, Clip, ClonedVoice, Control, Machine, Model, MoveProgress, Request, Settings, Setup, Voice, VoiceMix } from '../lib/types'
 import { SavedSettings } from './settings.svelte'
 import { defaultLayout, ui, type Layout } from './ui.svelte'
 import { voices } from './voices.svelte'
 
 const stateVersion = 1
+
+interface SavedState {
+  version?: number
+  session?: unknown
+  draft?: unknown
+  layout?: Partial<Layout>
+  comparison?: { group?: unknown; entries?: unknown }
+}
+
+/** What a model and a voice were called when their setup was kept. */
+export type Names = Pick<Clip, 'modelName' | 'voiceName'>
 
 /** The models, the settings and everything the person has chosen. */
 class Workspace {
@@ -49,6 +63,8 @@ class Workspace {
   session = $state.raw<Session>(newSession())
   draft = $state.raw<Draft>({ text: '', filename: '' })
   notes = $state.raw<string[]>([])
+  /** The list in Compare, and the id that its clips share. */
+  comparison = $state.raw<{ group: string; entries: Entry[] }>({ group: '', entries: [] })
   /** Set while the models folder is moved. */
   moving = $state.raw<MoveProgress>()
 
@@ -62,14 +78,20 @@ class Workspace {
   missing = $derived(this.model && this.selection ? missingBytes(this.model, this.selection.choice) : 0)
   fit = $derived(this.model && this.selection && fitOf(this.model, this.selection.choice.variant))
   mixing = $derived(this.model && !this.selection?.clone ? isMixing(this.model.spec, this.memory) : false)
-  /** Who will speak and in which language. */
-  speaker = $derived.by(() => {
+  /** Whether the voice is made from a description, so that there is none to choose. */
+  designing = $derived(this.model && this.selection ? designsVoice(this.model.spec, this.selection.choice.variant) : false)
+  /** Who will speak. */
+  speakerName = $derived.by(() => {
     if (!this.model || !this.selection) return ''
-    const { clone } = this.selection
-    const own = voices.find(clone)
-    const names = own ? ownName(this.model.spec, own.name) : speakerNames(this.session, this.model, this.settings.hideNonCommercial)
-    return [names, languageName(this.model.spec, this.selection.choice.language)].filter(Boolean).join(', ')
+    const own = voices.find(this.selection.clone)
+    return own ? ownName(this.model.spec, own.name) : speakerNames(this.session, this.model, this.settings.hideNonCommercial)
   })
+  /** What to call the present choice where it is kept. */
+  names = $derived<Names>({ modelName: this.model?.spec.name ?? '', voiceName: this.speakerName })
+  /** Who will speak and in which language. */
+  speaker = $derived(
+    this.model && this.selection ? [this.speakerName, languageName(this.model.spec, this.selection.choice.language)].filter(Boolean).join(', ') : '',
+  )
 
   /** Why nothing can be made right now, in words for people, or "". */
   blocker = $derived.by(() => {
@@ -77,7 +99,7 @@ class Workspace {
     if (!m) return 'Choose a model first.'
     if (m.problem) return m.problem
     if (this.fit?.level === 'blocked') return this.fit.message
-    if (m.spec.capabilities.voiceDesign && !this.memory.instruction.trim()) return 'Describe the voice you want first.'
+    if (this.designing && !this.memory.description.trim()) return 'Describe the voice you want first.'
     if (!this.draft.text.trim()) return 'Type or paste some text first.'
     return ''
   })
@@ -120,17 +142,19 @@ class Workspace {
   #restore(json: string) {
     if (!json) return
     try {
-      const saved = JSON.parse(json) as { version?: number; session?: unknown; draft?: unknown; layout?: Partial<Layout> }
+      const saved = JSON.parse(json) as SavedState
       if (saved.version !== stateVersion) return
       this.session = restoreSession(saved.session)
       this.draft = restoreDraft(saved.draft)
       ui.layout = { ...defaultLayout, ...saved.layout }
+      const { group, entries } = saved.comparison ?? {}
+      this.comparison = { group: typeof group === 'string' ? group : '', entries: restoreEntries(entries) }
     } catch (e) {
       console.error('The saved screen state could not be read and is ignored.', e)
     }
   }
 
-  /** Call when the session, the draft or the layout changed. */
+  /** Call when the session, the draft, the layout or the list in Compare changed. */
   save() {
     this.#save()
   }
@@ -139,7 +163,8 @@ class Workspace {
   }
   async #saveState() {
     try {
-      await api.settings.saveUIState(JSON.stringify({ version: stateVersion, session: this.session, draft: this.draft, layout: ui.layout }))
+      const { session, draft, comparison } = this
+      await api.settings.saveUIState(JSON.stringify({ version: stateVersion, session, draft, layout: ui.layout, comparison } satisfies SavedState))
       this.#stateSaved = true
     } catch (e) {
       if (this.#stateSaved) ui.fail(e, 'Your text and choices could not be saved') // once, not after every word
@@ -183,6 +208,12 @@ class Workspace {
   }
   chooseLanguage(code: string) {
     this.#change((s, m, hide) => pickLanguage(s, m, code, hide))
+  }
+  chooseVariant(id: string) {
+    const { model, selection } = this
+    if (!model || !selection) return
+    this.notes = variantNotes(this.session, model.spec, selection.choice.variant, id)
+    this.remember({ variant: id })
   }
   chooseVoice(v: Voice) {
     this.#change((s, m, hide) => pickVoice(s, m, v, hide))
@@ -230,30 +261,47 @@ class Workspace {
 
   /** Brings back everything a clip was made with. */
   reuse(clip: Clip) {
-    const m = this.models.find((x) => x.spec.id === clip.request.model)
-    if (!m) {
-      ui.showProblem('These settings cannot be used', {
-        message: `The model ${clip.modelName} is no longer part of the app.`,
-        details: '',
-      })
-      return
-    }
-    const { session, draft } = this
+    const { draft } = this
     const { tidy, keepTags } = this.settings
+    const before = this.#adopt(clip.request, clip)
+    if (!before) return
     this.edit({ text: clip.request.text, filename: '' })
-    this.session = settle(reuse(session, clip.request, m.spec), m, this.settings.hideNonCommercial)
-    this.dropLostVoice()
-    this.notes = this.#reusedVoice(clip)
     this.#reuseSwitches(clip.request)
     const undo = () => {
-      Object.assign(this, { session, draft, notes: [] })
+      Object.assign(this, { session: before, draft, notes: [] })
       void this.saveSettings({ tidy, keepTags })
     }
     ui.toast(`Text and settings of ${clip.name} are back.`, { label: 'Undo', run: undo })
   }
 
-  /** Says why a clip's voice is not the chosen one, if it is not. */
-  #reusedVoice({ request: { voice, clone }, voiceName }: Clip): string[] {
+  /** Takes over a preset or a choice from Compare. what names it in the message. The text stays. */
+  apply(setup: Setup, names: Names, what: string): boolean {
+    const from = this.model?.spec
+    const before = this.#adopt(setup, names)
+    if (!before) return false
+    const to = this.model!.spec
+    const other = from && from.id !== to.id ? `, with ${to.name} instead of ${from.name}` : ''
+    ui.toast(`${what} is set${other}.`, { label: 'Undo', run: () => Object.assign(this, { session: before, notes: [] }) })
+    return true
+  }
+
+  /** Returns the session from before, or nothing when the model is gone. */
+  #adopt(setup: Setup, names: Names): Session | undefined {
+    const m = this.models.find((x) => x.spec.id === setup.model)
+    if (!m) {
+      ui.showProblem('These settings cannot be used', { message: `The model ${names.modelName} is no longer part of the app.`, details: '' })
+      return undefined
+    }
+    const before = this.session
+    this.session = settle(reuse(before, setup, m.spec), m, this.settings.hideNonCommercial)
+    this.dropLostVoice()
+    this.notes = [...this.#replacedVoice(setup, names), ...lostNotes(setup, setupOf(this.request!), m.spec)]
+    return before
+  }
+
+  /** Says why the voice of a setup is not the chosen one, if it is not. */
+  #replacedVoice({ voice, clone, blend }: Setup, { voiceName }: Names): string[] {
+    if (blend.length) return [] // lostNotes tells about its voices
     const { selection } = this
     if (clone === (selection?.clone ?? '') && (!voice || voice === selection?.choice.voice)) return []
     const own = voices.find(clone)

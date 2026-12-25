@@ -25,7 +25,7 @@ export function model(id: string, spec: Partial<Spec>, status: Partial<Model> = 
       languages: [{ code: 'en-US', name: 'English (US)' }], defaultLanguage: 'en-US',
       capabilities: { cloning: false, instructions: false, voiceDesign: false, phonemes: false, blend: false, seed: false, fixed: false, streaming: false },
       controls: [], tags: [], tips: [], voices: [], sources: {}, files: [], options: {}, custom: false,
-      variants: [{ id: 'full', label: 'Full quality', help: '', peakMemoryMB: 100, rtf: 0.5, recommended: true, languages: [], needs: [] }],
+      variants: [{ id: 'full', label: 'Full quality', help: '', peakMemoryMB: 100, rtf: 0.5, recommended: true, languages: [], needs: [], defaults: {} }],
       chunk: { target: 300, max: 400, gap: 0.2 },
       ...spec,
     },

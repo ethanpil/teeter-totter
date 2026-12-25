@@ -3,6 +3,7 @@ import path from 'node:path'
 import { blendVoice, choose, editor, expect, generate, model, restart, test, voice, write } from './app.ts'
 import { kokoro, piper, pocket, supertonic } from './models.ts'
 import { listen } from './sound.ts'
+import { expectWords } from './words.ts'
 
 test('the text check finds problems and fixes them', async ({ page }) => {
   const check = page.getByRole('tabpanel')
@@ -119,7 +120,6 @@ test.describe('with all models', () => {
     await write(page, 'Two voices speak as one.')
     await generate(page, 'blend')
     await expect(page.getByRole('region', { name: 'History' })).toContainText('Heart 50 %, Bella 50 %')
-    const heard = listen(app.clip('blend.wav'), 'Two voices speak as one.')
-    if (heard) expect(heard.wer, heard.text).toBeLessThanOrEqual(0.2)
+    expectWords(app.clip('blend.wav'), 'Two voices speak as one.', 0.2)
   })
 })

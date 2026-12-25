@@ -1,7 +1,7 @@
 # Teeter Totter: design
 
-Status: stages 1 to 3 of the build order (section 8) are built. Stage 4 is a plan.
-Facts checked 25 December 2026. The figures of Qwen3-TTS, which is not built yet, come from someone else's test. Those of the others were measured on one Linux computer, with two processor threads.
+Status: all four stages of the build order (section 8) are built. The first test version is not published yet.
+Facts checked 25 December 2026. The speed and memory figures were measured on one Linux computer, with two processor threads, and with four for Qwen3-TTS.
 
 ## 1. What it is
 
@@ -53,14 +53,14 @@ Teeter Totter
 |---|---|---|---|---|---|
 | **Kitten TTS 2 Nano** | Tiny; comes with the installer (English) | 8 | 9–17 MB per language | Voice, speed | No tags or cloning |
 | **Piper** | Fast, widest choice of voices | 59 language folders | 63–79 MB per typical voice | Speed, variation, sentence pauses, speaker, phonetic spelling | Voice licences vary |
-| **Kokoro 82M** | 41 voices, voice blending; its Japanese and Chinese voices are left out | 7 | 347 MB; the small version, 104 MB, can be downloaded once our copy is published | Speed, blending, phonetic spelling | Took about 3x the audio length on a Raspberry Pi 4 |
+| **Kokoro 82M** | 41 voices, voice blending; its Japanese and Chinese voices are left out | 7 | 347 MB; the small version 104 MB | Speed, blending, phonetic spelling | Took about 3x the audio length on a Raspberry Pi 4 |
 | **Supertonic 3** | 31 languages, sound tags | 31 | 136 MB; the full version 401 MB | Quality steps, speed, blending, tags `[laugh]` and `[breath]` | Discontinued. We measured about 400 MB of memory (full: 700 MB); the maker reports 2 GB |
 | **Pocket TTS** | Voice cloning | 7 | 136 MB per language; light English versions 39 and 19 MB; 20 MB more for cloning | Cloning, blending, variety, steps, how it ends | No speed control or tags. We measured up to 700 MB of memory (light: 500 MB, very light: 400 MB) |
-| **Phonon 31M** | Speaks almost at once; 42 voices with a manner of their own | English | 92 MB; the compact version 69 MB. Both can be downloaded once our copies are published | Speed from 0.85 to 1.35, blending, variety, seed | No tags or cloning. About 500 MB of memory (compact: 370 MB) and 0.3 times the audio length. A second processor thread makes it slower, so it gets one |
+| **Phonon 31M** | Speaks almost at once; 42 voices with a manner of their own | English | 92 MB; the compact version 69 MB | Speed from 0.85 to 1.35, blending, variety, seed | No tags or cloning. About 500 MB of memory (compact: 370 MB) and 0.3 times the audio length. A second processor thread makes it slower, so it gets one |
 | **Chatterbox Nano** | Sound tags and cloning | English | 702 MB; the full version 1.3 GB. For cloning 167 MB more (full: 552 MB) | Cloning, seven tags, variety, faster decoding, seed | No longer updated. The slowest: 1.5 times the audio length (full: 1.8). 1.4 GB of memory (full: 2.4 GB), also while it takes in a new recording. Most tags work only now and then; `[shush]` and `[sigh]` are the best |
-| **Qwen3-TTS 1.7B** | Follows written instructions | 10 | 2.9 GB for each version | Instructions box | Needs 8 GB; about 2.4x the audio length |
+| **Qwen3-TTS 1.7B** | Follows written instructions | 10 | 2.9 GB; both versions 5.3 GB | Instructions or a description of the voice, variety, seed | No tags or cloning. 2.7 GB of memory, so a computer with 4 GB cannot run it. About 3 times the audio length. No live sound: a part is heard when it is finished |
 
-- **Qwen3-TTS** comes in two separate downloads. CustomVoice (9 voices that follow instructions) is suggested first; VoiceDesign invents a voice from a description.
+- **Qwen3-TTS** comes in two versions, which share some files. CustomVoice (9 voices that follow instructions) is suggested first; VoiceDesign invents a voice from a description. It invents it again for every part of a long text, so it suits short texts. The app keeps the instructions and the description apart. The language model and the decoder are loaded in turn, because both together would need much more memory.
 - **Chatterbox Nano stays only if** it takes no more than three times the audio length on your i5 and its main tags sound right to you. Both are still to be tried.
 - **The compressed Chatterbox** needs a processor with AVX2 (Intel and AMD, from about 2013 to 2015) or DOTPROD (Apple silicon). On others the app recommends the full version, which is faster there.
 - **Full or compressed files:** the app recommends one from speed results on that computer, and you can override it. Compressed files are smaller but not always faster.
@@ -133,8 +133,11 @@ A **Debug** tab shows exactly what the model received, plus phonemes, settings, 
 
 ### Compare and presets
 
-- **Compare** runs one text through up to four model and voice choices, one after another, and shows clips side by side with time, speed and memory.
-- **Presets** store model, voice, settings and instructions. Every clip in the history can also reload its settings.
+- **Compare** runs one text through up to four choices, one after another, and shows the clips side by side with speech length, time, speed and memory, all measured while they were made. A choice is a model with its version, language, voice, settings and instructions. It comes from the main screen, a preset or a clip in the history.
+- Before the start, each choice says what is missing and what can be done, and when the model gets a different text than the others. One that cannot be made or fails does not stop the rest. Stopping keeps what is finished.
+- Clips can be played one after another, or switched at about the same place in the text. Louder clips are turned down to the quietest one while listening. This is a switch, and the files stay as they are.
+- The clips are ordinary clips in the history. A comparison can be opened again from there, and the settings of the best one can be taken over to the main screen.
+- **Presets** store model, version, language, voice, settings and instructions under a name, never the text. One whose model or voice is gone says so. Every clip in the history can also reload its settings.
 
 ### Long texts
 
@@ -187,10 +190,10 @@ You test on the 2019 MacBook Pro (Intel) and the Core i5 Windows 10 PC, and we a
 
 ## 9. Risks
 
-- **Speed on old computers is unproven.** No benchmarks on old PCs were found. Stage 1 gives the first real numbers.
+- **Speed on old computers is unproven.** No benchmarks on old PCs were found. The speed test in the app will give the first real numbers.
 - **Intel Macs depend on one outside project** for ONNX Runtime.
 - **Community-made model versions** (Phonon, Pocket, Chatterbox, Kokoro, Supertonic, Qwen) could contain faults. Copies protect against removal, not bugs.
-- **Phonon and Chatterbox need the most custom code,** so they come after the simpler models.
+- **Phonon, Chatterbox and Qwen3-TTS need the most code of our own,** so faults are most likely there.
 - **Unsigned apps show warnings,** and some Windows PCs may block them.
 
 ## 10. Left open on purpose

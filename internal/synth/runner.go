@@ -64,6 +64,7 @@ type Runner struct {
 // report its end.
 type task struct {
 	id     string // job id, or "" for internal work
+	group  string // comparison that the job belongs to, or ""
 	ctx    context.Context
 	cancel context.CancelFunc
 	run    func(ctx context.Context)
@@ -125,59 +126,62 @@ func (r *Runner) next() *task {
 }
 
 func (r *Runner) unloadIdle() {
-	if _, err := r.enqueue("", func(context.Context) { r.slot.unload() }); err != nil {
+	if _, err := r.enqueue("", "", func(context.Context) { r.slot.unload() }); err != nil {
 		slog.Debug("idle model not unloaded", "reason", err)
 	}
 }
 
-func (r *Runner) enqueue(id string, run func(ctx context.Context)) (*task, error) {
+func (r *Runner) enqueue(id, group string, run func(ctx context.Context)) (*task, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.closed {
 		return nil, core.Userf(nil, "Teeter Totter is closing.")
 	}
-	t := &task{id: id, run: run, done: make(chan struct{})}
+	t := &task{id: id, group: group, run: run, done: make(chan struct{})}
 	t.ctx, t.cancel = context.WithCancel(r.ctx)
 	r.queue = append(r.queue, t)
 	r.wake.Broadcast()
 	return t, nil
 }
 
-// Cancel stops a job. Sections that are already finished are kept as a shorter
-// clip. Cancelling a job that has ended does nothing.
+// Cancel stops a job, or all jobs of a comparison. Sections that are already
+// finished are kept as a shorter clip. Cancelling what has ended does nothing.
 func (r *Runner) Cancel(id string) {
-	if id == "" { // the name of internal work
-		return
+	if id != "" { // the name of internal work
+		r.stop(func(t *task) bool { return t.id == id || t.group == id })
 	}
-	r.mu.Lock()
-	if r.active != nil && r.active.id == id {
-		r.active.cancel()
-		r.live.stop()
-	}
-	r.mu.Unlock()
-	r.withdraw(func(t *task) bool { return t.id == id })
 }
 
-// withdraw takes a task that has not begun out of the queue and ends it.
-func (r *Runner) withdraw(is func(*task) bool) {
+// stop ends the tasks that match, whether they wait or run.
+func (r *Runner) stop(is func(*task) bool) {
 	r.mu.Lock()
-	i := slices.IndexFunc(r.queue, is)
-	if i < 0 {
-		r.mu.Unlock()
-		return
+	if r.active != nil && is(r.active) {
+		r.active.cancel()
+		if r.active.id != "" {
+			r.live.stop()
+		}
 	}
-	t := r.queue[i]
-	r.queue = slices.Delete(r.queue, i, i+1)
+	var waiting, rest []*task
+	for _, t := range r.queue {
+		if is(t) {
+			waiting = append(waiting, t)
+		} else {
+			rest = append(rest, t)
+		}
+	}
+	r.queue = rest
 	r.mu.Unlock()
-	t.cancel()
-	t.finish()
+	for _, t := range waiting {
+		t.cancel()
+		t.finish()
+	}
 }
 
 // await runs fn when its turn has come, and waits for the end. When ctx ends
 // first, fn is stopped, or never started.
 func (r *Runner) await(ctx context.Context, fn func(ctx context.Context) error) error {
 	var err error
-	mine, queueErr := r.enqueue("", func(ctx context.Context) {
+	mine, queueErr := r.enqueue("", "", func(ctx context.Context) {
 		if err = ctx.Err(); err == nil {
 			err = guard(func() error { return fn(ctx) })
 		}
@@ -186,10 +190,7 @@ func (r *Runner) await(ctx context.Context, fn func(ctx context.Context) error) 
 	if queueErr != nil {
 		return queueErr
 	}
-	defer context.AfterFunc(ctx, func() {
-		mine.cancel()
-		r.withdraw(func(t *task) bool { return t == mine })
-	})()
+	defer context.AfterFunc(ctx, func() { r.stop(func(t *task) bool { return t == mine }) })()
 	<-mine.done
 	return err
 }

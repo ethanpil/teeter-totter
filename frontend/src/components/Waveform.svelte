@@ -10,10 +10,11 @@
     duration: number
     current: number // index of the section being heard
     disabled: boolean
+    label?: string
     onseek: (seconds: number) => void
     ontoggle: () => void
   }
-  let { peaks, sections, position, duration, current, disabled, onseek, ontoggle }: Props = $props()
+  let { peaks, sections, position, duration, current, disabled, label = 'Position in the clip', onseek, ontoggle }: Props = $props()
 
   const id = $props.id()
   const height = 40
@@ -64,7 +65,7 @@
   class={['tt-wave', { disabled }]}
   role="slider"
   tabindex={disabled ? -1 : 0}
-  aria-label="Position in the clip"
+  aria-label={label}
   aria-disabled={disabled}
   aria-valuemin={0}
   aria-valuemax={Math.round(duration)}

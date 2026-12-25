@@ -13,7 +13,7 @@ export interface Report {
   error: string
 }
 
-const finished = (j: Job) => j.state === 'done' || j.state === 'cancelled' || j.state === 'failed'
+export const finished = (j: Job) => j.state === 'done' || j.state === 'cancelled' || j.state === 'failed'
 
 const redoFailed = 'This part could not be made again'
 
@@ -55,29 +55,33 @@ class Jobs {
     if (!request || this.busy) return
     player.stopLive()
     if (request.autoplay) player.pause()
-    await this.#start('The clip could not be made', () => api.synth.generate(request))
+    await this.run('The clip could not be made', () => api.synth.generate(request))
   }
 
   async redo(clip: Clip, section: number, newSeed = true) {
     if (this.busy) return
     player.pause()
     this.changing = clip.id
-    await this.#start(redoFailed, () => api.synth.redo(clip.id, section, newSeed))
+    await this.run(redoFailed, () => api.synth.redo(clip.id, section, newSeed))
   }
 
-  async #start(title: string, call: () => PromiseLike<string>) {
+  /** Starts work on the Go side and returns its id, or undefined after an error. */
+  async run(title: string, call: () => PromiseLike<string>): Promise<string | undefined> {
     this.starting = true
     this.cancelling = false
     player.making = true
-    if ((await ui.try(title, call)) === undefined) {
+    const id = await ui.try(title, call)
+    if (id === undefined) {
       player.madeIt()
       this.changing = ''
     }
     this.starting = false
+    return id
   }
 
+  /** Stops the clip being made, or the whole comparison it belongs to. */
   async cancel() {
-    const id = this.current?.id
+    const id = this.current?.group || this.current?.id
     if (!id) return
     this.cancelling = true
     player.stopLive()
@@ -86,6 +90,24 @@ class Jobs {
     } catch (e) {
       this.cancelling = false
       ui.fail(e, 'The work could not be stopped')
+    }
+  }
+
+  /** Shows the progress of a comparison. Without a job, it has ended. */
+  follow(j: Job | undefined) {
+    this.current = j
+    if (j) return
+    this.cancelling = false
+    player.madeIt()
+    void history.refreshInfo()
+  }
+
+  /** Keeps how a job went for the Debug tab. */
+  describe(j: Job) {
+    this.report = {
+      title: j.clip?.name ?? workspace.models.find((m) => m.spec.id === j.model)?.spec.name ?? j.model,
+      trace: j.trace ?? j.clip?.trace ?? null,
+      error: j.trace?.errorDetail || j.error,
     }
   }
 
@@ -101,11 +123,7 @@ class Jobs {
     player.madeIt()
     void history.refreshInfo()
     if (deleted) return // whoever deleted the clip knows
-    this.report = {
-      title: j.clip?.name ?? workspace.models.find((m) => m.spec.id === j.model)?.spec.name ?? j.model,
-      trace: j.trace ?? j.clip?.trace ?? null,
-      error: j.trace?.errorDetail || j.error,
-    }
+    this.describe(j)
     if (j.clip) this.#take(j.clip, j.redo)
     if (j.clip && j.trace?.unchanged) sameAsBefore(j.clip)
     // Both, because a part that could not be saved is in the trace, but not in the clip.

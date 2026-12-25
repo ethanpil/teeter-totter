@@ -3,7 +3,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { choose, close, editor, expect, finished, generate, model, open, quiet, test, write } from './app.ts'
 import { chatterbox, have, phonon, pocket, supertonic } from './models.ts'
-import { level, listen, readWav } from './sound.ts'
+import { level, readWav } from './sound.ts'
+import { expectWords } from './words.ts'
 
 const parts = [
   'The baker opens his shop before sunrise, and the smell of warm bread fills the whole street.',
@@ -41,8 +42,7 @@ test('one part is made again and the rest stays the same', async ({ page, app })
   expect(after.samples.subarray(0, untouched)).toEqual(before.samples.subarray(0, untouched))
   expect(after.samples.slice(-after.rate)).toEqual(before.samples.slice(-before.rate))
   expect(Buffer.from(after.samples.buffer).equals(Buffer.from(before.samples.buffer)), 'the part has changed').toBe(false)
-  const heard = listen(file, text)
-  if (heard) expect(heard.wer, heard.text).toBeLessThanOrEqual(0.12)
+  expectWords(file, text)
   await expect(history(page).getByRole('listitem')).toHaveCount(1)
 })
 
@@ -143,7 +143,6 @@ test.describe('with a place for copies', () => {
 
 for (const { name, choice, quality } of [{ name: 'Pocket', choice: pocket, quality: 'Light' }, { name: 'Phonon', choice: phonon }]) {
   test.describe(`${name}, which streams`, () => {
-    test.skip(() => !have(choice), `needs ${name}`)
     test.use({ before: { models: [choice] } })
 
     test('the first words are ready before a part is finished', async ({ page }) => {
@@ -184,7 +183,6 @@ for (const { name, choice, slowest } of [
 
 for (const { name, choices } of [{ name: 'Kitten', choices: [] }, { name: 'Phonon', choices: [phonon] }]) {
   test.describe(`live with ${name}`, () => {
-    test.skip(() => !have(...choices), `needs ${name}`)
     test.use({ before: { models: choices, settings: { ...quiet, autoplay: true, format: 'mp3' } } })
 
     test('the clip is heard while it is made, or the app says why not', async ({ page }) => {

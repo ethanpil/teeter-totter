@@ -37,6 +37,11 @@ export type Variant = Solid<core.Variant>
 export type Licence = Solid<core.Licence>
 export type Take = Solid<core.Take>
 export type Microphones = Solid<core.Microphones>
+export type Setup = Solid<core.Setup>
+export type Preset = Solid<core.Preset>
+export type Presets = Solid<core.Presets>
+export type Outlook = Solid<core.Outlook>
+export type CompareChoice = Solid<core.CompareChoice>
 export type { Choice, DownloadUpdate, Edit, Fit, Measurement, Pronunciation, Section, SectionTrace, Tag, VoiceMix } from '$go/core/models.js'
 export type { ClonedVoice, NewVoice, ReadingScript, RecordingUpdate, TakeCheck } from '$go/core/models.js'
 export type { AppInfo, DownloadPlan, HistoryInfo, MoveProgress, TextFile, Update } from '$go/app/models.js'

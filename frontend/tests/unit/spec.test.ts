@@ -136,7 +136,7 @@ it.each([
 ])('fitToControl(%o, %s)', (control, value, result) => expect(fitToControl(control, value)).toBe(result))
 
 describe('variants', () => {
-  const variant = (id: string, recommended = false) => ({ id, label: id, help: '', peakMemoryMB: 10, rtf: 0.5, recommended, languages: [] as string[], needs: [] as string[] })
+  const variant = (id: string, recommended = false) => ({ id, label: id, help: '', peakMemoryMB: 10, rtf: 0.5, recommended, languages: [] as string[], needs: [] as string[], defaults: {} })
   const variants = [variant('a'), variant('b', true), variant('c')]
   it('prefers what is best on this computer', () => {
     expect(recommendedVariant(model('m', { variants }, { bestVariant: 'c' }))).toBe('c')

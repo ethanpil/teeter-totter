@@ -2,6 +2,7 @@ package synth
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math"
 	"slices"
@@ -34,17 +35,39 @@ type plan struct {
 	clone     *core.Clone // instead of a voice
 	settings  core.Settings
 	sections  []text.Section
+	group     string // comparison that the clip belongs to, or ""
+	place     int
 }
+
+// errNoDescription is the cause of the error for a voice that is not described yet.
+var errNoDescription = errors.New("synth: no description of the voice")
 
 // newPlan checks a request and splits its text.
 func (r *Runner) newPlan(req core.SynthRequest) (*plan, error) {
+	p, err := r.planVoice(req)
+	if err != nil {
+		return nil, err
+	}
+	p.sections = text.Plan(req.Text, textOptions(p.spec, p.req, p.settings))
+	if len(p.sections) == 0 {
+		return nil, nothingToRead()
+	}
+	return p, nil
+}
+
+func nothingToRead() error {
+	return core.Userf(nil, "There is nothing to read aloud. Type or paste some text first.")
+}
+
+// planVoice is newPlan without the text.
+func (r *Runner) planVoice(req core.SynthRequest) (*plan, error) {
 	spec, err := r.opt.Catalog.Model(req.Model)
 	if err != nil {
 		return nil, err
 	}
 	engine, ok := core.EngineByName(spec.Engine)
 	if !ok {
-		return nil, core.Userf(nil, "This version of the app cannot run %s.", spec.Name)
+		return nil, cannotRun(spec)
 	}
 	if req.Clone != "" && !spec.Capabilities.Cloning {
 		return nil, r.cannotClone(spec)
@@ -59,11 +82,11 @@ func (r *Runner) newPlan(req core.SynthRequest) (*plan, error) {
 	if err := r.findClone(p); err != nil {
 		return nil, err
 	}
-	p.sections = text.Plan(req.Text, textOptions(spec, p.req, p.settings))
-	if len(p.sections) == 0 {
-		return nil, core.Userf(nil, "There is nothing to read aloud. Type or paste some text first.")
-	}
 	return p, nil
+}
+
+func cannotRun(spec *core.ModelSpec) error {
+	return core.Userf(nil, "This version of the app cannot run %s.", spec.Name)
 }
 
 func choiceOf(req core.SynthRequest) core.Choice {
@@ -110,7 +133,7 @@ func (r *Runner) cannotClone(spec *core.ModelSpec) error {
 func checkRequest(spec *core.ModelSpec, req core.SynthRequest) error {
 	language := spec.Language(req.Language)
 	voice := spec.Voice(req.Voice)
-	can := spec.Capabilities
+	designs := spec.DesignsVoice(req.Variant)
 	switch {
 	case spec.Variant(req.Variant) == nil:
 		return core.Userf(nil, "%s no longer has the version %q. Choose another one.", spec.Name, req.Variant)
@@ -118,12 +141,12 @@ func checkRequest(spec *core.ModelSpec, req core.SynthRequest) error {
 		return core.Userf(nil, "%s does not speak this language (%s).", spec.Name, req.Language)
 	case req.Clone != "":
 		return nil
-	case can.VoiceDesign && strings.TrimSpace(req.Instruction) == "":
-		return core.Userf(nil, "Describe the voice you want first.")
+	case designs && strings.TrimSpace(req.Instruction) == "":
+		return core.Userf(errNoDescription, "Describe the voice you want first.")
+	case designs:
+		return nil
 	case len(req.Blend) > 0:
 		return checkBlend(spec, req.Blend)
-	case can.VoiceDesign:
-		return nil
 	case req.Voice == "":
 		return core.Userf(nil, "Choose a voice first.")
 	case voice == nil:
@@ -152,19 +175,15 @@ func checkBlend(spec *core.ModelSpec, blend []core.VoiceMix) error {
 // complete gives every control a possible value, and leaves out what the model
 // does not use.
 func complete(spec *core.ModelSpec, req core.SynthRequest, s core.Settings) core.SynthRequest {
-	if req.Clone != "" {
+	designs := spec.DesignsVoice(req.Variant)
+	if req.Clone != "" || designs {
 		req.Voice, req.Blend = "", nil
 	}
 	voice := spec.Voice(req.Voice)
 	values := make(map[string]float64, len(spec.Controls))
 	for i := range spec.Controls {
 		c := &spec.Controls[i]
-		def := c.Default
-		if voice != nil {
-			if v, ok := voice.Defaults[c.ID]; ok {
-				def = v
-			}
-		}
+		def := spec.Default(c, req.Variant, req.Voice)
 		v, given := req.Settings[c.ID]
 		if !given {
 			v = def
@@ -178,7 +197,7 @@ func complete(spec *core.ModelSpec, req core.SynthRequest, s core.Settings) core
 			req.Speaker = voice.Speakers[0].ID
 		}
 	}
-	if !spec.Capabilities.Instructions && !spec.Capabilities.VoiceDesign {
+	if !spec.Capabilities.Instructions && !designs {
 		req.Instruction = ""
 	}
 	if req.Format != "mp3" && req.Format != "wav" {
@@ -213,6 +232,7 @@ func textOptions(spec *core.ModelSpec, req core.SynthRequest, s core.Settings) t
 	return text.Options{
 		Spec: &own, Language: req.Language, Voice: req.Voice,
 		Tidy: req.Tidy, KeepTags: req.KeepTags, NoGaps: s.NoGaps, Pronunciations: s.Pronunciations,
+		FewSections: spec.DesignsVoice(req.Variant),
 	}
 }
 
@@ -254,13 +274,24 @@ func voiceName(spec *core.ModelSpec, req core.SynthRequest) string {
 
 // checkFiles refuses a request whose model files are not all there.
 func (r *Runner) checkFiles(ctx context.Context, p *plan) error {
+	bytes, err := r.missingBytes(ctx, p)
+	if err != nil {
+		return err
+	}
+	if bytes > 0 {
+		return core.Userf(nil, "%s is not completely downloaded for this choice: %s are missing. Download them first.", p.spec.Name, core.Size(bytes))
+	}
+	return nil
+}
+
+func (r *Runner) missingBytes(ctx context.Context, p *plan) (int64, error) {
 	missing := map[string]int64{}
 	for _, voice := range p.voices() {
 		choice := p.choice
 		choice.Voice = voice
 		files, err := r.opt.Catalog.Missing(ctx, p.spec.ID, choice)
 		if err != nil {
-			return err
+			return 0, err
 		}
 		for _, f := range files {
 			missing[f.Path] = f.Bytes
@@ -270,10 +301,7 @@ func (r *Runner) checkFiles(ctx context.Context, p *plan) error {
 	for _, n := range missing {
 		bytes += n
 	}
-	if bytes > 0 {
-		return core.Userf(nil, "%s is not completely downloaded for this choice: %s are missing. Download them first.", p.spec.Name, core.Size(bytes))
-	}
-	return nil
+	return bytes, nil
 }
 
 func (p *plan) voices() []string {
@@ -307,7 +335,11 @@ func (p *plan) describe() string {
 		parts = append(parts, c.Label+": "+controlText(c, p.req.Settings[c.ID]))
 	}
 	if p.req.Instruction != "" {
-		parts = append(parts, "Instructions: "+p.req.Instruction)
+		label := "Instructions: "
+		if p.spec.DesignsVoice(p.choice.Variant) {
+			label = "Description of the voice: "
+		}
+		parts = append(parts, label+p.req.Instruction)
 	}
 	return strings.Join(parts, "\n")
 }

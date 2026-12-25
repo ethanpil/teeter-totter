@@ -6,9 +6,9 @@ import { program, root } from './paths.ts'
 
 const run = (command: string, ...args: string[]) => execFileSync(command, args, { cwd: root, stdio: 'inherit' })
 
-export default function setup() {
+export default async function setup() {
   if (!fs.existsSync(path.join(root, 'frontend/dist/index.html'))) throw new Error('Build the frontend first: cd frontend && npm run build')
   run('go', 'run', './build/starter')
   if (!process.env.TT_APP) run('go', 'build', '-tags', 'server', '-o', program, '.')
-  fetchModels()
+  await fetchModels()
 }
