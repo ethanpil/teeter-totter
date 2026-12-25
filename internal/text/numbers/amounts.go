@@ -267,8 +267,12 @@ func (t *speller) agree() {
 // sayOrdinal reads an ordinal.
 func (t *speller) sayOrdinal(n int, suffix string, end int) {
 	t.agree()
-	if t.g == german { // the noun decides the ending
+	switch next := t.wordAfter(end); {
+	case t.g == german: // the noun decides the ending
 		suffix += t.countedAfter(end)
+	case t.g == spanish && strings.ContainsAny(suffix, "º°") && (n%10 == 1 || n%10 == 3) && n != 11 &&
+		next != "" && !has(t.g.smallWords, next): // el tercer piso
+		suffix = "er"
 	}
 	t.say(t.g.ordinal(n, suffix, t.article), end)
 	t.ordered = end

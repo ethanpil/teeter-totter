@@ -147,6 +147,7 @@ func TestSpanish(t *testing.T) {
 		{"el 1 de enero de 2025, 25/12/2024", "el primero de enero de dos mil veinticinco, veinticinco de diciembre de dos mil veinticuatro"},
 		{"el 1º, la 2ª, el 3er piso, 25º aniversario", "el primero, la segunda, el tercer piso, vigésimo quinto aniversario"},
 		{"a las 14:30, a la 1:15, 21:00 h", "a las catorce y treinta, a la una y quince, veintiuna horas"},
+		{"el 3º piso, el 1º puesto, el 11º día, el 5º piso, el 3º.", "el tercer piso, el primer puesto, el undécimo día, el quinto piso, el tercero."},
 		{"50 %, 20 °C, nº 4", "cincuenta por ciento, veinte grados, número cuatro"},
 		{"1.000.000 de euros, 2.000.000 €, 201 mujeres", "un millón de euros, dos millones de euros, doscientas una mujeres"},
 		{"20° C, 20º C, 25º a la sombra, a 180° durante 1 h", "veinte grados, veinte grados, veinticinco grados a la sombra, a ciento ochenta grados durante una hora"},
