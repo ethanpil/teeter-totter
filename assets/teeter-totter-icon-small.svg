@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- The icon for 16 to 48 pixels: five thick bars on a 16-pixel grid (1 pixel = 32 units). -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1B2030" />
+      <stop offset="1" stop-color="#0C0F17" />
+    </linearGradient>
+    <linearGradient id="warm" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FF5E7E" />
+      <stop offset="1" stop-color="#FF9A5A" />
+    </linearGradient>
+    <linearGradient id="cool" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2AF5D6" />
+      <stop offset="1" stop-color="#3B82F6" />
+    </linearGradient>
+    <linearGradient id="shared" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FF7B6D" />
+      <stop offset="1" stop-color="#32BEE5" />
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="116" fill="url(#bg)" />
+  <line x1="56" y1="352" x2="456" y2="424" stroke="#8C9AC2" stroke-width="30" stroke-linecap="round" />
+  <polygon points="256,392 208,464 304,464" fill="#8C9AC2" />
+  <rect x="32" y="80" width="64" height="208" rx="32" fill="#F8FAFC" />
+  <rect x="128" y="144" width="64" height="112" rx="32" fill="url(#warm)" />
+  <rect x="224" y="112" width="64" height="208" rx="32" fill="url(#shared)" />
+  <rect x="320" y="192" width="64" height="112" rx="32" fill="url(#cool)" />
+  <rect x="416" y="144" width="64" height="208" rx="32" fill="#F8FAFC" />
+</svg>

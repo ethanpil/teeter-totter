@@ -1,0 +1,151 @@
+import type { Choice, Control, Fit, Model, Pronunciation, Spec, SpecFile, Variant, Voice } from './types'
+
+const allows = (filter: string[], value: string) => filter.length === 0 || filter.includes(value)
+
+export const speaks = (v: Voice, language: string) => allows(v.languages, language)
+
+export const findVoice = (s: Spec, id: string) => s.voices.find((v) => v.id === id)
+
+const names = new Intl.DisplayNames(['en'], { type: 'language' })
+
+/** The model's name for a language, or the general English one when the model lacks it. */
+export function languageName(s: Spec, code: string): string {
+  const own = s.languages.find((l) => l.code === code)?.name
+  if (own) return own
+  try {
+    return names.of(code) ?? code
+  } catch {
+    return code // not a valid language code
+  }
+}
+
+/** "en-US" and "en" share a base language. */
+export const baseLanguage = (code: string) => code.split('-')[0].toLowerCase()
+
+/** The entry for a word in the first of the languages that has one. Other languages keep their own. */
+export function findPronunciation(list: Pronunciation[], word: string, languages: string[]): Pronunciation | undefined {
+  const same = list.filter((p) => p.word.toLowerCase() === word.toLowerCase())
+  return languages.map((l) => same.find((p) => p.language === l)).find(Boolean)
+}
+
+/** The model's own code for a language asked for in another model's terms. */
+export function matchLanguage(s: Spec, wanted: string, remembered: string): string | undefined {
+  const codes = s.languages.map((l) => l.code)
+  if (codes.includes(wanted)) return wanted
+  const sameBase = codes.filter((c) => baseLanguage(c) === baseLanguage(wanted))
+  return [remembered, s.defaultLanguage].find((c) => sameBase.includes(c)) ?? sameBase[0]
+}
+
+export const personalUseOnly = (v: Voice) => v.nonCommercial || v.licenceUnsure
+
+export interface VoiceWish {
+  gender: string
+  hideNonCommercial: boolean
+  /** Whether a voice can be used without a download. */
+  ready?: (v: Voice) => boolean
+}
+
+/** The nearest voice by language, then gender, then what needs no download, then the model's first choice. */
+export function closestVoice(s: Spec, language: string, wish: VoiceWish): Voice | undefined {
+  const able = s.voices.filter((v) => speaks(v, language))
+  const allowed = wish.hideNonCommercial ? able.filter((v) => !personalUseOnly(v)) : able
+  const score = (v: Voice) =>
+    (wish.gender && v.gender === wish.gender ? 8 : 0) + (wish.ready?.(v) ? 4 : 0) + (v.default ? 2 : 0) + (v.featured ? 1 : 0)
+  return (allowed.length ? allowed : able).reduce<Voice | undefined>((best, v) => (best && score(best) >= score(v) ? best : v), undefined)
+}
+
+export function recommendedVariant(m: Model): string {
+  const { variants } = m.spec
+  return (variants.find((v) => v.id === m.bestVariant) ?? variants.find((v) => v.recommended) ?? variants[0])?.id ?? ''
+}
+
+/** Same rule as core.ModelSpec.Needed. */
+export function neededFiles(s: Spec, c: Choice): SpecFile[] {
+  return s.files.filter((f) => allows(f.variants, c.variant) && allows(f.languages, c.language) && allows(f.voices, c.voice))
+}
+
+const total = (files: SpecFile[]) => files.reduce((sum, f) => sum + f.bytes, 0)
+
+export function missingFiles(m: Model, c: Choice): SpecFile[] {
+  return neededFiles(m.spec, c).filter((f) => !m.installed.includes(f.path))
+}
+
+export const missingBytes = (m: Model, c: Choice) => total(missingFiles(m, c))
+export const neededBytes = (m: Model, c: Choice) => total(neededFiles(m.spec, c))
+
+/** Bytes still to download for each voice, for models that keep files per voice. */
+export function voiceDownloads(m: Model, variant: string): Map<string, number> {
+  const out = new Map<string, number>()
+  const installed = new Set(m.installed)
+  for (const f of m.spec.files) {
+    if (!allows(f.variants, variant)) continue
+    for (const v of f.voices) out.set(v, (out.get(v) ?? 0) + (installed.has(f.path) ? 0 : f.bytes))
+  }
+  return out
+}
+
+/** A control's value before the person has touched it. */
+export function controlDefault(c: Control, voice?: Voice): number {
+  return voice?.defaults[c.id] ?? c.default
+}
+
+/** Brings a value carried over from elsewhere into the control's own range and steps. */
+export function fitToControl(c: Control, value: number): number {
+  if (!Number.isFinite(value)) return c.default
+  if (c.type === 'toggle') return value ? 1 : 0
+  if (c.type === 'select') return c.options.some((o) => o.value === value) ? value : c.default
+  const inside = Math.min(c.max, Math.max(c.min, value))
+  if (c.step <= 0) return inside
+  const steps = Math.round((inside - c.min) / c.step)
+  // toFixed removes binary noise such as 0.7000000000000001.
+  return Math.min(c.max, Number((c.min + steps * c.step).toFixed(6)))
+}
+
+export const fitLabels: Record<string, string> = {
+  good: 'Runs well',
+  slow: 'May be slow',
+  busy: 'Close some apps',
+  blocked: 'Will not run',
+}
+
+export const fitOf = (m: Model, variant: string): Fit | undefined => m.fit[variant] ?? Object.values(m.fit)[0]
+
+export interface Speed {
+  rtf: number
+  peakMemory: number // bytes
+  measured: boolean
+}
+
+/** Speed and memory of a variant: measured on this computer if possible, else published. Some voices have their own published figures. */
+export function speedOf(m: Model, v: Variant | undefined, voice?: Voice): Speed | undefined {
+  if (!v) return undefined
+  const here = m.measured[v.id]
+  if (here) return { rtf: here.rtf, peakMemory: here.peakMemory, measured: true }
+  return { rtf: voice?.rtf || v.rtf, peakMemory: (voice?.peakMemoryMB || v.peakMemoryMB) * 2 ** 20, measured: false }
+}
+
+export interface VoiceFilter {
+  search: string
+  language: string // "" = all
+  gender: string // "" = any
+  hideNonCommercial: boolean
+}
+
+const plain = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+
+/** Voices to list, featured ones first, otherwise in the order of the description file. */
+export function filterVoices(s: Spec, f: VoiceFilter): Voice[] {
+  const words = plain(f.search).split(/\s+/).filter(Boolean)
+  const found = s.voices.filter((v) => {
+    if (f.language && !speaks(v, f.language)) return false
+    if (f.gender && v.gender !== f.gender) return false
+    if (f.hideNonCommercial && personalUseOnly(v)) return false
+    const text = plain([v.name, v.description, v.quality, ...v.languages.map((l) => languageName(s, l))].join(' '))
+    return words.every((w) => text.includes(w))
+  })
+  return [...found.filter((v) => v.featured), ...found.filter((v) => !v.featured)]
+}

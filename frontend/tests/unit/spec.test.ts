@@ -1,0 +1,119 @@
+import { describe, expect, it } from 'vitest'
+import {
+  closestVoice,
+  filterVoices,
+  findPronunciation,
+  fitToControl,
+  languageName,
+  matchLanguage,
+  missingBytes,
+  neededBytes,
+  recommendedVariant,
+  speedOf,
+  voiceDownloads,
+} from '../../src/lib/spec'
+import { file, kokoro, model, slider, speed, voice } from './fixtures'
+
+const piper = model(
+  'piper',
+  {
+    languages: [{ code: 'pt-PT', name: 'Portuguese (Portugal)' }, { code: 'en-US', name: 'English (US)' }],
+    voices: [
+      voice('joe', 'male', ['en-US']),
+      voice('tugao', 'male', ['pt-PT'], { name: 'Tugão', nonCommercial: true }),
+      voice('kristin', 'female', ['en-US'], { featured: true, description: 'Calm reader' }),
+      voice('amy', 'female', ['en-US'], { licenceUnsure: true }),
+    ],
+    files: [file('joe.onnx', 60, { voices: ['joe'] }), file('joe.json', 1, { voices: ['joe'] }), file('kristin.onnx', 70, { voices: ['kristin'] }), file('shared', 5)],
+  },
+  { installed: ['joe.json', 'shared'] },
+) // prettier-ignore
+
+describe('findPronunciation', () => {
+  const entry = (word: string, language: string) => ({ word, language, say: `${word} ${language}`, ipa: '' })
+  const list = [entry('Paris', 'fr'), entry('Paris', 'en'), entry('Goethe', ''), entry('Rome', 'it')]
+  it.each([
+    ['paris', ['en', ''], 'Paris en'],
+    ['Goethe', ['en', ''], 'Goethe '],
+    ['Rome', ['en', ''], undefined], // the Italian entry stays as it is
+    ['Paris', ['fr'], 'Paris fr'],
+    ['Goethe', ['en'], undefined],
+  ])('%s in %o', (word, languages, say) => expect(findPronunciation(list, word, languages)?.say).toBe(say))
+})
+
+describe('voices', () => {
+  const none = { search: '', language: '', gender: '', hideNonCommercial: false }
+  it.each([
+    [none, ['kristin', 'joe', 'tugao', 'amy']],
+    [{ ...none, search: 'tugao' }, ['tugao']],
+    [{ ...none, search: 'calm KRI' }, ['kristin']],
+    [{ ...none, search: 'portugal' }, ['tugao']],
+    [{ ...none, language: 'en-US', gender: 'male' }, ['joe']],
+    [{ ...none, hideNonCommercial: true }, ['kristin', 'joe']],
+    [{ ...none, search: 'nobody' }, []],
+  ])('filter %o', (filter, ids) => expect(filterVoices(piper.spec, filter).map((v) => v.id)).toEqual(ids))
+
+  it.each([
+    [{ gender: 'male', hideNonCommercial: false }, 'joe'],
+    [{ gender: 'female', hideNonCommercial: false }, 'kristin'],
+    [{ gender: '', hideNonCommercial: false, ready: (v: { id: string }) => v.id === 'amy' }, 'amy'],
+    [{ gender: 'female', hideNonCommercial: true, ready: (v: { id: string }) => v.id === 'joe' }, 'kristin'],
+  ])('closest to %o', (wish, id) => expect(closestVoice(piper.spec, 'en-US', wish)?.id).toBe(id))
+
+  it('offers a personal-use voice when a language has nothing else', () => {
+    expect(closestVoice(piper.spec, 'pt-PT', { gender: '', hideNonCommercial: true })?.id).toBe('tugao')
+  })
+})
+
+describe('files', () => {
+  const choice = { variant: 'full', language: 'en-US', voice: 'joe' }
+  it('counts what a choice needs and what is missing', () => {
+    expect(neededBytes(piper, choice)).toBe(66)
+    expect(missingBytes(piper, choice)).toBe(60)
+    expect([...voiceDownloads(piper, 'full')]).toEqual([['joe', 60], ['kristin', 70]])
+  })
+  it('respects every filter of a file', () => {
+    const m = model('m', { files: [file('a', 1, { variants: ['small'] }), file('b', 2, { languages: ['fr'] }), file('c', 4, { variants: ['full'], languages: ['en-US'] })] })
+    expect(neededBytes(m, choice)).toBe(4)
+  })
+})
+
+describe('languages', () => {
+  it.each([
+    ['en-US', '', 'en-US'],
+    ['en', '', 'en-US'],
+    ['en', 'en-GB', 'en-GB'],
+    ['en-AU', 'fr', 'en-US'],
+    ['de', '', undefined],
+  ])('%s with %s remembered', (wanted, remembered, code) => expect(matchLanguage(kokoro.spec, wanted, remembered)).toBe(code))
+
+  it.each([['en-GB', 'English (UK)'], ['de', 'German'], ['not a code', 'not a code']])('name of %s', (code, name) =>
+    expect(languageName(kokoro.spec, code)).toBe(name),
+  )
+})
+
+it.each([
+  [speed(), 3, 2],
+  [speed(), 0, 0.5],
+  [speed(), 1.234, 1.25],
+  [speed(), NaN, 1],
+  [slider('s', 'S', 0.5, 0.1), 0.7000000001, 0.7],
+  [{ ...slider('s', 'S'), type: 'toggle' }, 5, 1],
+  [{ ...slider('s', 'S', 2), type: 'select', options: [{ value: 1, label: '' }, { value: 2, label: '' }] }, 7, 2],
+])('fitToControl(%o, %s)', (control, value, result) => expect(fitToControl(control, value)).toBe(result))
+
+describe('variants', () => {
+  const variant = (id: string, recommended = false) => ({ id, label: id, help: '', peakMemoryMB: 10, rtf: 0.5, recommended })
+  const variants = [variant('a'), variant('b', true), variant('c')]
+  it('prefers what is best on this computer', () => {
+    expect(recommendedVariant(model('m', { variants }, { bestVariant: 'c' }))).toBe('c')
+    expect(recommendedVariant(model('m', { variants }))).toBe('b')
+  })
+  it('prefers a measurement to the published figure', () => {
+    const measured = { a: { rtf: 0.2, peakMemory: 7, loadSecs: 0, firstSound: 0, when: 0 } }
+    const m = model('m', { variants }, { measured })
+    expect(speedOf(m, variants[0])).toEqual({ rtf: 0.2, peakMemory: 7, measured: true })
+    expect(speedOf(m, variants[1])).toEqual({ rtf: 0.5, peakMemory: 10 * 2 ** 20, measured: false })
+    expect(speedOf(m, variants[1], voice('v', '', [], { rtf: 0.9 }))).toEqual({ rtf: 0.9, peakMemory: 10 * 2 ** 20, measured: false })
+  })
+})

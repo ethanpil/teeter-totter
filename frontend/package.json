@@ -1,0 +1,37 @@
+{
+  "name": "teeter-totter-frontend",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "bindings": "cd .. && wails3 generate bindings -clean=true -ts -i -f '-tags=server' .",
+    "dev": "vite",
+    "mock": "vite --config tests/mock/vite.config.ts",
+    "build": "vite build",
+    "check": "svelte-check --tsconfig ./tsconfig.json",
+    "test": "vitest run",
+    "e2e": "playwright test --trace off"
+  },
+  "dependencies": {
+    "@wailsio/runtime": "3.2.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@codemirror/autocomplete": "6.20.4",
+    "@codemirror/commands": "6.11.2",
+    "@codemirror/lint": "6.9.8",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.44.5",
+    "@playwright/test": "1.63.0",
+    "@sveltejs/vite-plugin-svelte": "7.4.0",
+    "@types/node": "22.20.8",
+    "bootstrap": "5.3.9",
+    "bootstrap-icons": "1.13.2",
+    "sass": "1.109.0",
+    "svelte": "5.63.0",
+    "svelte-check": "4.8.2",
+    "typescript": "5.9.3",
+    "vite": "8.4.6",
+    "vitest": "5.1.2"
+  }
+}
