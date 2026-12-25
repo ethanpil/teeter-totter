@@ -33,7 +33,7 @@ func firstWords(src string) string {
 		case KindPhonetic:
 			words = append(words, it.Word)
 		case KindText:
-			words = append(words, strings.Fields(cleanMarkup(cleanHidden(it.Source), true))...)
+			words = append(words, strings.Fields(cleanMarkup(cleanHidden(it.Source), true, false))...)
 		}
 	}
 	name, count := "", 0

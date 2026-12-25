@@ -167,7 +167,7 @@ func (p *planner) tidy(s string, lineStart bool) string {
 	if !p.o.Tidy || s == "" {
 		return s
 	}
-	s = cleanMarkup(s, lineStart)
+	s = cleanMarkup(s, lineStart, p.lang.english())
 	switch {
 	case p.lang.english():
 		s = tidyEnglish(s, p.lang)

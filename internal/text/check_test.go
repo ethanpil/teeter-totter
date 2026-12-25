@@ -92,6 +92,20 @@ func TestCheckFindings(t *testing.T) {
 	}
 }
 
+// TestAddressIsReadAsChecked compares what the check says with what is spoken.
+func TestAddressIsReadAsChecked(t *testing.T) {
+	for _, address := range []string{
+		"https://example.com/a_b?x=1", "john_doe@mail.co.uk", "https://example.com/~me/a--b", "www.example.com/a*b",
+	} {
+		src := "Go to " + address + " now."
+		sent := Preview(Plan(src, checkOptions("en-US", true)))
+		read, _ := strings.CutPrefix(strings.TrimSuffix(sent, " now."), "Go to ")
+		if issues := Check(src, checkOptions("en-US", true)); len(issues) != 1 || issues[0].Message != "This address is read as “"+read+"”." {
+			t.Errorf("%s is read as %q, but the check says %+v", address, read, issues)
+		}
+	}
+}
+
 func TestCheckStaysQuiet(t *testing.T) {
 	tests := []struct {
 		src, language string
@@ -254,5 +268,33 @@ func TestWrongLanguage(t *testing.T) {
 		if got, _ := newLanguage(tt.voice).wrongLanguage(tt.text); got != tt.want {
 			t.Errorf("%s voice, %q: got %q, want %q", tt.voice, tt.text, got, tt.want)
 		}
+	}
+}
+
+func TestCheckWritesTagsAsPeopleDo(t *testing.T) {
+	o := checkOptions("en-US", true)
+	o.Spec.Tags = []core.Tag{{ID: "clear_throat", Text: "[clear throat]"}}
+	for src, want := range map[string]string{
+		"Well (clears throat) yes.": "Well [clear throat] yes.",
+		"Well [cler throat] yes.":   "Well [clear throat] yes.",
+		"Well [clear throat yes.":   "Well [clear throat] yes.",
+	} {
+		issues := Check(src, o)
+		if len(issues) != 1 || withFixes(src, issues[0]) != want {
+			t.Errorf("%q: got %+v, want %q", src, issues, want)
+		}
+	}
+}
+
+func TestStandInsMustWork(t *testing.T) {
+	spec := &core.ModelSpec{Tags: []core.Tag{{ID: "chuckle"}, {ID: "laugh", Tested: true}, {ID: "sniff"}}}
+	if tag, exact := modelTag(spec, "giggle"); tag == nil || tag.ID != "laugh" || exact {
+		t.Errorf("for a giggle: %+v", tag)
+	}
+	if tag, _ := modelTag(spec, "sniffle"); tag != nil {
+		t.Errorf("for a sniffle: %+v", tag)
+	}
+	if tag, exact := modelTag(spec, "sniff"); tag == nil || !exact {
+		t.Error("a tag that somebody typed is sent, whether it works or not")
 	}
 }

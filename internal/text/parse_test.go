@@ -1,6 +1,7 @@
 package text
 
 import (
+	"slices"
 	"testing"
 	"unicode/utf16"
 
@@ -62,6 +63,24 @@ func TestKnownTagsKeepsTheSpellingOfTheModel(t *testing.T) {
 	items := Parse("[clear throat][burp]", KnownTags(spec))
 	if len(items) != 2 || items[0].Tag != "clear_throat" || items[1].Tag != "burp" {
 		t.Errorf("got %+v", items)
+	}
+}
+
+func TestTagNames(t *testing.T) {
+	spec := &core.ModelSpec{Tags: []core.Tag{{ID: "laugh", Text: "[laugh]", Tested: true}, {ID: "clear_throat", Text: "[clear throat]"}}}
+	names := TagNames(spec)
+	for name, want := range map[string]bool{
+		"laugh": true, "laughs": true, "laughter": true, "clear throat": true, "clears throat": true,
+		"giggles": true,  // laugh stands in
+		"cough":   false, // clear throat is not known to work, so it does not stand in
+		"sigh":    false,
+	} {
+		if slices.Contains(names, name) != want {
+			t.Errorf("%s: want %v in %q", name, want, names)
+		}
+	}
+	if names := TagNames(&core.ModelSpec{}); len(names) > 0 {
+		t.Errorf("a model without tags has %q", names)
 	}
 }
 

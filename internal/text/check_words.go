@@ -97,8 +97,7 @@ func (w *wordChecker) chunk(from, to int) {
 
 func (w *wordChecker) address(from, to int) bool {
 	from += len(w.src[from:to]) - len(strings.TrimLeft(w.src[from:to], `("'<[{`))
-	raw := strings.TrimRight(w.src[from:to], `.,;:!?'")]}>…`)
-	kind := addressKindOf(raw)
+	raw, kind := addressAt(w.src[from:to])
 	if kind == notAddress {
 		return false
 	}
@@ -107,7 +106,7 @@ func (w *wordChecker) address(from, to int) bool {
 	}
 	is := core.Issue{Kind: kindAwkward, Severity: info, Fix: "Remove it"}
 	if w.o.Tidy && w.lang.english() {
-		is.Message = fmt.Sprintf("This address is read as “%s”.", clip(speakAddress(raw), 60))
+		is.Message = fmt.Sprintf("This address is read as “%s”.", clip(speakAddress(raw, kind), 60))
 	} else {
 		is.Severity = warning
 		is.Message = "Addresses are read letter by letter or as odd words. Say it in your own words instead."

@@ -94,6 +94,9 @@ func tagKey(name string) string {
 	return strings.Join(strings.Fields(tagSpaces.Replace(strings.ToLower(name))), " ")
 }
 
+// tagMark is how a person writes a tag: "[clear throat]" for clear_throat.
+func tagMark(id string) string { return "[" + tagKey(id) + "]" }
+
 // KnownTags lists every id that Parse should treat as a tag for this model.
 func KnownTags(spec *core.ModelSpec) []string {
 	ids := slices.Clone(commonTags)
@@ -110,8 +113,21 @@ func KnownTags(spec *core.ModelSpec) []string {
 	return ids
 }
 
+// TagNames lists every way to write a tag that this model makes a sound for.
+func TagNames(spec *core.ModelSpec) []string {
+	var names []string
+	for name, id := range newTagSet(KnownTags(spec)).ids {
+		if tag, _ := modelTag(spec, id); tag != nil {
+			names = append(names, name)
+		}
+	}
+	slices.Sort(names)
+	return names
+}
+
 // modelTag finds what the model makes for a tag. exact is false when another
-// sound stands in for it; nil means the model has nothing suitable.
+// sound stands in for it, which must be one that works; nil means the model has
+// nothing suitable.
 func modelTag(spec *core.ModelSpec, id string) (tag *core.Tag, exact bool) {
 	if spec == nil {
 		return nil, false
@@ -129,7 +145,7 @@ func modelTag(spec *core.ModelSpec, id string) (tag *core.Tag, exact bool) {
 		return t, true
 	}
 	for _, other := range tagStandIns[tagKey(id)] {
-		if t := find(other); t != nil {
+		if t := find(other); t != nil && t.Tested {
 			return t, false
 		}
 	}

@@ -118,7 +118,7 @@ func (c *checker) tag(it Item) {
 			Message: fmt.Sprintf("%s has no “%s” sound, so it may read the tag aloud.", c.model, it.Tag), Fix: "Remove it"})
 	case tag != nil:
 		c.add("tag:"+it.Tag, it.from, it.to, core.Issue{Kind: kindTag, Severity: info,
-			Message: fmt.Sprintf("%s has no “%s” sound, so it uses “%s” instead.", c.model, it.Tag, tag.ID)})
+			Message: fmt.Sprintf("%s has no “%s” sound, so it uses “%s” instead.", c.model, it.Tag, tagKey(tag.ID))})
 	default:
 		c.add("tag:"+it.Tag, it.from, it.to, core.Issue{Kind: kindTag, Severity: warning,
 			Message: fmt.Sprintf("%s has no “%s” sound, so it is left out.", c.model, it.Tag), Fix: "Remove it"})
@@ -192,9 +192,10 @@ func (c *checker) unknownTag(name string, from, to int) {
 		return
 	}
 	if meant := c.suggestTag(name); meant != "" {
+		mark := tagMark(meant)
 		c.add("tag?"+written, from, to, core.Issue{Kind: kindTag, Severity: warning,
-			Message: fmt.Sprintf("“%s” is not a tag. Did you mean [%s]?", written, meant),
-			Fix:     "Change to [" + meant + "]", Replace: "[" + meant + "]"})
+			Message: fmt.Sprintf("“%s” is not a tag. Did you mean %s?", written, mark),
+			Fix:     "Change to " + mark, Replace: mark})
 		return
 	}
 	c.add("tag?"+written, from, to, core.Issue{Kind: kindTag, Severity: warning,
@@ -218,8 +219,8 @@ func (c *checker) suggestTag(name string) string {
 func (c *checker) unclosed(i, end int, bracket string) {
 	is := core.Issue{Kind: kindTag, Severity: warning, Message: "This bracket is never closed.", Fix: "Remove the bracket"}
 	if to, id := c.tagAfter(i+1, end); id != "" {
-		is.Message = fmt.Sprintf("The tag “%s” has no closing bracket.", bracket+id)
-		is.Fix, is.Replace = "Change to ["+id+"]", "["+id+"]"
+		is.Message = fmt.Sprintf("The tag “%s” has no closing bracket.", bracket+tagKey(id))
+		is.Fix, is.Replace = "Change to "+tagMark(id), tagMark(id)
 		c.add("open:"+id, i, to, is)
 		return
 	}
@@ -247,8 +248,8 @@ func (c *checker) strayBracket(lineFrom, i int) {
 	from := i - len(wordBefore(c.src, i))
 	if id, ok := c.tags.find(c.src[from:i]); ok && from >= lineFrom {
 		c.add("close:"+id, from, i+1, core.Issue{Kind: kindTag, Severity: warning,
-			Message: fmt.Sprintf("The tag “%s]” has no opening bracket.", id),
-			Fix:     "Change to [" + id + "]", Replace: "[" + id + "]"})
+			Message: fmt.Sprintf("The tag “%s]” has no opening bracket.", tagKey(id)),
+			Fix:     "Change to " + tagMark(id), Replace: tagMark(id)})
 		return
 	}
 	c.add("close", i, i+1, core.Issue{Kind: kindTag, Severity: warning,
@@ -305,8 +306,9 @@ func (c *checker) stageDirections(it Item) {
 		is := core.Issue{Kind: kindTag, Severity: info, Fix: "Remove it",
 			Message: fmt.Sprintf("“%s” is read as a word.", c.src[i:to])}
 		if tag, _ := modelTag(c.o.Spec, id); tag != nil {
-			is.Message += fmt.Sprintf(" For the sound, write [%s].", tag.ID)
-			is.Fix, is.Replace = "Change to ["+tag.ID+"]", "["+tag.ID+"]"
+			mark := tagMark(tag.ID)
+			is.Message += " For the sound, write " + mark + "."
+			is.Fix, is.Replace = "Change to "+mark, mark
 		}
 		c.add("stage:"+id, i, to, is)
 		i = to - 1

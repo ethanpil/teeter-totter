@@ -311,6 +311,13 @@ func TestTidyAddresses(t *testing.T) {
 		{"Node.js and notes.txt", "Node dot js and notes dot txt"},
 		{"#ThrowbackThursday #fun", "hashtag Throwback Thursday hashtag fun"},
 		{"@jane_doe", "at jane doe"},
+		{"mail john_doe@mail.co.uk now", "mail john underscore doe at mail dot co dot uk now"},
+		{"https://example.com/a_b?x=1&y_z=2 or", "example dot com slash a underscore b or"},
+		{"https://example.com/~ann/x--y", "example dot com slash tilde ann slash x dash dash y"},
+		{"**https://example.com/a_b** and _me@example.com_", "example dot com slash a underscore b and me at example dot com"},
+		{"`https://example.com/a_b`|<me@example.com>", "example dot com slash a underscore b, me at example dot com"},
+		{"https://example.com&nbsp;now", "example dot com now"},
+		{"my_file.txt", "my file dot txt"},
 		{"(see example.com)", "(see example dot com)"},
 	})
 }

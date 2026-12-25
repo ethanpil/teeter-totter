@@ -14,7 +14,7 @@ func testSpec() *core.ModelSpec {
 	return &core.ModelSpec{
 		Name:         "Test model",
 		Chunk:        core.Chunk{Target: 100, Max: 160, Gap: 0.2},
-		Tags:         []core.Tag{{ID: "laugh", Text: "<laugh>"}, {ID: "breath", Text: "<breath>"}},
+		Tags:         []core.Tag{{ID: "laugh", Text: "<laugh>", Tested: true}, {ID: "breath", Text: "<breath>"}},
 		Capabilities: core.Capabilities{Phonemes: true},
 	}
 }

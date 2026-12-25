@@ -88,12 +88,13 @@ const markupBytes = "*_`~[]<&|\\#>-+="
 
 // cleanMarkup drops emoji and the symbols of Markdown and HTML, keeping the
 // words. lineStart is true when s begins a line, where list and heading marks
-// can stand.
-func cleanMarkup(s string, lineStart bool) string {
+// can stand. With addresses, web and e-mail addresses are left for tidyEnglish,
+// which says their marks by name.
+func cleanMarkup(s string, lineStart, addresses bool) string {
 	if isPlainASCII(s) && !strings.ContainsAny(s, markupBytes) {
 		return s
 	}
-	c := cleaner{s: s}
+	c := cleaner{s: s, addresses: addresses}
 	c.b.Grow(len(s))
 	if lineStart {
 		c.i = lineMarks(s)
@@ -133,12 +134,17 @@ type cleaner struct {
 	s string
 	i int
 	b strings.Builder
+
+	addresses bool // leave them alone
 }
 
 func (c *cleaner) step() {
 	r, n := utf8.DecodeRuneInString(c.s[c.i:])
 	rest := c.s[c.i+n:]
 	before, after := c.around(n)
+	if c.addresses && isWordRune(r) && !isWordRune(before) && c.address() {
+		return
+	}
 	switch {
 	case isEmoji(r) || isEmojiPart(r) && !isJoinerInWord(r, before):
 		c.put(" ", n)
@@ -171,6 +177,17 @@ func (c *cleaner) step() {
 	default:
 		c.put(c.s[c.i:c.i+n], n)
 	}
+}
+
+// address copies a web or e-mail address, unless an HTML entity such as "&nbsp;"
+// hides in it.
+func (c *cleaner) address() bool {
+	raw, kind := addressAt(c.s[c.i:])
+	if kind != webAddress && kind != mailAddress || strings.Contains(raw, ";") {
+		return false
+	}
+	c.put(raw, len(raw))
+	return true
 }
 
 func (c *cleaner) put(out string, n int) {

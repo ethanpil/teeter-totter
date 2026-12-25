@@ -242,7 +242,7 @@ var fileEndings = wordSet(`txt md pdf doc docx xls xlsx ppt pptx csv json xml ym
 func addressEnd(s string) (end int, possible bool) {
 	for ; end < len(s); end++ {
 		switch s[end] {
-		case ' ', '\n', '\t', '"', '<', '>', '(', ')':
+		case ' ', '\n', '\t', '"', '<', '>', '(', ')', '|', '`':
 			return end, possible
 		case '@', '.', '/':
 			possible = true
@@ -251,19 +251,25 @@ func addressEnd(s string) (end int, possible bool) {
 	return end, possible
 }
 
+// addressAt returns the address that s begins with, without the punctuation and
+// the emphasis marks behind it.
+func addressAt(s string) (raw string, kind addressKind) {
+	end, possible := addressEnd(s)
+	if !possible {
+		return "", notAddress
+	}
+	raw = strings.TrimRight(s[:end], `.,;:!?'*_~]}…`)
+	return raw, addressKindOf(raw)
+}
+
 // address says a web address, e-mail address or file name at the reading
 // position.
 func (t *tidier) address() bool {
-	end, possible := addressEnd(t.s[t.i:])
-	if !possible {
+	raw, kind := addressAt(t.s[t.i:])
+	if kind == notAddress {
 		return false
 	}
-	raw := strings.TrimRight(t.s[t.i:t.i+end], `.,;:!?'*]}…`)
-	spoken := speakAddress(raw)
-	if spoken == "" {
-		return false
-	}
-	t.say(tidyDigits(spoken, t.numberSpeaker), t.i+len(raw))
+	t.say(tidyDigits(speakAddress(raw, kind), t.numberSpeaker), t.i+len(raw))
 	return true
 }
 
@@ -316,13 +322,9 @@ var addressWords = map[rune]string{
 	'~': " tilde ", '&': " and ", '=': " equals ", '%': " percent ",
 }
 
-// speakAddress spells out the marks in an address, or returns "" when raw is
-// not one. The part after "?" or "#" is for computers and is not said.
-func speakAddress(raw string) string {
-	kind := addressKindOf(raw)
-	if kind == notAddress {
-		return ""
-	}
+// speakAddress spells out the marks in an address. The part after "?" or "#" is
+// for computers and is not said.
+func speakAddress(raw string, kind addressKind) string {
 	if kind == webAddress {
 		if _, rest, ok := strings.Cut(raw, "://"); ok {
 			raw = rest
