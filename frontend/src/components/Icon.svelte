@@ -13,6 +13,7 @@
   import headphones from 'bootstrap-icons/icons/headphones.svg?raw'
   import hourglass from 'bootstrap-icons/icons/hourglass-split.svg?raw'
   import info from 'bootstrap-icons/icons/info-circle.svg?raw'
+  import mic from 'bootstrap-icons/icons/mic.svg?raw'
   import mute from 'bootstrap-icons/icons/volume-mute.svg?raw'
   import page from 'bootstrap-icons/icons/file-earmark-text.svg?raw'
   import pause from 'bootstrap-icons/icons/pause-fill.svg?raw'
@@ -23,6 +24,7 @@
   import search from 'bootstrap-icons/icons/search.svg?raw'
   import sliders from 'bootstrap-icons/icons/sliders.svg?raw'
   import speech from 'bootstrap-icons/icons/chat-quote.svg?raw'
+  import square from 'bootstrap-icons/icons/stop-fill.svg?raw'
   import stop from 'bootstrap-icons/icons/slash-circle.svg?raw'
   import stopwatch from 'bootstrap-icons/icons/stopwatch.svg?raw'
   import trash from 'bootstrap-icons/icons/trash.svg?raw'
@@ -32,7 +34,7 @@
 
   const icons = {
     arrowRepeat, boxArrow, check, checkCircle, chevronDown, chevronRight, close, dots, download, folder, gear,
-    headphones, hourglass, info, mute, page, pause, pencil, play, plus, save, search, sliders, speech, stop,
+    headphones, hourglass, info, mic, mute, page, pause, pencil, play, plus, save, search, sliders, speech, square, stop,
     stopwatch, trash, undo, volume, warning,
   } // prettier-ignore
   export type IconName = keyof typeof icons

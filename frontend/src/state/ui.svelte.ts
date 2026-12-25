@@ -1,9 +1,9 @@
 import { problem, type Problem } from '../lib/errors'
-import type { Clip } from '../lib/types'
+import type { ClonedVoice, Clip } from '../lib/types'
 
 export type PanelTab = 'check' | 'preview' | 'debug'
 
-/** Sizes and switches of the window, saved with the session. */
+/** Sizes, switches and devices of the window, saved with the session. */
 export interface Layout {
   panelOpen: boolean
   panelTab: PanelTab
@@ -11,6 +11,7 @@ export interface Layout {
   bottomHeight: number
   modelsHeight: number
   volume: number
+  microphone: string // "" = the one the system uses
 }
 
 export const defaultLayout: Layout = {
@@ -20,6 +21,7 @@ export const defaultLayout: Layout = {
   bottomHeight: 176,
   modelsHeight: 272,
   volume: 1,
+  microphone: '',
 }
 
 export type DialogState =
@@ -31,6 +33,9 @@ export type DialogState =
   | { kind: 'delete'; clip: Clip }
   | { kind: 'remove-model'; model: string }
   | { kind: 'licences' }
+  | { kind: 'add-voice' }
+  | { kind: 'rename-voice'; voice: ClonedVoice }
+  | { kind: 'delete-voice'; voice: ClonedVoice }
 
 export interface Toast {
   id: number

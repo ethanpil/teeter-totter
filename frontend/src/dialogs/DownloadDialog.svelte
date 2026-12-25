@@ -4,22 +4,26 @@
   import FitBadge from '../components/FitBadge.svelte'
   import Icon from '../components/Icon.svelte'
   import { api } from '../lib/api'
-  import { bytes, count } from '../lib/format'
-  import { findVoice, fitOf, languageName } from '../lib/spec'
+  import { bytes, capital, count } from '../lib/format'
+  import { cloningDownload, findVoice, fitOf, languageName } from '../lib/spec'
   import type { Choice, DownloadPlan, Model } from '../lib/types'
   import { downloads } from '../state/downloads.svelte'
   import { ui } from '../state/ui.svelte'
   import { workspace } from '../state/workspace.svelte'
+  import TermsText from './TermsText.svelte'
 
   let { model, choice }: { model: Model; choice: Choice } = $props()
 
   const spec = $derived(model.spec)
   const voice = $derived(findVoice(spec, choice.voice))
   const variant = $derived(spec.variants.find((v) => v.id === choice.variant))
+  /** The part of the download that only cloned voices need. */
+  const copying = $derived(choice.cloning ? cloningDownload(model, choice) : 0)
   /** What this download is for, when the model comes in pieces. */
   const covers = $derived(
     [
       spec.files.some((f) => f.voices.length) && voice ? `voice ${voice.name}` : '',
+      copying > 0 ? `speaking with your own voices (${bytes(copying)})` : '',
       spec.files.some((f) => f.languages.length || f.voices.length) ? languageName(spec, choice.language) : '',
       spec.variants.length > 1 ? variant?.label.toLowerCase() : '',
     ]
@@ -55,10 +59,10 @@
   }
 </script>
 
-<Dialog title="Download {spec.name}" onclose={() => ui.close()} size={askTerms ? 'medium' : 'small'}>
+<Dialog title="Download {spec.name}" onclose={() => ui.close()} size={askTerms ? 'large' : 'small'}>
   <p>{spec.description}</p>
   <dl class="tt-facts">
-    {#if covers}<dt>For</dt><dd>{covers}</dd>{/if}
+    {#if covers}<dt>For</dt><dd>{capital(covers)}</dd>{/if}
     <dt>Size</dt>
     <dd>{plan ? `${bytes(plan.bytes)} in ${count(plan.files, 'file')}` : 'Checking'}</dd>
     <dt>Free space</dt>
@@ -82,16 +86,15 @@
     </p>
   {/if}
   {#if askTerms}
-    <h3>Terms of use</h3>
-    <!-- Focusable so that the keyboard can scroll it. -->
-    <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-    <pre class="tt-terms selectable" tabindex="0">{spec.licence.terms}</pre>
-    <div class="form-check">
-      <input id="agree" class="form-check-input" type="checkbox" bind:checked={agreed} />
-      <label class="form-check-label" for="agree">I have read these terms and accept them</label>
-    </div>
+    <TermsText licence={spec.licence} />
   {/if}
   {#snippet footer()}
+    {#if askTerms}
+      <div class="form-check first">
+        <input id="agree" class="form-check-input" type="checkbox" bind:checked={agreed} />
+        <label class="form-check-label" for="agree">I have read these terms and accept them</label>
+      </div>
+    {/if}
     <button type="button" class="btn btn-soft" onclick={() => ui.close()}>Not now</button>
     <button
       type="button"

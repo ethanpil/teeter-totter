@@ -22,12 +22,17 @@
   import { history } from './state/history.svelte'
   import { jobs } from './state/jobs.svelte'
   import { player } from './state/player.svelte'
+  import { recorder } from './state/recorder.svelte'
+  import { sampler } from './state/sampler.svelte'
   import { theme } from './state/theme.svelte'
   import { ui } from './state/ui.svelte'
+  import { voices } from './state/voices.svelte'
   import { workspace } from './state/workspace.svelte'
 
   const { layout } = $derived(ui)
   const model = $derived(workspace.model)
+  /** Only sounds that were heard to work are offered. */
+  const tags = $derived((model?.spec.tags ?? []).filter((t) => t.tested))
 
   let broken = $state.raw<Problem>()
   let update = $state.raw<Update>()
@@ -46,6 +51,9 @@
   })
   $effect(() => {
     if (workspace.request) checker.update(workspace.request)
+  })
+  $effect(() => {
+    if (player.playing || player.live) sampler.stop()
   })
   // The player keeps up when its clip is renamed, redone or deleted.
   $effect(() => {
@@ -68,6 +76,9 @@
       models: (id) => void workspace.refreshModel(id),
       moving: (p) => (workspace.moving = p),
       history: (id) => void history.refresh(id),
+      // Without an id it is about a take: the recording that an earlier page left running was kept.
+      voices: (id) => void (id ? voices.load().then(() => workspace.dropLostVoice()) : recorder.findTakes()),
+      recording: (u) => recorder.onUpdate(u),
       machine: (m) => {
         workspace.machine = m
         ui.toast('The memory or processor of this computer has changed.', { label: 'Check again', run: () => ui.open({ kind: 'settings', page: 'computer' }) }, 30_000)
@@ -161,11 +172,11 @@
     </nav>
 
     <main id="text-drop" class="tt-middle" data-file-drop-target>
-      <Toolbar tags={model?.spec.tags ?? []} />
+      <Toolbar {tags} />
       <Editor
         value={workspace.draft.text}
         words={workspace.words}
-        tags={model?.spec.tags ?? []}
+        {tags}
         check={checker.result}
         checkedText={checker.text}
         onchange={(text) => workspace.edit({ text })}

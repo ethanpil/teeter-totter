@@ -5,6 +5,7 @@ import {
   isChanged,
   memoryOf,
   newSession,
+  pickClone,
   pickLanguage,
   pickVoice,
   resetControl,
@@ -46,7 +47,7 @@ describe('switching models', () => {
 
   it('finds a similar voice the first time', () => {
     const s = go(pick(start(kokoro), kokoro, 'michael'), kokoro, supertonic)
-    expect(chosen(s, supertonic).choice).toEqual({ variant: 'full', language: 'en', voice: 'M1' })
+    expect(chosen(s, supertonic).choice).toMatchObject({ variant: 'full', language: 'en', voice: 'M1' })
   })
 
   it('brings a language back after a model that lacks it', () => {
@@ -170,6 +171,25 @@ describe('blending', () => {
     expect(spoken(s)).toEqual(['michael', 'heart'])
   })
 
+  it('takes over from a cloned voice', () => {
+    let s = setBlend(start(kokoro), kokoro, mix('michael', 'heart'), false)
+    s = switchBlend(pickClone(s, kokoro, 'mine'), kokoro, true, false)
+    expect(s.clone).toBe('')
+    expect(spoken(s)).toEqual(['michael', 'heart'])
+  })
+
+  it('gives the cloned voice back at the end', () => {
+    const both = model('both', { ...kokoro.spec, id: 'both', capabilities: { ...kokoro.spec.capabilities, cloning: true } })
+    const mine = pickClone(start(both), both, 'mine')
+    const blended = setBlend(switchBlend(mine, both, true, false), both, mix('michael', 'heart'), false)
+    expect(blended.clone).toBe('')
+    expect(switchBlend(blended, both, false, false).clone).toBe('mine')
+    expect(setBlend(blended, both, [], false).clone).toBe('mine')
+    expect(switchBlend(switchBlend(blended, both, false, false), both, true, false).clone).toBe('')
+    const other = pick(pickClone(blended, both, 'other'), both, 'heart')
+    expect(switchBlend(switchBlend(other, both, true, false), both, false, false).clone, 'the voice chosen last').toBe('')
+  })
+
   it('lets the last voice speak when the others are removed', () => {
     let s = switchBlend(start(kokoro), kokoro, true, false)
     s = setBlend(s, kokoro, mix('heart', 'emma'), false)
@@ -243,5 +263,39 @@ describe('restoring', () => {
     expect(Object.keys(s.memories)).toEqual(['kokoro'])
     expect(s.memories.kokoro).toMatchObject({ variant: 'small', voices: {}, seed: null, blend: [{ voice: 'a', weight: 1 }] })
     expect(restoreDraft({ text: 'a', filename: 4 })).toEqual({ text: 'a', filename: '' })
+  })
+})
+
+describe('cloned voices', () => {
+  const cloning = (id: string) =>
+    model(id, {
+      capabilities: { ...supertonic.spec.capabilities, cloning: true },
+      voices: [voice('alba', 'female', [], { default: true }), voice('marius', 'male', [])],
+    })
+  const pocket = cloning('pocket')
+  const chatterbox = cloning('chatterbox')
+  const cloned = pickClone(pick(start(pocket), pocket, 'marius'), pocket, 'anna')
+
+  it('are sent instead of a voice, which is remembered', () => {
+    expect(chosen(cloned, pocket)).toMatchObject({ clone: 'anna', choice: { voice: '', cloning: true } })
+    expect(buildRequest(cloned, draft, pocket, settings)).toMatchObject({ clone: 'anna', voice: '', blend: [] })
+    const back = chosen({ ...cloned, clone: '' }, pocket)
+    expect(back).toMatchObject({ clone: '', choice: { voice: 'marius', cloning: false } })
+    expect(chosen(pick(cloned, pocket, 'alba'), pocket)).toMatchObject({ clone: '', choice: { voice: 'alba' } })
+  })
+
+  it('go with the person from model to model, past one that cannot copy', () => {
+    expect(chosen(go(cloned, pocket, chatterbox), chatterbox).clone).toBe('anna')
+    const past = go(cloned, pocket, supertonic)
+    expect(buildRequest(past, draft, supertonic, settings)).toMatchObject({ clone: '', voice: expect.stringMatching(/./) })
+    expect(chosen(go(past, supertonic, pocket), pocket).clone).toBe('anna')
+    expect(switchNotes(cloned, pocket.spec, supertonic.spec, 'Anna').join()).toContain('Your voice Anna: kept')
+    expect(switchNotes(cloned, pocket.spec, chatterbox.spec, 'Anna').join()).not.toContain('Anna')
+  })
+
+  it('come back with a clip and after a restart', () => {
+    const request = buildRequest(cloned, draft, pocket, settings)
+    expect(chosen(reuse(start(pocket), request, pocket.spec), pocket).clone).toBe('anna')
+    expect(restoreSession(JSON.parse(JSON.stringify(cloned))).clone).toBe('anna')
   })
 })

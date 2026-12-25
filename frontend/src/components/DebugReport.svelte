@@ -1,5 +1,6 @@
 <script lang="ts">
   import { duration, memory } from '../lib/format'
+  import type { SectionTrace } from '../lib/types'
   import type { Report } from '../state/jobs.svelte'
 
   let { report }: { report: Report | undefined } = $props()
@@ -16,6 +17,8 @@
         ]
       : [],
   )
+  /** Taking in a recording is worth a word, looking up a ready-made voice is not. */
+  const preparation = (s: SectionTrace) => ((s.prepareSecs ?? 0) >= 0.1 ? `, after ${duration(s.prepareSecs!)} to take in the voice` : '')
 </script>
 
 {#if !report}
@@ -31,7 +34,7 @@
       {#each trace.sections as s, i (i)}
         <h4>
           Part {i + 1}
-          <small>{duration(s.audioSecs)} of speech in {duration(s.spentSecs)}{s.tokens ? `, ${s.tokens} tokens` : ''}</small>
+          <small>{duration(s.audioSecs)} of speech in {duration(s.spentSecs)}{s.tokens ? `, ${s.tokens} tokens` : ''}{preparation(s)}</small>
         </h4>
         <dl>
           <dt>Your text</dt><dd>{s.source}</dd>

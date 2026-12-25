@@ -3,6 +3,7 @@ import { JobState } from '$go/core/models.js'
 import type { DownloadPlan, HistoryInfo } from '$go/app/models.js'
 import { specs } from './specs'
 import type { Service } from './transport'
+import { sampleVoices, scripts, takeOf } from './voices'
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms))
 const GB = 1e9
@@ -30,7 +31,9 @@ const matches = (filter: string[] | null | undefined, v: string) => !filter?.len
 /**
  * A stand-in for the Go side with believable timing. The address can ask for
  * special situations: ?first (first run), ?empty (no clips), ?full (disk almost
- * full), ?rescued (closed while working), ?update and ?source (new version), ?broken (the app cannot start), ?busy (little free memory), ?pace=<ms>.
+ * full), ?rescued (closed while working), ?update and ?source (new version), ?broken (the app cannot start), ?busy (little free
+ * memory), ?pace=<ms>, ?ready=<model id> (downloaded), ?nocloning (without the
+ * file for copying voices), ?voices (some copied voices), ?mic=ask, denied or none.
  */
 export class Backend implements Service {
   emit: Service['emit'] = () => {}
@@ -44,6 +47,10 @@ export class Backend implements Service {
   settings: core.Settings
   uiState = sessionStorage.getItem('mock-ui') ?? ''
   free: number
+  voices: core.ClonedVoice[]
+  takes: core.Take[] = []
+  access: string
+  #recording?: { seconds: number; language: string; timer: ReturnType<typeof setInterval> }
   #jobs = 0
   #cancelled = new Set<string>()
   #pace: number
@@ -53,6 +60,8 @@ export class Backend implements Service {
     this.free = options.has('full') ? 0.4 * GB : 182 * GB
     this.models = specs.map((spec) => this.#status(spec))
     this.clips = options.has('empty') || options.has('first') ? [] : sampleClips()
+    this.voices = options.has('voices') ? sampleVoices() : []
+    this.access = { ask: 'ask', denied: 'denied' }[options.get('mic') ?? ''] ?? 'granted'
     this.settings = {
       theme: options.get('theme') ?? 'auto',
       modelsDir: 'C:\\Users\\Anna Müller\\AppData\\Local\\Teeter Totter\\models',
@@ -67,8 +76,14 @@ export class Backend implements Service {
   #status(spec: core.ModelSpec): core.ModelStatus {
     const level = this.options.has('busy') ? 'busy' : (fitOf[spec.id] ?? 'good')
     const starter = spec.id.startsWith('kitten')
+    const ready = this.options.get('ready') === spec.id
     const installed = (spec.files ?? [])
-      .filter((f) => (starter && matches(f.languages, 'en-US')) || (f.voices ?? []).includes('en_US-kristin-medium'))
+      .filter(
+        (f) =>
+          (starter && matches(f.languages, 'en-US')) ||
+          (f.voices ?? []).includes('en_US-kristin-medium') ||
+          (ready && !(f.cloning && this.options.has('nocloning'))),
+      )
       .map((f) => f.path)
     return {
       spec,
@@ -96,7 +111,7 @@ export class Backend implements Service {
     const m = this.#model(id)
     return (m.spec.files ?? []).filter(
       (f) =>
-        matches(f.variants, c.variant) && matches(f.languages, c.language) && matches(f.voices, c.voice) && !m.installed?.includes(f.path),
+        matches(f.variants, c.variant) && matches(f.languages, c.language) && matches(f.voices, c.voice) && (c.cloning || !f.cloning) && !m.installed?.includes(f.path),
     )
   }
   #clip(id: string): core.Clip {
@@ -182,7 +197,7 @@ export class Backend implements Service {
 
   #finished(id: string, r: core.SynthRequest, parts: string[], partial: boolean): core.Clip {
     const spec = this.#model(r.model).spec
-    const voice = spec.voices?.find((v) => v.id === r.voice)
+    const voice = [...this.voices, ...(spec.voices ?? [])].find((v) => v.id === (r.clone || r.voice))
     const clip = makeClip({
       id, request: r, parts, partial, created: Date.now(), modelName: spec.name, voiceName: voice?.name ?? '',
       name: `${r.filename || `${spec.name} - ${voice?.name} - ${r.text.split(/\s+/).slice(0, 3).join(' ')}`}.${r.format}`,
@@ -208,6 +223,51 @@ export class Backend implements Service {
     m.diskBytes = this.#bytes(m.spec, m.installed)
     update('done', total)
     this.emit('models', id)
+  }
+
+  #microphones = (): core.Microphones => ({
+    access: this.access,
+    list: this.access !== 'granted' || this.options.get('mic') === 'none' ? null : [
+      { id: 'array', name: 'Microphone Array (Realtek Audio)', default: true },
+      { id: 'usb', name: 'Samson Q2U', default: false },
+    ],
+  }) // prettier-ignore
+
+  /** A recording runs faster when the pace is quicker. Near the third second it is too loud. */
+  #record(language: string) {
+    const deaf = this.options.get('mic') === 'deaf'
+    const now = { seconds: 0, language, timer: setInterval(() => {
+      now.seconds += 12 / this.#pace
+      const loud = !deaf && Math.abs(now.seconds - 3) < 0.4
+      const level = deaf ? 0 : loud ? 1 : 0.05 + 0.3 * Math.abs(Math.sin(now.seconds * 3))
+      this.emit('recording', { active: true, seconds: now.seconds, level, loud, message: '' } satisfies core.RecordingUpdate)
+    }, 100) } // prettier-ignore
+    this.#recording = now
+  }
+  #stopRecording() {
+    if (!this.#recording) throw userError('Nothing is being recorded.')
+    const { seconds, language, timer } = this.#recording
+    clearInterval(timer)
+    this.#recording = undefined
+    this.emit('recording', { active: false, seconds, level: 0, loud: false, message: '' } satisfies core.RecordingUpdate)
+    return { seconds, language }
+  }
+  /** The recording ends by itself and waits to be fetched. */
+  unplug() {
+    const { seconds, timer } = this.#recording!
+    clearInterval(timer)
+    const message = 'The microphone was disconnected. What was recorded before is kept.'
+    this.emit('recording', { active: false, seconds, level: 0, loud: false, message } satisfies core.RecordingUpdate)
+  }
+  #addTake(source: string, { seconds, language = '' }: { seconds: number; language?: string }): core.Take {
+    const take = takeOf(source, seconds, language)
+    this.takes = [...this.takes, take]
+    return take
+  }
+  #voice(id: string): core.ClonedVoice {
+    const v = this.voices.find((x) => x.id === id)
+    if (!v) throw userError('This voice no longer exists.', id)
+    return v
   }
 
   methods: Service['methods'] = this.#recorded({
@@ -269,6 +329,49 @@ export class Backend implements Service {
     'HistoryService.SaveCopy': (id: string) => `C:\\Users\\Anna Müller\\Desktop\\${this.#clip(id).name}`,
     'HistoryService.ShowInFolder': () => null,
     'HistoryService.OpenFolder': () => null,
+
+    'VoiceService.List': () => (this.voices.length ? this.voices : null),
+    'VoiceService.Scripts': () => scripts,
+    'VoiceService.Microphones': () => this.#microphones(),
+    'VoiceService.AskMicrophone': async () => {
+      await wait(this.#pace * 5)
+      this.access = 'granted'
+      return this.#microphones()
+    },
+    'VoiceService.OpenMicrophoneSettings': () => void (this.access = 'granted'),
+    'VoiceService.Record': (_microphone: string, language: string) => this.#record(language),
+    'VoiceService.StopRecording': () => this.#addTake('', this.#stopRecording()),
+    'VoiceService.CancelRecording': () => void this.#stopRecording(),
+    'VoiceService.OpenRecording': () => wait(this.#pace * 5).then(() => this.#addTake('Anna at the lake.wav', { seconds: 21.4 })),
+    'VoiceService.AddRecording': (path: string) => {
+      const name = path.split(/[\\/]/).pop()!
+      if (!/\.(wav|mp3)$/i.test(name)) throw userError(`${name} is not a WAV or MP3 file.`)
+      return this.#addTake(name, { seconds: 48 })
+    },
+    'VoiceService.Takes': () => (this.takes.length ? this.takes : null),
+    'VoiceService.Discard': (id: string) => void (this.takes = this.takes.filter((t) => t.id !== id)),
+    'VoiceService.Create': (v: core.NewVoice): core.ClonedVoice => {
+      const take = this.takes.find((t) => t.id === v.take)!
+      const voice = {
+        id: `voice-${take.id}`, name: v.name, language: v.language, created: Date.now(), seconds: take.seconds, url: take.url,
+        level: v.level, agreed: Date.now(), missing: false,
+      } // prettier-ignore
+      this.voices = [voice, ...this.voices]
+      this.takes = this.takes.filter((t) => t !== take)
+      this.emit('voices', voice.id)
+      return voice
+    },
+    'VoiceService.Rename': (id: string, name: string) => {
+      const renamed = { ...this.#voice(id), name }
+      this.voices = this.voices.map((v) => (v.id === id ? renamed : v))
+      return renamed
+    },
+    'VoiceService.Delete': (id: string) => {
+      this.#voice(id)
+      this.voices = this.voices.filter((v) => v.id !== id)
+      this.emit('voices', id)
+    },
+    'VoiceService.Preview': () => wait(this.#pace * 8).then(() => '/media/3-preview.wav'),
 
     'SettingsService.Get': () => this.settings,
     'SettingsService.Save': (s: core.Settings) => (this.settings = s),

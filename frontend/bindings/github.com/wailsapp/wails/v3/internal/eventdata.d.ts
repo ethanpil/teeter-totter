@@ -22,7 +22,9 @@ declare module "@wailsio/runtime" {
             "machine": core$0.Machine;
             "models": string;
             "models:moving": app$0.MoveProgress;
+            "recording": core$0.RecordingUpdate;
             "system:dark": boolean;
+            "voices": string;
         }
     }
 }

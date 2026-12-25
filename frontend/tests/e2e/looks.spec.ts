@@ -1,12 +1,20 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { choose, model, open, write } from './helpers'
+import { addVoice, choose, model, open, recordTake, voice, write } from './helpers'
 
 const text =
   'Welcome to Teeter Totter. The ticket costs $5.50 today. [laugh] Take a breath [pause 1s] and visit [Yosemite](/joʊˈsɛmɪti/), where a quokka said HELLO 😀 to me. That is all.'
 
 const download = (page: Page) => page.getByRole('button', { name: /^Download/ }).click()
 const settings = (page: Page) => page.getByRole('button', { name: 'Settings', exact: true }).click()
+
+const usePocket = (page: Page) => choose(model(page, 'Pocket TTS'))
+async function startRecording(page: Page) {
+  await usePocket(page)
+  await addVoice(page)
+  await page.getByRole('button', { name: /^Record/ }).click()
+  await expect(page.getByRole('region', { name: 'Text to read aloud' })).toBeVisible()
+}
 
 /** Each scene is looked at by a person and checked for contrast, names and roles. */
 const scenes: Record<string, { options?: string; act: (page: Page) => Promise<void> }> = {
@@ -45,7 +53,7 @@ const scenes: Record<string, { options?: string; act: (page: Page) => Promise<vo
     act: async (page) => {
       await choose(model(page, 'Supertonic 3'))
       await download(page)
-      await expect(page.getByText('398 MB in 1 file')).toBeVisible()
+      await expect(page.getByText(/^\d+ MB in \d+ files$/)).toBeVisible()
     },
   },
   working: {
@@ -67,6 +75,74 @@ const scenes: Record<string, { options?: string; act: (page: Page) => Promise<vo
   blocked: { act: (page) => choose(model(page, 'Qwen3-TTS')) },
   pronounce: { act: (page) => page.getByRole('button', { name: 'Pronunciation', exact: true }).click() },
   settings: { act: settings },
+  voices: { options: 'voices&ready=pocket', act: (page) => usePocket(page).then(() => choose(voice(page, 'Hanna'))) },
+  'voices-none': { options: 'ready=pocket&nocloning', act: (page) => usePocket(page) },
+  'add-voice': { options: 'ready=pocket', act: (page) => usePocket(page).then(() => addVoice(page)) },
+  'record-ready': { options: 'ready=pocket', act: startRecording },
+  recording: {
+    options: 'ready=pocket&pace=60',
+    act: async (page) => {
+      await startRecording(page)
+      await page.getByRole('button', { name: 'Record', exact: true }).click()
+      await expect(page.getByText('Too loud.')).toBeVisible()
+    },
+  },
+  'still-recording': {
+    options: 'ready=pocket',
+    act: async (page) => {
+      await startRecording(page)
+      await page.getByRole('button', { name: 'Record', exact: true }).click()
+      await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('alertdialog')).toBeVisible()
+    },
+  },
+  'voice-menu': {
+    options: 'ready=pocket&voices',
+    act: async (page) => {
+      await usePocket(page)
+      await page.getByRole('button', { name: 'More for Papa' }).click()
+    },
+  },
+  'delete-voice': {
+    options: 'ready=pocket&voices',
+    act: async (page) => {
+      await usePocket(page)
+      await page.getByRole('button', { name: 'More for Papa' }).click()
+      await page.getByRole('menuitem', { name: 'Delete' }).click()
+    },
+  },
+  seed: {
+    options: 'ready=pocket',
+    act: async (page) => {
+      await usePocket(page)
+      await page.getByRole('button', { name: 'Advanced' }).click()
+      await page.getByLabel('Same result every time').check()
+      await page.getByRole('button', { name: 'New', exact: true }).scrollIntoViewIfNeeded()
+    },
+  },
+  'mic-ask': { options: 'mic=ask', act: startRecording },
+  'mic-denied': { options: 'mic=denied', act: startRecording },
+  'mic-none': { options: 'mic=none', act: startRecording },
+  takes: {
+    options: 'ready=pocket',
+    act: async (page) => {
+      await usePocket(page)
+      await addVoice(page)
+      await recordTake(page, 4)
+      await page.getByRole('button', { name: 'Open a file' }).click()
+      await expect(page.getByText('Anna at the lake.wav')).toBeVisible()
+    },
+  },
+  'save-voice': {
+    options: 'ready=pocket',
+    act: async (page) => {
+      await usePocket(page)
+      await addVoice(page)
+      await recordTake(page, 4)
+      await page.getByRole('button', { name: 'Next' }).click()
+    },
+  },
 }
 
 for (const scheme of ['light', 'dark'] as const) {

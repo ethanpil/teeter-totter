@@ -6,12 +6,14 @@ import * as ModelService from "./modelservice.js";
 import * as SettingsService from "./settingsservice.js";
 import * as SynthService from "./synthservice.js";
 import * as SystemService from "./systemservice.js";
+import * as VoiceService from "./voiceservice.js";
 export {
     HistoryService,
     ModelService,
     SettingsService,
     SynthService,
-    SystemService
+    SystemService,
+    VoiceService
 };
 
 export type {

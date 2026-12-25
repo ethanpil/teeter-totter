@@ -21,11 +21,11 @@ export function model(id: string, spec: Partial<Spec>, status: Partial<Model> = 
   return {
     spec: {
       id, name: id, engine: id, order: 0, tagline: '', description: '', homepage: '',
-      licence: { name: 'MIT', url: '', nonCommercial: false }, sampleRate: 24000, preferMirror: false,
+      licence: { name: 'MIT', url: '', nonCommercial: false, summary: [] }, sampleRate: 24000, preferMirror: false,
       languages: [{ code: 'en-US', name: 'English (US)' }], defaultLanguage: 'en-US',
       capabilities: { cloning: false, instructions: false, voiceDesign: false, phonemes: false, blend: false, seed: false, fixed: false, streaming: false },
       controls: [], tags: [], tips: [], voices: [], sources: {}, files: [], options: {}, custom: false,
-      variants: [{ id: 'full', label: 'Full quality', help: '', peakMemoryMB: 100, rtf: 0.5, recommended: true }],
+      variants: [{ id: 'full', label: 'Full quality', help: '', peakMemoryMB: 100, rtf: 0.5, recommended: true, languages: [] }],
       chunk: { target: 300, max: 400, gap: 0.2 },
       ...spec,
     },

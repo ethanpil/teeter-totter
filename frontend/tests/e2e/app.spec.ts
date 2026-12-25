@@ -180,6 +180,8 @@ test('terms must be accepted before a download, then the model can speak', async
   const dialog = page.getByRole('dialog', { name: 'Download Supertonic 3' })
   const go = dialog.getByRole('button', { name: /^Download/ })
   await expect(go).toBeDisabled()
+  await expect(dialog, 'the short version').toContainText('You may use the model for free')
+  await expect(dialog.getByRole('region', { name: 'Terms of BigScience Open RAIL-M' })).toContainText('exploit or harm minors')
   await dialog.getByLabel('I have read these terms and accept them').check()
   await go.click()
   await expect(page.getByRole('button', { name: 'Stop download' })).toBeVisible()
@@ -305,6 +307,22 @@ test('pronunciations: for every text, or only here', async ({ page }) => {
   await dialog.getByRole('button', { name: 'Save' }).click()
   const [saved] = await lastCall(page, 'SettingsService.Save')
   expect(saved.pronunciations).toContainEqual({ word: 'Goethe', say: 'GUR-tuh', ipa: '', language: 'en' })
+})
+
+test('a pronunciation that cannot be saved stays in its dialog', async ({ page }) => {
+  await open(page)
+  await page.getByRole('button', { name: 'Pronunciation', exact: true }).click()
+  const dialog = page.getByRole('dialog', { name: 'Teach a pronunciation' })
+  await dialog.getByLabel('Word', { exact: true }).fill('Goethe')
+  await dialog.getByLabel('Say it like').fill('GUR-tuh')
+  await page.evaluate(() => window.mock.failing.set('SettingsService.Save', 'The disk is full.'))
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('alertdialog')).toContainText('The disk is full.')
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Close' }).last().click()
+  await expect(dialog.getByLabel('Say it like')).toHaveValue('GUR-tuh')
+  await page.evaluate(() => window.mock.failing.clear())
+  await dialog.getByRole('button', { name: 'Save' }).click()
+  await expect(dialog).toBeHidden()
 })
 
 test('a word can have a pronunciation in each language', async ({ page }) => {

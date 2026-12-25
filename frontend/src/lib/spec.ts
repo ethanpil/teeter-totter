@@ -2,7 +2,8 @@ import type { Choice, Control, Fit, Model, Pronunciation, Spec, SpecFile, Varian
 
 const allows = (filter: string[], value: string) => filter.length === 0 || filter.includes(value)
 
-export const speaks = (v: Voice, language: string) => allows(v.languages, language)
+/** Whether a voice or a variant can be used for a language. */
+export const speaks = (v: Voice | Variant, language: string) => allows(v.languages, language)
 
 export const findVoice = (s: Spec, id: string) => s.voices.find((v) => v.id === id)
 
@@ -47,21 +48,31 @@ export interface VoiceWish {
 
 /** The nearest voice by language, then gender, then what needs no download, then the model's first choice. */
 export function closestVoice(s: Spec, language: string, wish: VoiceWish): Voice | undefined {
+  // Where every voice speaks every language, one can still be the best for a language.
+  const first = s.languages.find((l) => l.code === language)?.voice
   const able = s.voices.filter((v) => speaks(v, language))
   const allowed = wish.hideNonCommercial ? able.filter((v) => !personalUseOnly(v)) : able
   const score = (v: Voice) =>
-    (wish.gender && v.gender === wish.gender ? 8 : 0) + (wish.ready?.(v) ? 4 : 0) + (v.default ? 2 : 0) + (v.featured ? 1 : 0)
+    (v.id === first ? 16 : 0) + (wish.gender && v.gender === wish.gender ? 8 : 0) + (wish.ready?.(v) ? 4 : 0) + (v.default ? 2 : 0) + (v.featured ? 1 : 0)
   return (allowed.length ? allowed : able).reduce<Voice | undefined>((best, v) => (best && score(best) >= score(v) ? best : v), undefined)
 }
 
-export function recommendedVariant(m: Model): string {
-  const { variants } = m.spec
+/** Some variants exist for some languages only. */
+export function variantsFor(s: Spec, language: string): Variant[] {
+  const able = s.variants.filter((v) => speaks(v, language))
+  return able.length ? able : s.variants
+}
+
+export function recommendedVariant(m: Model, language = m.spec.defaultLanguage): string {
+  const variants = variantsFor(m.spec, language)
   return (variants.find((v) => v.id === m.bestVariant) ?? variants.find((v) => v.recommended) ?? variants[0])?.id ?? ''
 }
 
 /** Same rule as core.ModelSpec.Needed. */
 export function neededFiles(s: Spec, c: Choice): SpecFile[] {
-  return s.files.filter((f) => allows(f.variants, c.variant) && allows(f.languages, c.language) && allows(f.voices, c.voice))
+  return s.files.filter(
+    (f) => allows(f.variants, c.variant) && allows(f.languages, c.language) && allows(f.voices, c.voice) && (c.cloning || !f.cloning),
+  )
 }
 
 const total = (files: SpecFile[]) => files.reduce((sum, f) => sum + f.bytes, 0)
@@ -74,15 +85,31 @@ export const missingBytes = (m: Model, c: Choice) => total(missingFiles(m, c))
 export const neededBytes = (m: Model, c: Choice) => total(neededFiles(m.spec, c))
 
 /** Bytes still to download for each voice, for models that keep files per voice. */
-export function voiceDownloads(m: Model, variant: string): Map<string, number> {
+export function voiceDownloads(m: Model, variant: string, language: string): Map<string, number> {
   const out = new Map<string, number>()
   const installed = new Set(m.installed)
+  const voices = new Map(m.spec.voices.map((v) => [v.id, v]))
   for (const f of m.spec.files) {
     if (!allows(f.variants, variant)) continue
-    for (const v of f.voices) out.set(v, (out.get(v) ?? 0) + (installed.has(f.path) ? 0 : f.bytes))
+    for (const id of f.voices) {
+      const v = voices.get(id)
+      // Choosing a voice that does not speak the language changes the language.
+      const spoken = !v || speaks(v, language) ? language : v.languages[0]
+      if (allows(f.languages, spoken)) out.set(id, (out.get(id) ?? 0) + (installed.has(f.path) ? 0 : f.bytes))
+    }
   }
   return out
 }
+
+/** The name of a copied voice, marked when a ready-made one is called the same. Clips are named like this too. */
+export function ownName(spec: Spec, name: string): string {
+  const plain = (s: string) => s.normalize('NFC').toLowerCase()
+  return spec.voices.some((v) => plain(v.name) === plain(name)) ? `${name} (my voice)` : name
+}
+
+/** Bytes still to download before a cloned voice can speak, apart from what every voice needs. */
+export const cloningDownload = (m: Model, c: Choice) =>
+  m.spec.files.filter((f) => f.cloning && allows(f.variants, c.variant) && allows(f.languages, c.language) && !m.installed.includes(f.path)).reduce((n, f) => n + f.bytes, 0)
 
 /** A control's value before the person has touched it. */
 export function controlDefault(c: Control, voice?: Voice): number {

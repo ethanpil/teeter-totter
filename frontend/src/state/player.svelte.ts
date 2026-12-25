@@ -1,4 +1,5 @@
 import { api } from '../lib/api'
+import { fetchFile, soundType } from '../lib/fetch'
 import { maxWaveformSeconds, readPeaks } from '../lib/peaks'
 import type { Clip, Section } from '../lib/types'
 import { ui } from './ui.svelte'
@@ -114,7 +115,7 @@ class Player {
     try {
       const file = await fetchFile(version)
       if (version !== this.#version) return
-      this.#blob = URL.createObjectURL(new Blob([file], { type: version.includes('.wav') ? 'audio/wav' : 'audio/mpeg' }))
+      this.#blob = URL.createObjectURL(new Blob([file], { type: soundType(version) }))
       const resume = this.playing
       this.#audio.src = this.#blob
       if (resume) await this.#audio.play()
@@ -204,12 +205,6 @@ class Player {
   #silenceLive() {
     void ui.try('The sound could not be stopped', () => api.synth.stopLive())
   }
-}
-
-async function fetchFile(url: string): Promise<ArrayBuffer> {
-  const answer = await fetch(url)
-  if (!answer.ok) throw new Error(`${url}: ${answer.status} ${answer.statusText}`)
-  return answer.arrayBuffer()
 }
 
 export const player = new Player()

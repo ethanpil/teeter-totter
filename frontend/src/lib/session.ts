@@ -1,4 +1,4 @@
-import { sentenceList } from './format'
+import { capital, sentenceList } from './format'
 import {
   closestVoice,
   controlDefault,
@@ -10,6 +10,7 @@ import {
   personalUseOnly,
   recommendedVariant,
   speaks,
+  variantsFor,
 } from './spec'
 import type { Choice, Control, Model, Request, Settings, Spec, Voice, VoiceMix } from './types'
 
@@ -22,6 +23,7 @@ export interface Memory {
   controls: Record<string, number> // only what the person changed
   blending: boolean
   blend: VoiceMix[]
+  unblended: string // the cloned voice from before the blend, which comes back after it
   instruction: string
   seed: number | null // null = a new one every time
 }
@@ -32,12 +34,13 @@ export interface Draft {
   filename: string
 }
 
-/** Everything the person has chosen. Language and speed belong to all models. */
+/** Everything the person has chosen. Language, speed and the cloned voice belong to all models. */
 export interface Session {
   model: string
   language: string
   speed: number | null // null = the model's own default
   gender: string // of the last chosen voice, to find a similar one elsewhere
+  clone: string // id of a cloned voice, "" = a ready-made one
   memories: Record<string, Memory>
 }
 
@@ -49,6 +52,7 @@ export const newMemory = (): Memory => ({
   controls: {},
   blending: false,
   blend: [],
+  unblended: '',
   instruction: '',
   seed: null,
 })
@@ -58,6 +62,7 @@ export const newSession = (): Session => ({
   language: 'en-US',
   speed: null,
   gender: '',
+  clone: '',
   memories: {},
 })
 
@@ -68,10 +73,14 @@ const withMemory = (s: Session, model: string, change: Partial<Memory>): Session
   memories: { ...s.memories, [model]: { ...memoryOf(s, model), ...change } },
 })
 
+/** The cloned voice that speaks with this model, or "". */
+export const cloneOf = (s: Session, spec: Spec) => (spec.capabilities.cloning ? s.clone : '')
+
 /** The choices in force for one model, always valid for its spec. */
 export interface Selection {
   choice: Choice
-  voice?: Voice
+  clone: string // id of the cloned voice in use, or ""
+  voice?: Voice // the ready-made voice in use
   speaker: number
   settings: Record<string, number>
 }
@@ -79,25 +88,29 @@ export interface Selection {
 export function select(s: Session, m: Model, hideNonCommercial: boolean): Selection {
   const { spec } = m
   const mem = memoryOf(s, spec.id)
-  const variant = spec.variants.some((v) => v.id === mem.variant) ? mem.variant : recommendedVariant(m)
   const language = matchLanguage(spec, s.language, mem.language) ?? spec.defaultLanguage
-  const remembered = findVoice(spec, mem.voices[language] ?? '')
-  const usable = remembered && speaks(remembered, language) && !(hideNonCommercial && personalUseOnly(remembered))
-  const voice = usable
-    ? remembered
-    : closestVoice(spec, language, {
-          gender: s.gender,
-          hideNonCommercial,
-          ready: (v) => missingBytes(m, { variant, language, voice: v.id }) === 0,
-        })
+  const variant = variantsFor(spec, language).some((v) => v.id === mem.variant) ? mem.variant : recommendedVariant(m, language)
+  const clone = cloneOf(s, spec)
+  const voice = clone ? undefined : presetVoice(s, m, variant, language, hideNonCommercial)
   const speakers = voice?.speakers ?? []
   const wanted = voice ? mem.speakers[voice.id] : undefined
   return {
-    choice: { variant, language, voice: voice?.id ?? '' },
+    choice: { variant, language, voice: voice?.id ?? '', cloning: clone !== '' },
+    clone,
     voice,
     speaker: speakers.some((x) => x.id === wanted) ? wanted! : (speakers[0]?.id ?? 0),
     settings: Object.fromEntries(spec.controls.map((c) => [c.id, controlSetting(s, mem, c, voice)])),
   }
+}
+
+/** The last voice used for the language, or the closest one. */
+function presetVoice(s: Session, m: Model, variant: string, language: string, hideNonCommercial: boolean): Voice | undefined {
+  const { spec } = m
+  const remembered = findVoice(spec, memoryOf(s, spec.id).voices[language] ?? '')
+  const usable = remembered && speaks(remembered, language) && !(hideNonCommercial && personalUseOnly(remembered))
+  if (usable) return remembered
+  const ready = (v: Voice) => missingBytes(m, { variant, language, voice: v.id }) === 0
+  return closestVoice(spec, language, { gender: s.gender, hideNonCommercial, ready })
 }
 
 function controlSetting(s: Session, mem: Memory, c: Control, voice?: Voice): number {
@@ -127,10 +140,15 @@ export function pickVoice(s: Session, m: Model, voice: Voice, hideNonCommercial:
   const next = speaks(voice, language) ? language : voice.languages[0]
   const mem = memoryOf(s, m.spec.id)
   return withMemory(
-    { ...s, language: next === language ? s.language : next, gender: voice.gender || s.gender },
+    { ...s, language: next === language ? s.language : next, gender: voice.gender || s.gender, clone: '' },
     m.spec.id,
     { language: next, voices: { ...mem.voices, [next]: voice.id } },
   )
+}
+
+/** The ready-made voice stays remembered. */
+export function pickClone(s: Session, m: Model, clone: string): Session {
+  return withMemory({ ...s, clone }, m.spec.id, { blending: false, unblended: '' })
 }
 
 /**
@@ -139,17 +157,26 @@ export function pickVoice(s: Session, m: Model, voice: Voice, hideNonCommercial:
  * blend is off.
  */
 export function setBlend(s: Session, m: Model, blend: VoiceMix[], hideNonCommercial: boolean): Session {
-  const next = withMemory(s, m.spec.id, { blending: blend.length > 0, blend })
+  if (!blend.length) return withMemory(stopBlend(s, m), m.spec.id, { blend })
+  const next = withMemory(s, m.spec.id, { blending: true, blend })
   const only = blend.length === 1 ? findVoice(m.spec, blend[0].voice) : undefined
   return only ? pickVoice(next, m, only, hideNonCommercial) : next
 }
 
+/** Brings the cloned voice from before the blend back. */
+function stopBlend(s: Session, m: Model): Session {
+  const { unblended } = memoryOf(s, m.spec.id)
+  return withMemory({ ...s, clone: unblended || s.clone }, m.spec.id, { blending: false, unblended: '' })
+}
+
 /** Starts with the chosen voice, or with the blend that was used before. */
 export function switchBlend(s: Session, m: Model, on: boolean, hideNonCommercial: boolean): Session {
+  if (!on) return stopBlend(s, m)
   const { blend } = memoryOf(s, m.spec.id)
-  if (!on || blend.length > 1) return withMemory(s, m.spec.id, { blending: on })
-  const { voice } = select(s, m, hideNonCommercial).choice
-  return voice ? setBlend(s, m, [{ voice, weight: 0.5 }], hideNonCommercial) : s
+  const next = withMemory({ ...s, clone: '' }, m.spec.id, { blending: true, unblended: s.clone })
+  if (blend.length > 1) return next
+  const { voice } = select(next, m, hideNonCommercial).choice
+  return voice ? setBlend(next, m, [{ voice, weight: 0.5 }], hideNonCommercial) : s
 }
 
 export function setControl(s: Session, model: string, c: Control, value: number): Session {
@@ -194,10 +221,11 @@ export function shares(blend: VoiceMix[]): VoiceMix[] {
  * Short sentences about what the person had set that the new model cannot use.
  * Nothing is lost: it all comes back with a model that can.
  */
-export function switchNotes(s: Session, from: Spec, to: Spec): string[] {
+export function switchNotes(s: Session, from: Spec, to: Spec, cloneName = ''): string[] {
   const notes: string[] = []
   const mem = memoryOf(s, from.id)
   const kept: string[] = []
+  if (cloneOf(s, from) && !to.capabilities.cloning) kept.push(`your voice ${cloneName}`.trim())
   if (mem.instruction.trim() && from.capabilities.instructions && !to.capabilities.instructions) kept.push('instructions')
   if (isBlending(from, mem) && !to.capabilities.blend) kept.push('voice blend')
   const controls = from.controls.filter((c) => (c.shared === 'speed' ? s.speed !== null : mem.controls[c.id] !== undefined))
@@ -206,7 +234,7 @@ export function switchNotes(s: Session, from: Spec, to: Spec): string[] {
   if (kept.length) {
     const list = sentenceList(kept)
     const it = kept.length > 1 || kept[0] === 'instructions' ? 'them' : 'it'
-    notes.push(`${list[0].toUpperCase()}${list.slice(1)}: kept, but ${to.name} does not use ${it}.`)
+    notes.push(`${capital(list)}: kept, but ${to.name} does not use ${it}.`)
   }
 
   if (matchLanguage(to, s.language, '') === undefined) {
@@ -232,7 +260,7 @@ export function foreignVoices(spec: Spec, mem: Memory, language: string): Voice[
 export function buildRequest(s: Session, draft: Draft, m: Model, settings: Settings): Request {
   const { spec } = m
   const mem = memoryOf(s, spec.id)
-  const { choice, speaker, settings: controls } = select(s, m, settings.hideNonCommercial)
+  const { choice, clone, speaker, settings: controls } = select(s, m, settings.hideNonCommercial)
   const can = spec.capabilities
   return {
     model: spec.id,
@@ -240,8 +268,8 @@ export function buildRequest(s: Session, draft: Draft, m: Model, settings: Setti
     language: choice.language,
     voice: choice.voice,
     speaker,
-    blend: isBlending(spec, mem) ? shares(mem.blend) : [],
-    clone: '',
+    blend: !clone && isBlending(spec, mem) ? shares(mem.blend) : [],
+    clone,
     text: draft.text,
     instruction: can.instructions || can.voiceDesign ? mem.instruction.trim() : '',
     settings: controls,
@@ -274,6 +302,7 @@ export function reuse(s: Session, r: Request, spec: Spec): Session {
     language: r.language || s.language,
     speed: speed ? changed(speed) : s.speed,
     gender: voice?.gender || s.gender,
+    clone: spec.capabilities.cloning ? r.clone : s.clone,
   }
   return withMemory(next, spec.id, {
     variant: r.variant,
@@ -283,6 +312,7 @@ export function reuse(s: Session, r: Request, spec: Spec): Session {
     controls,
     blending: r.blend.length > 1,
     blend: r.blend.length > 1 ? r.blend : mem.blend,
+    unblended: '',
     instruction: r.instruction || mem.instruction,
     seed: r.seed >= 0 ? r.seed : null,
   })

@@ -1,5 +1,13 @@
 <script lang="ts">
-  let { seed, onchange }: { seed: number | null; onchange: (seed: number | null) => void } = $props()
+  import { tip } from '../lib/tip'
+
+  interface Props {
+    seed: number | null // null = a new one for each clip
+    /** Of the clip in the player, if this model made it. */
+    heard?: number
+    onchange: (seed: number | null) => void
+  }
+  let { seed, heard, onchange }: Props = $props()
 
   const id = $props.id()
   const top = 2 ** 31 - 1
@@ -31,5 +39,14 @@
     </div>
   {:else}
     <small>Each clip sounds a little different.</small>
+  {/if}
+  {#if heard !== undefined && heard !== seed}
+    <button
+      type="button"
+      class="btn btn-sm btn-soft tt-keep-seed"
+      onclick={() => onchange(heard)}
+      {@attach tip('Takes the seed of the clip in the player. The same text and settings then sound like that clip again.')}
+      >Keep the sound of this clip</button
+    >
   {/if}
 </div>

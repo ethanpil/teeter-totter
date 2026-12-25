@@ -38,6 +38,8 @@ class Jobs {
   cancelling = $state(false)
   report = $state.raw<Report>()
   busy = $derived(this.starting || this.current !== undefined)
+  /** Why a copied voice cannot say a few words right now, or "". */
+  previewBlocker = $derived(workspace.cloneBlocker || (this.busy ? 'A clip is being made. Wait until it is finished.' : ''))
 
   async generate() {
     const request = workspace.request

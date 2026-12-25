@@ -13,19 +13,20 @@ export class SavedSettings {
   #saved!: Settings
   #sending: Partial<Settings> = {}
   #waiting: Partial<Settings> = {}
-  #run?: Promise<void>
+  #running?: Promise<boolean>
+  #next?: Promise<boolean>
 
   load(s: Settings) {
     this.#saved = s
     this.#show()
   }
 
-  /** Shows the change at once. Resolves when nothing is left to save. */
-  save(change: Partial<Settings>): Promise<void> {
+  /** Shows the change at once. Resolves to whether it was saved; if not, the reason is on the screen. */
+  save(change: Partial<Settings>): Promise<boolean> {
     this.#waiting = { ...this.#waiting, ...change }
     this.#show()
-    this.#run ??= this.#sendAll().finally(() => (this.#run = undefined))
-    return this.#run
+    if (!this.#running) return this.#send()
+    return (this.#next ??= this.#running.then(() => this.#send()))
   }
 
   /** Go changes the folders by itself. Everything else in its answer may be older than what is shown. */
@@ -33,18 +34,25 @@ export class SavedSettings {
     this.load({ ...this.#saved, historyDir, modelsDir })
   }
 
-  async #sendAll() {
-    while (Object.keys(this.#waiting).length) {
-      this.#sending = this.#waiting
-      this.#waiting = {}
-      try {
-        this.#saved = await api.settings.save({ ...this.#saved, ...this.#sending })
-      } catch (e) {
-        ui.fail(e, 'The setting could not be saved')
-      }
-      this.#sending = {} // saved, or taken back
-      this.#show()
+  #send(): Promise<boolean> {
+    this.#next = undefined
+    this.#sending = this.#waiting
+    this.#waiting = {}
+    return (this.#running = this.#call())
+  }
+
+  async #call(): Promise<boolean> {
+    let saved = true
+    try {
+      this.#saved = await api.settings.save({ ...this.#saved, ...this.#sending })
+    } catch (e) {
+      saved = false
+      ui.fail(e, 'The setting could not be saved')
     }
+    this.#sending = {} // saved, or taken back
+    this.#show()
+    if (!this.#next) this.#running = undefined
+    return saved
   }
 
   #show() {

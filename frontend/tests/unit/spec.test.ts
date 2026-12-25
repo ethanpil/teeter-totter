@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  cloningDownload,
   closestVoice,
   filterVoices,
   findPronunciation,
@@ -8,11 +9,18 @@ import {
   matchLanguage,
   missingBytes,
   neededBytes,
+  ownName,
   recommendedVariant,
   speedOf,
+  variantsFor,
   voiceDownloads,
 } from '../../src/lib/spec'
 import { file, kokoro, model, slider, speed, voice } from './fixtures'
+
+it('marks the name of a copied voice when a ready-made one has it too', () => {
+  const { spec } = model('m', { voices: [voice('v', '', [], { name: 'Zoë' })] })
+  expect(['Zoë', 'zoe\u0308', 'Zoe'].map((name) => ownName(spec, name))).toEqual(['Zoë (my voice)', 'zoe\u0308 (my voice)', 'Zoe'])
+})
 
 const piper = model(
   'piper',
@@ -60,17 +68,29 @@ describe('voices', () => {
     [{ gender: 'female', hideNonCommercial: true, ready: (v: { id: string }) => v.id === 'joe' }, 'kristin'],
   ])('closest to %o', (wish, id) => expect(closestVoice(piper.spec, 'en-US', wish)?.id).toBe(id))
 
+  it('starts with the voice made for a language', () => {
+    const m = model('m', { languages: [{ code: 'en', name: 'English' }, { code: 'fr', name: 'French', voice: 'lola' }], voices: [voice('alba', 'female', [], { default: true }), voice('lola', '', [])] })
+    const wish = { gender: 'female', hideNonCommercial: false }
+    expect(['en', 'fr'].map((l) => closestVoice(m.spec, l, wish)?.id)).toEqual(['alba', 'lola'])
+  })
+
   it('offers a personal-use voice when a language has nothing else', () => {
     expect(closestVoice(piper.spec, 'pt-PT', { gender: '', hideNonCommercial: true })?.id).toBe('tugao')
   })
 })
 
 describe('files', () => {
+  it('counts the part for cloned voices only when one is used', () => {
+    const m = model('m', { files: [file('a', 1), file('b', 2, { cloning: true })] })
+    const mine = { variant: 'full', language: 'en-US', voice: '' }
+    expect([missingBytes(m, mine), missingBytes(m, { ...mine, cloning: true })]).toEqual([1, 3])
+    expect(cloningDownload(m, mine)).toBe(2)
+  })
   const choice = { variant: 'full', language: 'en-US', voice: 'joe' }
   it('counts what a choice needs and what is missing', () => {
     expect(neededBytes(piper, choice)).toBe(66)
     expect(missingBytes(piper, choice)).toBe(60)
-    expect([...voiceDownloads(piper, 'full')]).toEqual([['joe', 60], ['kristin', 70]])
+    expect([...voiceDownloads(piper, 'full', 'en-US')]).toEqual([['joe', 60], ['kristin', 70]])
   })
   it('respects every filter of a file', () => {
     const m = model('m', { files: [file('a', 1, { variants: ['small'] }), file('b', 2, { languages: ['fr'] }), file('c', 4, { variants: ['full'], languages: ['en-US'] })] })
@@ -103,11 +123,18 @@ it.each([
 ])('fitToControl(%o, %s)', (control, value, result) => expect(fitToControl(control, value)).toBe(result))
 
 describe('variants', () => {
-  const variant = (id: string, recommended = false) => ({ id, label: id, help: '', peakMemoryMB: 10, rtf: 0.5, recommended })
+  const variant = (id: string, recommended = false) => ({ id, label: id, help: '', peakMemoryMB: 10, rtf: 0.5, recommended, languages: [] as string[] })
   const variants = [variant('a'), variant('b', true), variant('c')]
   it('prefers what is best on this computer', () => {
     expect(recommendedVariant(model('m', { variants }, { bestVariant: 'c' }))).toBe('c')
     expect(recommendedVariant(model('m', { variants }))).toBe('b')
+  })
+  it('leaves out what a language does not have', () => {
+    const limited = [{ ...variants[0], languages: ['fr'] }, variants[1], { ...variants[2], languages: ['en'] }]
+    const m = model('m', { variants: limited }, { bestVariant: 'c' })
+    expect(variantsFor(m.spec, 'fr').map((v) => v.id)).toEqual(['a', 'b'])
+    expect(recommendedVariant(m, 'fr')).toBe('b')
+    expect(recommendedVariant(m, 'en')).toBe('c')
   })
   it('prefers a measurement to the published figure', () => {
     const measured = { a: { rtf: 0.2, peakMemory: 7, loadSecs: 0, firstSound: 0, when: 0 } }

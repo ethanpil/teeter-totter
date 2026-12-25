@@ -1,12 +1,15 @@
 <script lang="ts">
-  import { bytes, count } from '../lib/format'
-  import { filterVoices, languageName, personalUseOnly, voiceDownloads } from '../lib/spec'
+  import { bytes, capital, count } from '../lib/format'
+  import { filterVoices, languageName, ownName, personalUseOnly, voiceDownloads } from '../lib/spec'
   import { memoryOf } from '../lib/session'
   import { tip } from '../lib/tip'
   import type { Model, Voice } from '../lib/types'
+  import { openVoiceDialog } from '../state/recorder.svelte'
+  import { voices } from '../state/voices.svelte'
   import { workspace } from '../state/workspace.svelte'
   import BlendEditor from './BlendEditor.svelte'
   import Icon from './Icon.svelte'
+  import MyVoices from './MyVoices.svelte'
   import VoiceDetails from './VoiceDetails.svelte'
 
   let { model }: { model: Model } = $props()
@@ -35,13 +38,25 @@
   const filter = $derived({ search, gender, language: perLanguage && language !== everyLanguage ? language : '', hideNonCommercial: hide })
   const found = $derived(filterVoices(spec, filter))
   const hidden = $derived(hide ? filterVoices(spec, { ...filter, hideNonCommercial: false }).length - found.length : 0)
-  const downloads = $derived(voiceDownloads(model, selection.choice.variant))
+  const downloads = $derived(voiceDownloads(model, selection.choice.variant, selection.choice.language))
   const mem = $derived(memoryOf(workspace.session, spec.id))
+  const mine = $derived(spec.capabilities.cloning ? voices.list.filter((v) => v.name.toLowerCase().includes(search.trim().toLowerCase())) : [])
+
+  const searching = $derived(search.trim() !== '')
+  /** What may bring a voice back when none matches. */
+  const wayOut = $derived(
+    [filter.language && 'another language', gender && 'any gender', searching && 'a shorter search'].filter(Boolean).join(' or '),
+  )
 
   /** Voices are picked for a blend, so each row is a switch instead of a choice. */
   const mixing = $derived(workspace.mixing)
   const inUse = (v: Voice) => (mixing ? mem.blend.some((b) => b.voice === v.id) : v.id === selection.choice.voice)
-  const outOfSight = $derived(!mixing && selection.voice && !found.some(inUse) ? selection.voice : undefined)
+  /** The name of the voice in use when the filters hide it, or "". */
+  const outOfSight = $derived.by(() => {
+    if (!selection.clone) return !mixing && selection.voice && !found.some(inUse) ? selection.voice.name : ''
+    const own = voices.find(selection.clone)
+    return own && !mine.includes(own) ? ownName(spec, own.name) : ''
+  })
 
   function choose(v: Voice) {
     if (!mixing) workspace.chooseVoice(v)
@@ -56,15 +71,18 @@
 
   let list: HTMLDivElement
   $effect(() => {
-    void selection.choice.voice
+    void [selection.choice.voice, selection.clone]
     list.querySelector('input:checked')?.closest('.tt-row')?.scrollIntoView({ block: 'nearest' })
   })
 </script>
 
 <section class="tt-voices" aria-label="Voices">
   <div class="tt-filters">
-    <h2>Voices <small>{found.length}</small></h2>
-    <label class="tt-search">
+    <h2>Voices <small>{found.length + mine.length}</small></h2>
+    {#if spec.capabilities.cloning}
+      <button type="button" class="btn btn-sm btn-soft" onclick={openVoiceDialog}><Icon name="plus" size={12} />Add a voice</button>
+    {/if}
+    <label class={['tt-search', { wide: spec.capabilities.cloning }]}>
       <Icon name="search" size={12} />
       <span class="visually-hidden">Search voices</span>
       <input type="search" class="form-control form-control-sm" placeholder="Search" bind:value={search} />
@@ -83,7 +101,7 @@
     {#if genders.size > 1}
       <select class={['form-select form-select-sm', { wide: !perLanguage }]} aria-label="Show voices by gender" bind:value={gender}>
         <option value="">Any gender</option>
-        {#each [...genders].sort() as g (g)}<option value={g}>{g[0].toUpperCase() + g.slice(1)}</option>{/each}
+        {#each [...genders].sort() as g (g)}<option value={g}>{capital(g)}</option>{/each}
       </select>
     {/if}
   </div>
@@ -92,25 +110,33 @@
 
   {#if outOfSight}
     <p class="tt-in-use">
-      <strong>{outOfSight.name}</strong> is still the voice in use. The filters only change this list.
+      <strong>{outOfSight}</strong> is still the voice in use. The filters only change this list.
       <button type="button" class="btn btn-link" onclick={clearFilters}>Show the voice</button>
     </p>
   {/if}
 
   <div bind:this={list} class="tt-list grow" role={mixing ? 'group' : 'radiogroup'} aria-label="Voices">
+    {#if spec.capabilities.cloning}
+      <MyVoices {model} shown={mine} />
+      {#if found.length || (spec.voices.length && !searching)}<h3 class="tt-group">Ready-made voices</h3>{/if}
+    {/if}
     {#each found as v (v.id)}
       {const chosen = $derived(inUse(v))}
       {const size = $derived(downloads.get(v.id) ?? 0)}
       <div class={['tt-voice', { chosen }]}>
         <label class="tt-row">
-          <input
-            type={mixing ? 'checkbox' : 'radio'}
-            name="voice"
-            class="visually-hidden"
-            checked={chosen}
-            disabled={mixing && !chosen && (size > 0 || mem.blend.length >= maxBlend)}
-            onchange={() => choose(v)}
-          />
+          <!-- Two elements, because a checked box that becomes a radio button unchecks the others. -->
+          {#if mixing}
+            <input
+              type="checkbox"
+              class="visually-hidden"
+              checked={chosen}
+              disabled={!chosen && (size > 0 || mem.blend.length >= maxBlend)}
+              onchange={() => choose(v)}
+            />
+          {:else}
+            <input type="radio" name="voice" class="visually-hidden" checked={chosen} onchange={() => choose(v)} />
+          {/if}
           <span class="line">
             <span class="name">{v.name}</span>
             {#if personalUseOnly(v)}
@@ -135,11 +161,11 @@
         {#if chosen && !mixing}<VoiceDetails {spec} voice={v} speaker={selection.speaker} />{/if}
       </div>
     {:else}
-      <p class="tt-empty">
-        {spec.voices.length
-          ? 'No voice matches. Try another language or a shorter search.'
-          : 'This model has no ready-made voices. It makes one from your description, on the right.'}
-      </p>
+      {#if !spec.voices.length}
+        <p class="tt-empty">This model has no ready-made voices. It makes one from your description, on the right.</p>
+      {:else if !searching || !mine.length}
+        <p class="tt-empty">No voice matches.{wayOut ? ` Try ${wayOut}.` : ''}</p>
+      {/if}
     {/each}
     {#if hidden > 0}
       <p class="tt-empty">

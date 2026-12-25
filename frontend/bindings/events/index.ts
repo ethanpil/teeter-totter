@@ -44,7 +44,17 @@ export const Models = "models";
 export const ModelsMoving = "models:moving";
 
 /**
+ * Name of the custom event "recording".
+ */
+export const Recording = "recording";
+
+/**
  * Name of the custom event "system:dark".
  */
 export const SystemDark = "system:dark";
+
+/**
+ * Name of the custom event "voices".
+ */
+export const Voices = "voices";
 

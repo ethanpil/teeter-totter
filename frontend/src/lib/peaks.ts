@@ -21,3 +21,13 @@ export async function readPeaks(file: ArrayBuffer, n: number): Promise<number[]>
   const sound = await context.decodeAudioData(file)
   return peaksOf(sound.getChannelData(0), n)
 }
+
+/** The highest peak of each of so many equal parts of a sound. */
+export function thinned(peaks: number[], bars: number): number[] {
+  if (!peaks.length) return []
+  return Array.from({ length: bars }, (_, i) => {
+    const from = Math.floor((i * peaks.length) / bars)
+    const to = Math.max(from + 1, Math.floor(((i + 1) * peaks.length) / bars))
+    return Math.max(...peaks.slice(from, to))
+  })
+}

@@ -1,7 +1,7 @@
 import { Events, Stream } from '@wailsio/runtime'
-import { HistoryService, ModelService, SettingsService, SynthService, SystemService } from '$go/app/index.js'
+import { HistoryService, ModelService, SettingsService, SynthService, SystemService, VoiceService } from '$go/app/index.js'
 import * as fill from './fill'
-import type { Choice, DownloadUpdate, FilesDropped, Job, Machine, MoveProgress, Request, Settings } from './types'
+import type { Choice, DownloadUpdate, FilesDropped, Job, Machine, MoveProgress, NewVoice, RecordingUpdate, Request, Settings } from './types'
 
 /** Everything the screen asks of the Go side, with lists that are never null. */
 export const api = {
@@ -36,6 +36,29 @@ export const api = {
     showInFolder: (id: string) => HistoryService.ShowInFolder(id),
     openFolder: () => HistoryService.OpenFolder(),
   },
+  voices: {
+    list: async () => fill.items(await VoiceService.List()),
+    scripts: async () => fill.items(await VoiceService.Scripts()),
+    microphones: async () => fill.microphones(await VoiceService.Microphones()),
+    askMicrophone: async () => fill.microphones(await VoiceService.AskMicrophone()),
+    openMicrophoneSettings: () => VoiceService.OpenMicrophoneSettings(),
+    /** The language is the one of the text that will be read aloud. */
+    record: (microphone: string, language: string) => VoiceService.Record(microphone, language),
+    stopRecording: async () => fill.take(await VoiceService.StopRecording()),
+    cancelRecording: () => VoiceService.CancelRecording(),
+    openRecording: async () => {
+      const take = await VoiceService.OpenRecording()
+      return take && fill.take(take)
+    },
+    addRecording: async (path: string) => fill.take(await VoiceService.AddRecording(path)),
+    takes: async () => fill.items(await VoiceService.Takes()).map(fill.take),
+    discard: (take: string) => VoiceService.Discard(take),
+    create: (v: NewVoice) => VoiceService.Create(v),
+    rename: (id: string, name: string) => VoiceService.Rename(id, name),
+    remove: (id: string) => VoiceService.Delete(id),
+    /** Cancelling the promise stops the work. */
+    preview: (r: Request) => VoiceService.Preview(r),
+  },
   settings: {
     get: async () => fill.settings(await SettingsService.Get()),
     save: async (s: Settings) => fill.settings(await SettingsService.Save(s)),
@@ -63,6 +86,8 @@ export interface Handlers {
   models(id: string): void
   moving(p: MoveProgress): void
   history(id: string): void
+  voices(id: string): void
+  recording(u: RecordingUpdate): void
   machine(m: Machine): void
   dark(dark: boolean): void
   filesDropped(f: FilesDropped): void
@@ -77,6 +102,8 @@ export function listen(on: Handlers): () => void {
     Events.On('models', (e) => on.models(e.data)),
     Events.On('models:moving', (e) => on.moving(e.data)),
     Events.On('history', (e) => on.history(e.data)),
+    Events.On('voices', (e) => on.voices(e.data)),
+    Events.On('recording', (e) => on.recording(e.data)),
     Events.On('machine', (e) => on.machine(fill.machine(e.data))),
     Events.On('system:dark', (e) => on.dark(e.data)),
     Events.On('files:dropped', (e) => on.filesDropped({ ...e.data, files: fill.items(e.data.files) })),

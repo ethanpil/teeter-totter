@@ -1,5 +1,5 @@
 import type * as core from '$go/core/models.js'
-import type { Check, Clip, Job, Machine, Model, Request, Settings, Spec, Trace } from './types'
+import type { Check, Clip, Job, Machine, Microphones, Model, Request, Settings, Spec, Take, Trace } from './types'
 
 // Turns the generated types, where every list may be null, into the ones the
 // screen uses.
@@ -13,11 +13,12 @@ function map<T>(v: { [_ in string]?: T } | null | undefined): Record<string, T> 
 function spec(s: core.ModelSpec): Spec {
   return {
     ...s,
+    licence: { ...s.licence, summary: list(s.licence.summary) },
     languages: list(s.languages),
     controls: list(s.controls).map((c) => ({ ...c, options: list(c.options) })),
     tags: list(s.tags),
     tips: list(s.tips),
-    variants: list(s.variants),
+    variants: list(s.variants).map((v) => ({ ...v, languages: list(v.languages) })),
     voices: list(s.voices).map((v) => ({
       ...v,
       languages: list(v.languages),
@@ -67,6 +68,14 @@ export function settings(s: core.Settings): Settings {
 
 export function machine(m: core.Machine): Machine {
   return { ...m, features: list(m.features) }
+}
+
+export function microphones(m: core.Microphones): Microphones {
+  return { ...m, list: list(m.list) }
+}
+
+export function take(t: core.Take): Take {
+  return { ...t, findings: list(t.findings), peaks: list(t.peaks) }
 }
 
 export const items = list

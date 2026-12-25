@@ -95,3 +95,5 @@ export function sentenceList(words: string[]): string {
 export function count(n: number, one: string, many = one + 's'): string {
   return `${n.toLocaleString('en-GB')} ${n === 1 ? one : many}`
 }
+
+export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)

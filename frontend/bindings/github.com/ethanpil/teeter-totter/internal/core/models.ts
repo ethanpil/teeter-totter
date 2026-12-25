@@ -76,6 +76,11 @@ export interface Choice {
     "variant": string;
     "language": string;
     "voice": string;
+
+    /**
+     * a cloned voice; Voice is then empty
+     */
+    "cloning"?: boolean;
 }
 
 /**
@@ -128,6 +133,46 @@ export interface Clip {
     "request": SynthRequest;
     "sections": Section[] | null;
     "trace"?: JobTrace | null;
+}
+
+/**
+ * ClonedVoice is a voice made from a recording. It works in every model that
+ * can clone, because the recording itself is kept.
+ */
+export interface ClonedVoice {
+    "id": string;
+    "name": string;
+
+    /**
+     * spoken in the recording, e.g. "en"
+     */
+    "language": string;
+
+    /**
+     * unix ms
+     */
+    "created": number;
+    "seconds": number;
+
+    /**
+     * the recording as the models hear it
+     */
+    "url": string;
+
+    /**
+     * loudness was evened out
+     */
+    "level": boolean;
+
+    /**
+     * when the person confirmed that they may use the voice, unix ms
+     */
+    "agreed": number;
+
+    /**
+     * the recording is gone
+     */
+    "missing": boolean;
 }
 
 /**
@@ -224,6 +269,11 @@ export interface File {
     "variants"?: string[] | null;
     "languages"?: string[] | null;
     "voices"?: string[] | null;
+
+    /**
+     * Cloning marks a file that only cloned voices need.
+     */
+    "cloning"?: boolean;
 }
 
 /**
@@ -391,6 +441,18 @@ export interface Language {
      * Native is what the engine calls it ("a", "en", "cmn"); empty means Code.
      */
     "native"?: string;
+
+    /**
+     * ChunkMax replaces Chunk.Max for a language that needs shorter sections;
+     * 0 = the same.
+     */
+    "chunkMax"?: number;
+
+    /**
+     * Voice is the voice to start with, for models whose voices speak every
+     * language; empty = the voice marked as Default.
+     */
+    "voice"?: string;
 }
 
 export interface Licence {
@@ -403,6 +465,11 @@ export interface Licence {
      * Terms, when set, must be shown and accepted before the first download.
      */
     "terms"?: string;
+
+    /**
+     * Summary says in plain words what Terms ask for, one point each.
+     */
+    "summary"?: string[] | null;
 }
 
 export interface Machine {
@@ -427,6 +494,21 @@ export interface Measurement {
     "loadSecs": number;
     "firstSound": number;
     "when": number;
+}
+
+export interface Microphone {
+    "id": string;
+    "name": string;
+    "default": boolean;
+}
+
+/**
+ * Microphones says what can be recorded from. Access is "granted", "denied",
+ * "ask" or "unknown".
+ */
+export interface Microphones {
+    "access": string;
+    "list": Microphone[] | null;
 }
 
 /**
@@ -545,6 +627,25 @@ export interface ModelStatus {
     "problem": string;
 }
 
+/**
+ * NewVoice turns a take into a voice.
+ */
+export interface NewVoice {
+    "take": string;
+    "name": string;
+    "language": string;
+
+    /**
+     * even out the loudness
+     */
+    "level": boolean;
+
+    /**
+     * the person may use this voice; must be true
+     */
+    "agreed": boolean;
+}
+
 export interface Option {
     "value": number;
     "label": string;
@@ -572,6 +673,48 @@ export interface Pronunciation {
     "language": string;
 }
 
+/**
+ * ReadingScript is a text to read aloud for a recording.
+ */
+export interface ReadingScript {
+    "language": string;
+
+    /**
+     * name of the language
+     */
+    "name": string;
+    "text": string;
+
+    /**
+     * at an ordinary pace
+     */
+    "seconds": number;
+}
+
+/**
+ * RecordingUpdate is the payload of the "recording" event, about ten times a
+ * second while the microphone is on.
+ */
+export interface RecordingUpdate {
+    "active": boolean;
+    "seconds": number;
+
+    /**
+     * 0..1
+     */
+    "level": number;
+
+    /**
+     * the sound was too loud for the microphone just now
+     */
+    "loud": boolean;
+
+    /**
+     * why it ended by itself, or ""
+     */
+    "message": string;
+}
+
 export interface Section {
     "text": string;
 
@@ -596,8 +739,19 @@ export interface SectionTrace {
     "phonemes": string;
     "tokens": number;
     "notes": string[] | null;
+
+    /**
+     * PrepareSecs went into work that is only done when the voice changes, such as
+     * taking in a recording. Like loading the model, it says nothing about the
+     * speed. It is part of the time that Speak took.
+     */
+    "prepareSecs"?: number;
     "source": string;
     "audioSecs": number;
+
+    /**
+     * without PrepareSecs
+     */
     "spentSecs": number;
 }
 
@@ -728,6 +882,70 @@ export interface Tag {
     "sample"?: string;
 }
 
+/**
+ * Take is one recording that is not a voice yet. Takes are kept until the
+ * person makes a voice of one, or discards them.
+ */
+export interface Take {
+    "id": string;
+
+    /**
+     * name of the opened file, "" when recorded here
+     */
+    "source": string;
+
+    /**
+     * of the text that was read aloud, "" = unknown
+     */
+    "language": string;
+
+    /**
+     * unix ms
+     */
+    "created": number;
+    "seconds": number;
+
+    /**
+     * the recording as it was made
+     */
+    "url": string;
+
+    /**
+     * worst first; empty = nothing found
+     */
+    "findings": TakeCheck[] | null;
+
+    /**
+     * false when a finding makes cloning pointless
+     */
+    "usable": boolean;
+
+    /**
+     * 0..1, for drawing the waveform
+     */
+    "peaks": number[] | null;
+}
+
+/**
+ * TakeCheck is one thing noticed about a recording.
+ */
+export interface TakeCheck {
+    /**
+     * "short", "long", "quiet", "loud", "noise", "cut", "silence", "gaps"
+     */
+    "kind": string;
+
+    /**
+     * as in Issue
+     */
+    "severity": string;
+
+    /**
+     * what is wrong and what to do about it
+     */
+    "message": string;
+}
+
 export interface Variant {
     /**
      * "full", "small"
@@ -746,6 +964,11 @@ export interface Variant {
      */
     "rtf": number;
     "recommended": boolean;
+
+    /**
+     * Languages names the only languages that have this variant; empty = all.
+     */
+    "languages"?: string[] | null;
 }
 
 export interface Voice {

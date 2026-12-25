@@ -15,7 +15,9 @@
 
   const id = $props.id()
   const spec = $derived(workspace.model!.spec)
-  const language = $derived(listed || baseLanguage(workspace.selection!.choice.language))
+  const spoken = baseLanguage(workspace.selection!.choice.language)
+  /** "" while the model does not know the language of the text. */
+  const language = $derived(listed || (spoken === 'und' ? '' : spoken))
   const list = $derived(workspace.settings.pronunciations)
   // svelte-ignore state_referenced_locally
   const old = findPronunciation(list, initial, listed === undefined ? [language, ''] : [listed])
@@ -25,7 +27,8 @@
   let say = $state(old?.say ?? '')
   let ipa = $state(old?.ipa ?? '')
   let everywhere = $state(true)
-  let anyLanguage = $state(old ? old.language === '' : false)
+  // svelte-ignore state_referenced_locally
+  let anyLanguage = $state(old ? old.language === '' : language === '')
   let ipaBox: HTMLInputElement
 
   const cleanIPA = $derived(ipa.trim().replace(/^[/[]|[/\]]$/g, ''))
@@ -52,7 +55,7 @@
     if (everywhere) {
       const entry: Pronunciation = { word: word.trim(), say: say.trim(), ipa: cleanIPA, language: anyLanguage ? '' : language }
       const others = list.filter((p) => p !== old && !(p.word === entry.word && p.language === entry.language))
-      await workspace.saveSettings({ pronunciations: [...others, entry] })
+      if (!(await workspace.saveSettings({ pronunciations: [...others, entry] }))) return // the entry stays for another try
     } else {
       editor.handle?.insert(canHere ? `[${word.trim()}](/${cleanIPA}/)` : say.trim())
     }
@@ -114,7 +117,7 @@
         <label class="form-check-label" for="{id}-here">Only at the cursor</label>
       </div>
     </fieldset>
-    {#if everywhere}
+    {#if everywhere && language}
       <div class="form-check form-switch">
         <input id="{id}-any" class="form-check-input" type="checkbox" bind:checked={anyLanguage} />
         <label class="form-check-label" for="{id}-any">Also in other languages than {languageName(spec, language)}</label>

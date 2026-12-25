@@ -1,9 +1,10 @@
 <script lang="ts">
   import { api } from '../lib/api'
   import { resetControls, isChanged } from '../lib/session'
-  import { controlDefault, languageName } from '../lib/spec'
+  import { controlDefault, languageName, speaks, variantsFor } from '../lib/spec'
   import { tip } from '../lib/tip'
   import type { Control, Model } from '../lib/types'
+  import { player } from '../state/player.svelte'
   import { ui } from '../state/ui.svelte'
   import { workspace } from '../state/workspace.svelte'
   import ControlField from './ControlField.svelte'
@@ -20,6 +21,9 @@
   const basic = $derived(spec.controls.filter((c) => !c.advanced))
   const advanced = $derived(spec.controls.filter((c) => c.advanced))
   const variant = $derived(spec.variants.find((v) => v.id === selection.choice.variant))
+  /** Some variants exist for some languages only. */
+  const variantChoice = $derived(variantsFor(spec, selection.choice.language).length > 1)
+  const heard = $derived(player.clip?.request.model === spec.id ? player.clip.sections[0]?.seed : undefined)
   let showAdvanced = $state(false)
 
   const open = (url: string) => ui.try('The link could not be opened', () => api.system.openLink(url))
@@ -92,7 +96,7 @@
     <p class="tt-fact"><span>Language</span><span>{languageName(spec, selection.choice.language)}</span></p>
   {/if}
 
-  {#if spec.variants.length > 1}
+  {#if variantChoice}
     <div class="tt-control">
       <label for="{id}-variant">Quality</label>
       <select
@@ -103,7 +107,10 @@
         onchange={(e) => workspace.remember({ variant: e.currentTarget.value })}
       >
         {#each spec.variants as v (v.id)}
-          <option value={v.id}>{v.label}{v.id === model.bestVariant ? ' (best for this computer)' : ''}</option>
+          {const able = $derived(speaks(v, selection.choice.language))}
+          <option value={v.id} disabled={!able}>
+            {v.label}{!able ? ' (not for this language)' : v.id === model.bestVariant ? ' (best for this computer)' : ''}
+          </option>
         {/each}
       </select>
       <small id="{id}-variant-help">{variant?.help}</small>
@@ -118,7 +125,7 @@
     </button>
     {#if showAdvanced}
       {#each advanced as c (spec.id + c.id)}{@render field(c)}{/each}
-      {#if can.seed}<SeedField seed={workspace.memory.seed} onchange={(seed) => workspace.remember({ seed })} />{/if}
+      {#if can.seed}<SeedField seed={workspace.memory.seed} {heard} onchange={(seed) => workspace.remember({ seed })} />{/if}
     {/if}
   {/if}
 

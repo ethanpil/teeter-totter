@@ -1,5 +1,6 @@
 <script lang="ts">
   import { clock } from '../lib/format'
+  import { thinned } from '../lib/peaks'
   import type { Section } from '../lib/types'
 
   interface Props {
@@ -22,14 +23,11 @@
   /** One bar for every 3 pixels, mirrored around the middle. */
   const shape = $derived.by(() => {
     const bars = Math.max(1, Math.floor(width / 3))
-    let path = ''
-    for (let i = 0; i < bars && peaks.length; i++) {
-      const from = Math.floor((i * peaks.length) / bars)
-      const to = Math.max(from + 1, Math.floor(((i + 1) * peaks.length) / bars))
-      const h = Math.max(1.5, Math.max(...peaks.slice(from, to)) * (height - 6))
-      path += `M${i * 3} ${((height - h) / 2).toFixed(1)}h2v${h.toFixed(1)}h-2z`
-    }
-    return path || `M0 ${height / 2 - 2}h${width}v4h-${width}z`
+    const path = thinned(peaks, bars).map((peak, i) => {
+      const h = Math.max(1.5, peak * (height - 6))
+      return `M${i * 3} ${((height - h) / 2).toFixed(1)}h2v${h.toFixed(1)}h-2z`
+    })
+    return path.join('') || `M0 ${height / 2 - 2}h${width}v4h-${width}z`
   })
 
   function seekTo(e: PointerEvent) {
