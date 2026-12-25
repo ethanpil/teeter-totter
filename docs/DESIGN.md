@@ -64,6 +64,7 @@ Teeter Totter
 - **Chatterbox Nano stays only if** it takes no more than three times the audio length on your i5 and its main tags sound right to you.
 - **Full or compressed files:** the app recommends one from speed results on that computer, and you can override it. Compressed files are smaller but not always faster.
 - **Non-commercial voices** (at least 22 of Piper's 190, and two Pocket presets) carry a "personal use only" badge and can be filtered out.
+- **Piper covers Hebrew** through one voice (personal use only). Hebrew is written without vowels, so the app downloads a 21 MB helper model with that voice to add them. Seven Japanese, Chinese, Thai and Lithuanian Piper voices stay hidden, because each needs its own language tool.
 - **Supertonic's licence** has use restrictions that must be passed on, so its terms appear before download.
 
 ### Downloads
