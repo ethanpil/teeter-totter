@@ -14,12 +14,31 @@ function Run($file, $arguments) {
 Run $Setup "/S"
 Run "$dir\teeter-totter.exe" "-self-test"
 
+$log = "$env:LOCALAPPDATA\Teeter Totter\log.txt"
+function Fail($problem) {
+    if (-not $p.HasExited) { $p.Kill() }
+    if (Test-Path $log) { Get-Content $log -Tail 40 }
+    throw $problem
+}
+function WaitFor($what, [scriptblock]$there) {
+    while (-not (& $there)) {
+        if ($p.HasExited) { Fail "the app stopped by itself with code $($p.ExitCode)" }
+        if ($clock.Elapsed.TotalSeconds -gt 90) { Fail "$what did not appear" }
+        Start-Sleep -Milliseconds 200
+        $p.Refresh()
+    }
+    "The $what was there after {0:n1} s" -f $clock.Elapsed.TotalSeconds
+}
+
+$clock = [Diagnostics.Stopwatch]::StartNew()
 $p = Start-Process "$dir\teeter-totter.exe" -PassThru
 $null = $p.Handle
-Start-Sleep 15
-if ($p.HasExited) { throw "the app stopped by itself with code $($p.ExitCode)" }
-if (-not $p.CloseMainWindow()) { $p.Kill(); throw "the app has no window" }
-if (-not $p.WaitForExit(20000)) { $p.Kill(); throw "the app did not close" }
+WaitFor "window" { $p.MainWindowHandle -ne 0 }
+WaitFor "page" { (Test-Path $log) -and (Select-String -Quiet -SimpleMatch "page loaded" $log) }
+Start-Sleep 5
+if ($p.HasExited) { Fail "the app stopped by itself with code $($p.ExitCode)" }
+$null = $p.CloseMainWindow()
+if (-not $p.WaitForExit(20000)) { Fail "the app did not close" }
 
 Run "$dir\uninstall.exe" "/S"
 Start-Sleep 5 # the uninstaller goes on in a copy of itself

@@ -209,6 +209,7 @@ func (a *App) checkFiles(ctx context.Context) {
 // belongs to the page before it, whose button is gone, so it ends and is kept
 // as a take.
 func (a *App) PageLoaded() {
+	slog.Info("page loaded")
 	if a.booth.Leave() {
 		a.shell.Emit(EventVoices, "")
 	}
