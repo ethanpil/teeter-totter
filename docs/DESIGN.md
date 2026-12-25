@@ -1,7 +1,7 @@
 # Teeter Totter: design
 
-Status: **awaiting final approval**. Nothing has been built.
-Facts checked 24 December 2026. No model has been run yet, so every speed and memory figure comes from someone else's test.
+Status: stage 1 of the build order (section 8) is built. The later stages are plans.
+Facts checked 24 December 2026. Figures of models that are not built yet come from someone else's test.
 
 ## 1. What it is
 
@@ -53,7 +53,7 @@ Teeter Totter
 |---|---|---|---|---|---|
 | **Kitten TTS 2 Nano** | Tiny; comes with the installer (English) | 8 | 9–17 MB per language | Voice, speed | No tags or cloning |
 | **Piper** | Fast, widest choice of voices | 59 language folders | 63–79 MB per typical voice | Speed, variation, sentence pauses, speaker, phonetic spelling | Voice licences vary |
-| **Kokoro 82M** | 54 voices, voice blending | 8 | 92–326 MB | Speed, blending, phonetic spelling | Took about 3x the audio length on a Raspberry Pi 4 |
+| **Kokoro 82M** | 41 voices, voice blending; its Japanese and Chinese voices are left out | 7 | 347 MB; 104 MB once our compressed copy is published | Speed, blending, phonetic spelling | Took about 3x the audio length on a Raspberry Pi 4 |
 | **Supertonic 3** | 31 languages, sound tags | 31 | about 400 MB | Quality steps (5–12), speed (0.7–2.0), tags | Discontinued; maker reports 2 GB peak memory |
 | **Pocket TTS** | Voice cloning | 7 | about 146 MB per language | Cloning, temperature, steps | No speed control or tags |
 | **Phonon 31M** | Very low latency | English | about 63 MB | Small speed changes, temperature, seed | Community ONNX version; needs custom code |
@@ -79,7 +79,7 @@ Teeter Totter
 - **Not enough total memory:** blocked, with the reason and a model that fits. No override. The rule is the model's peak memory plus 2 GB must fit in total RAM.
 - **Not enough free memory right now:** paused, with "close some apps and try again".
 - **Slow processor:** allowed, with an honest time estimate.
-- The speed and memory test is **built into the app**, not a separate program. Until a model has been measured on that computer, the app uses the published figure and labels it an estimate.
+- The speed and memory test is **built into the app**, not a separate program. Until a model has been measured on that computer, the app uses the published figure and labels it an estimate. A test can raise the memory figure but never lowers it below the published one, because the test text is short and memory of an earlier model is reused.
 - Settings has a **"Re-check this computer"** button. The app also offers a re-check if it notices at launch that memory or processor has changed.
 
 ### Adding models later
@@ -137,7 +137,7 @@ A **Debug** tab shows exactly what the model received, plus phonemes, settings, 
 
 ### Long texts
 
-Split at sentences, playing as soon as the first part is ready, with progress and time remaining. Cancelling keeps finished parts. One bad section can be redone alone.
+Split at sentences, playing as soon as the first part is ready, with progress and time remaining. Cancelling keeps finished parts, and so does a crash: the next start saves them. One bad section can be redone alone.
 
 ## 5. Voice cloning
 

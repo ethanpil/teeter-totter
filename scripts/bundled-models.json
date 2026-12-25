@@ -1,0 +1,16 @@
+[
+  {
+    "model": "kitten",
+    "path": "kitten_tts_2_nano_en.onnx",
+    "url": "https://huggingface.co/KittenML/kitten-tts-2-nano/resolve/0843ae614780b04e4260c91b601e374c4b81250d/kitten_tts_2_nano_en.onnx",
+    "bytes": 17364795,
+    "sha256": "3a63a18b3f5cb1dbd99d7f53cb60fdb995e23a21e98d21f9f32d378668dab98e"
+  },
+  {
+    "model": "kitten",
+    "path": "voices_en.npz",
+    "url": "https://huggingface.co/KittenML/kitten-tts-2-nano/resolve/0843ae614780b04e4260c91b601e374c4b81250d/voices_en.npz",
+    "bytes": 5224846,
+    "sha256": "8dd673489b0130f23dd32d8c8b7cd49cf454cad029eaa6f0cd8c0f386c374e3e"
+  }
+]

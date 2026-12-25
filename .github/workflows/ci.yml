@@ -1,0 +1,155 @@
+name: CI
+
+# Tests on Linux, then builds the packages people download, on the systems they
+# are for. Nothing is published here.
+on:
+  push: { branches: [main] }
+  pull_request:
+  workflow_dispatch:
+
+permissions: { contents: read }
+
+concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
+
+defaults: { run: { shell: bash } }
+
+env:
+  GOTOOLCHAIN: local
+  VERSION: 0.0.0-ci.${{ github.run_number }}
+
+jobs:
+  test:
+    name: Tests (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env: { TARGET: linux_amd64 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - &go
+        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: { go-version-file: go.mod, cache-dependency-path: go.sum }
+      - &node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22, cache: npm, cache-dependency-path: "*/package-lock.json" }
+      - name: System packages
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgtk-4-dev libwebkitgtk-6.0-dev pulseaudio pulseaudio-utils
+
+      - &native-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            third_party/downloads
+            third_party/espeak-ng-data
+            third_party/${{ env.TARGET }}
+          key: native-${{ env.TARGET }}-${{ hashFiles('scripts/native.sh', 'scripts/native/*') }}
+      - &starter-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: third_party/models
+          key: starter-${{ hashFiles('scripts/bundled-models.json', 'catalog/kitten.json') }}
+          enableCrossOsArchive: true
+      - name: Native parts
+        run: scripts/native.sh "$TARGET"
+      - name: Model that comes with the app
+        run: go run ./build/starter
+
+      - &wails-path
+        name: Folder for the Wails command line program
+        run: |
+          bin=$(go env GOPATH)/bin
+          if command -v cygpath > /dev/null; then bin=$(cygpath -w "$bin"); fi
+          echo "$bin" >> "$GITHUB_PATH"
+      - name: Wails command line program
+        run: scripts/wails.sh
+      - name: Interface
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run bindings
+          git diff --exit-code -- bindings || { echo "::error::frontend/bindings is out of date: run npm run bindings"; exit 1; }
+          npm run check
+          npm test
+          npm run build
+      - name: Go
+        run: |
+          bad=$(git ls-files -z '*.go' | xargs -0 gofmt -l)
+          [ -z "$bad" ] || { echo "::error::not formatted with gofmt: $bad"; exit 1; }
+          go vet ./...
+          go vet -tags server ./...
+          go test ./...
+
+      - name: Browser
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+      - name: Interface with a pretended Go side
+        working-directory: frontend
+        run: npm run e2e
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: third_party/test-models
+          key: test-models-${{ hashFiles('e2e/models.ts', 'catalog/kitten.json', 'catalog/kokoro.json', 'catalog/piper.json') }}
+      - name: Whole app with real models
+        working-directory: e2e
+        env: { TT_AUDIO_LOOPBACK: "1" }
+        run: |
+          pulseaudio -n --daemonize --exit-idle-time=-1 -L "module-null-sink sink_name=tt" -L module-native-protocol-unix
+          npm ci
+          npm run check
+          npm test
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: failed-tests, path: "build/out/e2e\nfrontend/test-results", if-no-files-found: ignore, retention-days: 7 }
+
+  build:
+    name: Build (${{ matrix.target }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-2022, target: windows_amd64 } # the last one with NSIS
+          - { os: macos-15-intel, target: darwin_amd64, arch: amd64 }
+          - { os: macos-15, target: darwin_arm64, arch: arm64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env: { TARGET: "${{ matrix.target }}" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - *go
+      - *node
+      - *native-cache
+      - *starter-cache
+      - name: Native parts
+        run: scripts/native.sh "$TARGET"
+      - name: Interface
+        working-directory: frontend
+        run: npm ci && npm run build
+      - name: Files that ship beside the program
+        run: build/stage.sh "$TARGET" build/out/stage
+      - name: Go tests
+        env: { MACOSX_DEPLOYMENT_TARGET: "12.0" }
+        run: |
+          flags=()
+          if [ "$RUNNER_OS" = Windows ]; then flags=(-ldflags "-extldflags=-static"); fi
+          go vet ./...
+          go test ${flags[@]+"${flags[@]}"} ./...
+
+      - *wails-path
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        env: { STAGE: build/out/stage, RES: build/out/res, OUT: build/out/packages }
+        run: scripts/wails.sh && build/windows/resources.sh "$RES" && build/windows/package.sh
+      - name: Install, check, start and uninstall (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: build/windows/try.ps1 (Get-Item build\out\packages\*-setup.exe).FullName
+
+      - name: Package and self-test (macOS)
+        if: runner.os == 'macOS'
+        env: { STAGE: build/out/stage, OUT: build/out/packages, ARCH: "${{ matrix.arch }}", BUILD: "${{ github.run_number }}" }
+        run: build/darwin/package.sh
+      - name: Start from the dmg (macOS)
+        if: runner.os == 'macOS'
+        run: build/darwin/try.sh build/out/packages/*.dmg
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: "packages-${{ matrix.target }}", path: build/out/packages, if-no-files-found: error, compression-level: 0, retention-days: 7 }

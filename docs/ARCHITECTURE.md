@@ -38,7 +38,7 @@ The text in the editor is never changed by switching models.
 1. The screen sends a `core.SynthRequest`.
 2. `text.Plan` parses markup, applies the pronunciation list, tidies English, and splits at sentences into sections sized by `spec.chunk`.
 3. `synth` checks fit and disk space, loads the engine if needed (one model at a time), and calls `Speak` for each section.
-4. Audio is played as it arrives and written to section files. Sections are joined, encoded and saved to the history folder.
+4. Audio is played as it arrives and written to section files. Sections are joined, encoded and saved to the history folder. Until then `unfinished.json` beside the section files names what is done, so that the next start can save it after a crash.
 5. `job` events carry progress. The clip keeps the request, the section times and seeds, so one section can be made again.
 
 ## Rules
@@ -51,6 +51,7 @@ The text in the editor is never changed by switching models.
 - **Privacy:** ONNX Runtime telemetry is disabled at start. The only network use is `internal/download` and the update check.
 - **No guessing in the UI:** a figure that was not measured on this computer is labelled an estimate.
 - **Tests:** pure logic has table tests. Engines have golden tests that run without model files, and a real-speech test that is skipped when the model is not in `$TT_MODELS`.
+- **The whole app** is tested in `e2e`, which drives a real build with real models in a browser.
 - Windows, macOS (Intel and Apple Silicon) and Linux must all compile. Linux is for development and CI only.
 
 ## Building

@@ -1,0 +1,12 @@
+{
+  "fixed": { "file_version": "@VERSION4@", "product_version": "@VERSION4@" },
+  "info": { "0409": {
+    "ProductName": "Teeter Totter",
+    "FileDescription": "Teeter Totter",
+    "ProductVersion": "@VERSION@",
+    "FileVersion": "@VERSION4@",
+    "CompanyName": "Teeter Totter contributors",
+    "LegalCopyright": "GPL-3.0-or-later",
+    "OriginalFilename": "teeter-totter.exe"
+  } }
+}
