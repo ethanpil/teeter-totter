@@ -89,11 +89,8 @@ func openVoice(ctx context.Context, o core.LoadOptions, id string) (*voice, erro
 	if err := v.openFrontend(ctx, o, files.helper); err != nil {
 		return nil, err
 	}
-	if v.model, err = ort.Open(files.model, ort.Options{Threads: o.Threads, Outputs: []string{"output"}}); err != nil {
+	if v.model, err = ort.Open(ctx, files.model, ort.Options{Threads: o.Threads, Outputs: []string{"output"}}); err != nil {
 		return nil, errors.Join(damaged(err), v.frontend.Close())
-	}
-	if err := ctx.Err(); err != nil {
-		return nil, errors.Join(err, v.Close())
 	}
 	return v, nil
 }
@@ -118,13 +115,13 @@ func (v *voice) openFrontend(ctx context.Context, o core.LoadOptions, helper str
 		v.frontend = hebrewFrontend{f}
 		return nil
 	case kindEspeak:
-		return v.openEspeak(o, helper)
+		return v.openEspeak(ctx, o, helper)
 	}
 	return core.Userf(fmt.Errorf("phoneme_type %q", v.config.PhonemeType),
 		"This voice needs a newer version of Teeter Totter. Choose another voice.")
 }
 
-func (v *voice) openEspeak(o core.LoadOptions, helper string) error {
+func (v *voice) openEspeak(ctx context.Context, o core.LoadOptions, helper string) error {
 	if err := enginekit.StartEspeak(o.DataDir); err != nil {
 		return err
 	}
@@ -134,7 +131,7 @@ func (v *voice) openEspeak(o core.LoadOptions, helper string) error {
 			v.notes = append(v.notes, "The vowel marks were not added, because the model for that is not installed.")
 		} else {
 			var err error
-			if f.vowels, err = arabic.Open(helper, o.Threads); err != nil {
+			if f.vowels, err = arabic.Open(ctx, helper, o.Threads); err != nil {
 				return damaged(err)
 			}
 		}

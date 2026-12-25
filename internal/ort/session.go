@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"path/filepath"
 	"reflect"
 	"runtime"
@@ -40,8 +41,63 @@ type Session struct {
 	s    *onnx.DynamicAdvancedSession // nil once closed
 }
 
-// Open loads a model file. Init must have succeeded.
-func Open(path string, o Options) (*Session, error) {
+// loading is occupied while ONNX Runtime loads a model, which it cannot stop. A
+// cancelled load goes on in the background, and what it made is thrown away.
+var loading = make(chan struct{}, 1)
+
+// Settled waits until no cancelled load is left that takes memory and keeps files
+// open. It returns the error of ctx when that comes first.
+func Settled(ctx context.Context) error {
+	if err := occupy(ctx); err != nil {
+		return err
+	}
+	<-loading
+	return nil
+}
+
+func occupy(ctx context.Context) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	select {
+	case loading <- struct{}{}:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+// Open loads a model file. Init must have succeeded. When ctx is cancelled it
+// returns at once; see Settled for what is left behind.
+func Open(ctx context.Context, path string, o Options) (*Session, error) {
+	if err := occupy(ctx); err != nil {
+		return nil, err
+	}
+	type result struct {
+		s   *Session
+		err error
+	}
+	done := make(chan result)
+	go func() {
+		defer func() { <-loading }()
+		s, err := load(path, o)
+		select {
+		case done <- result{s, err}:
+		case <-ctx.Done():
+			if err := s.Close(); err != nil {
+				slog.Warn("closing a model whose load was cancelled", "file", path, "error", err)
+			}
+		}
+	}()
+	select {
+	case r := <-done:
+		return r.s, r.err
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+}
+
+func load(path string, o Options) (*Session, error) {
 	info, err := readModelInfo(path)
 	if err != nil {
 		return nil, err
@@ -251,9 +307,23 @@ func (s *Session) RunNamed(ctx context.Context, in map[string]Value) (Results, e
 	return r, nil
 }
 
+// Require returns an error if the model lacks one of these inputs or outputs.
+func (s *Session) Require(inputs, outputs []string) error {
+	if _, err := choose(s.Inputs, inputs); err != nil {
+		return fmt.Errorf("%s: input %w", s.name, err)
+	}
+	if _, err := choose(s.Outputs, outputs); err != nil {
+		return fmt.Errorf("%s: output %w", s.name, err)
+	}
+	return nil
+}
+
 // Close frees the model. It waits for a run to end, so cancel that first.
-// Closing twice is fine.
+// Closing twice is fine, and so is closing one that was never opened (nil).
 func (s *Session) Close() error {
+	if s == nil {
+		return nil
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.s == nil {

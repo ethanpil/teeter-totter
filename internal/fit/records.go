@@ -61,8 +61,9 @@ type records struct {
 
 // Checker judges models for one computer. It is safe for concurrent use.
 type Checker struct {
-	file string
-	read func() (core.Machine, error)
+	file     string
+	read     func() (core.Machine, error)
+	features []string // of the processor, which stays the same while the app runs
 
 	mu      sync.Mutex
 	rec     records
@@ -77,7 +78,7 @@ func Open(file string, read func() (core.Machine, error)) (*Checker, error) {
 	if err != nil {
 		return nil, core.Userf(err, "The memory and processor of this computer could not be read.")
 	}
-	c := &Checker{file: file, read: read}
+	c := &Checker{file: file, read: read, features: m.Features}
 	if err := store.ReadJSON(file, &c.rec); err != nil {
 		if !errors.Is(err, fs.ErrNotExist) {
 			slog.Warn("earlier speed tests not used", "error", err)
@@ -165,7 +166,8 @@ func (c *Checker) Record(spec *core.ModelSpec, ch core.Choice, m core.Measuremen
 	return c.save()
 }
 
-// Measured returns the test results of a model on this computer, by variant. A
+// Measured returns the results of a model on this computer, by variant: those of
+// the test, with the speed of the clips that were made since. A
 // variant that was only tested with an unusually heavy or light voice shows the
 // latest of those results. The memory is never below the published figure, see
 // needed.
@@ -182,6 +184,9 @@ func (c *Checker) Measured(spec *core.ModelSpec) map[string]core.Measurement {
 					m, ok = other, true
 				}
 			}
+		}
+		if p, learned := c.book.Pace[base]; learned {
+			m.RTF, ok = p.RTF, true
 		}
 		if ok {
 			m.PeakMemory = needed(int64(v.PeakMemoryMB)*mb, m)
@@ -236,7 +241,10 @@ func (c *Checker) Estimate(spec *core.ModelSpec, ch core.Choice, audioSecs float
 func (c *Checker) figures(spec *core.ModelSpec, variant, voice string) figures {
 	var f figures
 	if v := spec.Variant(variant); v != nil {
-		f.peak, f.rtf = int64(v.PeakMemoryMB)*mb, v.RTF
+		f.peak = int64(v.PeakMemoryMB) * mb
+		if v.Suits(c.features) {
+			f.rtf = v.RTF
+		}
 	}
 	if v := spec.Voice(voice); v != nil {
 		if v.PeakMemoryMB > 0 {

@@ -298,6 +298,41 @@ func TestRedo(t *testing.T) {
 	}
 }
 
+// TestIncompletePart has the model get stuck in the second of three parts.
+func TestIncompletePart(t *testing.T) {
+	l := newLab(t)
+	l.speak(request(strings.Repeat("This sentence is here to learn from. ", 10)))
+	spec, err := l.opt.Catalog.Model("tone")
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := l.opt.Fit.Measured(spec)["full"].RTF
+	if before <= 0 {
+		t.Fatal("no speed was learned")
+	}
+	clip := l.speak(request("The first sentence is about this long. The second one is stuck for a while. The third one is about as long.")).Clip
+	if len(clip.Sections) != 3 || clip.Sections[0].Incomplete || !clip.Sections[1].Incomplete || clip.Sections[2].Incomplete {
+		t.Fatalf("%+v", clip.Sections)
+	}
+	if after := l.opt.Fit.Measured(spec)["full"].RTF; after > 3*before {
+		t.Errorf("being stuck changed the speed from %.4f to %.4f", before, after)
+	}
+	if _, err := l.Redo(clip.ID, 1, true); err != nil {
+		t.Fatal(err)
+	}
+	if u := l.end(); u.Clip == nil || u.Clip.Sections[1].Incomplete {
+		t.Errorf("after another try: %+v", u.Clip)
+	}
+}
+
+// TestSilentPart leaves out what the model did not say at all.
+func TestSilentPart(t *testing.T) {
+	u := newLab(t).speak(request("The first sentence is about this long. The second one is a silent one here."))
+	if u.Clip == nil || len(u.Clip.Sections) != 2 || u.Clip.Sections[0].Incomplete || !u.Clip.Sections[1].Incomplete {
+		t.Errorf("%+v", u.Clip)
+	}
+}
+
 func TestRedoTellsWhenNothingChanged(t *testing.T) {
 	l := newLab(t)
 	old := l.speak(request(threeParts)).Clip
@@ -400,6 +435,16 @@ func TestMeasure(t *testing.T) {
 	}
 }
 
+func TestThreads(t *testing.T) {
+	m := core.Machine{DefaultThreads: 4}
+	for _, c := range []struct{ chosen, model, want int }{{0, 0, 4}, {0, 1, 1}, {0, 8, 4}, {3, 1, 3}, {6, 0, 6}} {
+		p := &plan{spec: &core.ModelSpec{Threads: c.model}, settings: core.Settings{Threads: c.chosen}}
+		if got := threadsFor(p, m); got != c.want {
+			t.Errorf("chosen %d, for the model %d: got %d, want %d", c.chosen, c.model, got, c.want)
+		}
+	}
+}
+
 func TestModelStaysLoadedUntilIdle(t *testing.T) {
 	l := newLab(t)
 	loads, closes := engineLoads, engineCloses
@@ -407,6 +452,9 @@ func TestModelStaysLoadedUntilIdle(t *testing.T) {
 	l.speak(request("Hello again."))
 	if id, _ := l.Loaded(); id != "tone" || engineLoads != loads+1 {
 		t.Fatal(id, engineLoads-loads)
+	}
+	for l.Busy() { // for a moment after the last news
+		time.Sleep(time.Millisecond)
 	}
 	l.unloadIdle()
 	if err := l.Unloaded(t.Context(), func(context.Context) error { return nil }); err != nil { // waits its turn

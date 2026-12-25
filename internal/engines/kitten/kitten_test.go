@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/ethanpil/teeter-totter/internal/core"
+	"github.com/ethanpil/teeter-totter/internal/engines/enginekit"
 	"github.com/ethanpil/teeter-totter/internal/engines/enginekit/enginetest"
 	"github.com/ethanpil/teeter-totter/internal/engines/enginekit/misaki"
 	"github.com/ethanpil/teeter-totter/internal/engines/enginekit/styletts"
@@ -118,7 +119,7 @@ func TestVoicesMatchFiles(t *testing.T) {
 	spec := enginetest.Spec(t, "kitten")
 	for _, l := range spec.Languages {
 		want := voicesOf(spec, l.Code)
-		file, err := styletts.OnlyFile(enginetest.Options(t, spec, choose(spec, "standard", want[0])), ".npz")
+		file, err := enginekit.OnlyFile(enginetest.Options(t, spec, choose(spec, "standard", want[0])), "*.npz")
 		if err != nil {
 			t.Fatal(err)
 		}

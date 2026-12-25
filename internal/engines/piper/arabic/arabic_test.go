@@ -73,7 +73,7 @@ func TestAdd(t *testing.T) {
 	if err := ort.Init(""); err != nil {
 		t.Fatal(err)
 	}
-	v, err := Open(path, 2)
+	v, err := Open(t.Context(), path, 2)
 	if err != nil {
 		t.Fatal(err)
 	}

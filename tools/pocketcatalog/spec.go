@@ -86,11 +86,11 @@ var bundles = []bundle{
 
 func variants() []core.Variant {
 	// The memory is the most that 3000 characters needed with 2 threads, including
-	// taking in a recording. A ready-made voice needs up to 140 MB less.
+	// taking in a recording. A ready-made voice needs up to 300 MB less.
 	return []core.Variant{
 		{ID: standard, Label: "Standard", Help: "The makers' full model, compressed. The only one for languages other than English.", PeakMemoryMB: 700, RTF: 0.35, Recommended: true},
-		{ID: light, Label: "Light", Help: "English only. A quarter of the download, and about twice as fast.", PeakMemoryMB: 420, RTF: 0.18, Languages: []string{english}},
-		{ID: tiny, Label: "Very light", Help: "English only. For old computers.", PeakMemoryMB: 330, RTF: 0.12, Languages: []string{english}},
+		{ID: light, Label: "Light", Help: "English only. A quarter of the download, and about twice as fast.", PeakMemoryMB: 500, RTF: 0.18, Languages: []string{english}},
+		{ID: tiny, Label: "Very light", Help: "English only. For old computers.", PeakMemoryMB: 400, RTF: 0.12, Languages: []string{english}},
 	}
 }
 

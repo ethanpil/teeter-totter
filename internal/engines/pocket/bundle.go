@@ -9,6 +9,8 @@ import (
 	"math"
 	"os"
 	"strings"
+
+	"github.com/ethanpil/teeter-totter/internal/engines/enginekit"
 )
 
 // bundle is bundle.json: what the makers of the ONNX files wrote down about one
@@ -123,7 +125,7 @@ func parseVoice(b []byte, width int) (embedding, error) {
 	for i := range e.data {
 		e.data[i] = math.Float32frombits(binary.BigEndian.Uint32(b[4*i:]))
 	}
-	return e, checkFinite(e.data)
+	return e, enginekit.Finite(e.data)
 }
 
 func (e embedding) bytes() []byte {
@@ -134,15 +136,6 @@ func (e embedding) bytes() []byte {
 		b = binary.BigEndian.AppendUint32(b, math.Float32bits(v))
 	}
 	return b
-}
-
-func checkFinite(data []float32) error {
-	for _, v := range data {
-		if v-v != 0 {
-			return errors.New("the file holds numbers that are not finite")
-		}
-	}
-	return nil
 }
 
 // readVector reads a .npy file of NumPy with one row of numbers.
@@ -159,9 +152,5 @@ func readVector(file string, width int) ([]float32, error) {
 	if len(b) != size+4*width || !strings.Contains(string(b[fixed:size]), "'<f4'") {
 		return nil, fmt.Errorf("want %d numbers of 4 bytes in the NumPy file", width)
 	}
-	out := make([]float32, width)
-	for i := range out {
-		out[i] = math.Float32frombits(binary.LittleEndian.Uint32(b[size+4*i:]))
-	}
-	return out, checkFinite(out)
+	return enginekit.Floats(b[size:])
 }

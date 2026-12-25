@@ -56,5 +56,10 @@ func (m *ModelSpec) Control(id string) *Control {
 // Speaks reports whether a variant exists for a language.
 func (v *Variant) Speaks(language string) bool { return matches(v.Languages, language) }
 
+// Suits reports whether a processor with these features runs a variant well.
+func (v *Variant) Suits(features []string) bool {
+	return len(v.Needs) == 0 || slices.ContainsFunc(v.Needs, func(f string) bool { return slices.Contains(features, f) })
+}
+
 // Speaks reports whether a voice can be used for a language.
 func (v *Voice) Speaks(language string) bool { return matches(v.Languages, language) }

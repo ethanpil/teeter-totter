@@ -19,6 +19,9 @@ type ModelSpec struct {
 	Licence      Licence `json:"licence"`
 	SampleRate   int     `json:"sampleRate"`
 	PreferMirror bool    `json:"preferMirror"` // try our GitHub copy before Hugging Face
+	// Threads is how many processor threads to use unless the user chooses, for a
+	// model that hardly gains from more; 0 = as many as the app usually takes.
+	Threads int `json:"threads,omitempty"`
 
 	Languages       []Language `json:"languages"`
 	DefaultLanguage string     `json:"defaultLanguage"`
@@ -119,6 +122,10 @@ type Variant struct {
 	Recommended  bool    `json:"recommended"`
 	// Languages names the only languages that have this variant; empty = all.
 	Languages []string `json:"languages,omitempty"`
+	// Needs names features of a processor, as in Machine.Features. A computer
+	// without any of them can use the variant, but much more slowly than RTF says.
+	// Empty = every processor will do.
+	Needs []string `json:"needs,omitempty"`
 }
 
 type Voice struct {

@@ -5,10 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"math"
-	"path"
 	"slices"
 
 	"github.com/ethanpil/teeter-totter/internal/core"
+	"github.com/ethanpil/teeter-totter/internal/engines/enginekit"
 	"github.com/ethanpil/teeter-totter/internal/ort"
 )
 
@@ -50,14 +50,11 @@ func openModel(ctx context.Context, o core.LoadOptions) (_ *model, err error) {
 		{&m.estimator, "vector_estimator.onnx", []string{"noisy_latent", "text_emb", "style_ttl", "latent_mask", "text_mask", "current_step", "total_step"}, "denoised_latent"},
 		{&m.vocoder, "vocoder.onnx", []string{"latent"}, "wav_tts"},
 	} {
-		if err := ctx.Err(); err != nil {
-			return nil, err
-		}
-		file, err := findFile(o, part.file)
+		file, err := enginekit.OnlyFile(o, part.file)
 		if err != nil {
 			return nil, err
 		}
-		*part.session, err = ort.Open(file, ort.Options{Threads: o.Threads, Inputs: part.inputs, Outputs: []string{part.output}})
+		*part.session, err = ort.Open(ctx, file, ort.Options{Threads: o.Threads, Inputs: part.inputs, Outputs: []string{part.output}})
 		if err != nil {
 			return nil, err
 		}
@@ -65,31 +62,14 @@ func openModel(ctx context.Context, o core.LoadOptions) (_ *model, err error) {
 	return m, nil
 }
 
-// findFile returns where the file with this name is that the choice needs. The
-// versions of the model keep their files in different folders.
-func findFile(o core.LoadOptions, name string) (string, error) {
-	needed := o.Spec.Needed(o.Choice)
-	i := slices.IndexFunc(needed, func(f core.File) bool { return path.Base(f.Path) == name })
-	if i < 0 {
-		return "", fmt.Errorf("%s: no file %s for %+v", o.Spec.ID, name, o.Choice)
-	}
-	return o.File(needed[i].Path)
-}
-
 func (m *model) close() error {
-	var err error
-	for _, s := range []*ort.Session{m.duration, m.encoder, m.estimator, m.vocoder} {
-		if s != nil {
-			err = errors.Join(err, s.Close())
-		}
-	}
-	return err
+	return errors.Join(m.duration.Close(), m.encoder.Close(), m.estimator.Close(), m.vocoder.Close())
 }
 
 // request is one text for the model.
 type request struct {
 	ids   []int64
-	voice voice
+	voice []float32
 	steps int
 	speed float64
 	seed  uint64

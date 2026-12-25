@@ -8,6 +8,7 @@ import (
 	"math"
 
 	"github.com/ethanpil/teeter-totter/internal/core"
+	"github.com/ethanpil/teeter-totter/internal/engines/enginekit"
 	"github.com/ethanpil/teeter-totter/internal/engines/enginekit/misaki"
 	"github.com/ethanpil/teeter-totter/internal/engines/enginekit/styletts"
 )
@@ -23,7 +24,7 @@ const (
 )
 
 func open(ctx context.Context, o core.LoadOptions) (core.Engine, error) {
-	file, err := styletts.OnlyFile(o, ".npz")
+	file, err := enginekit.OnlyFile(o, "*.npz")
 	if err != nil {
 		return nil, fmt.Errorf("loading Kitten: %w", err)
 	}
@@ -37,14 +38,14 @@ func open(ctx context.Context, o core.LoadOptions) (core.Engine, error) {
 		Row:      func(framed int) int { return framed - 1 },
 		Longest:  longest,
 		Cut:      cut,
-		Voice: func(in core.Input) (styletts.Voice, error) {
+		Voice: func(in core.Input) ([]float32, error) {
 			if in.Language != o.Choice.Language {
 				return nil, fmt.Errorf("kitten: loaded for %s, asked for %s", o.Choice.Language, in.Language)
 			}
 			if v := voices[in.Voice]; v != nil {
 				return v, nil
 			}
-			return nil, styletts.UnknownVoice(o.Spec, in.Voice)
+			return nil, enginekit.UnknownVoice(o.Spec, in.Voice)
 		},
 	})
 	if err != nil {

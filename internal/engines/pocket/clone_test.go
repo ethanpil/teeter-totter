@@ -1,7 +1,6 @@
 package pocket
 
 import (
-	"bytes"
 	"errors"
 	"math"
 	"os"
@@ -12,7 +11,6 @@ import (
 
 	"github.com/ethanpil/teeter-totter/internal/core"
 	"github.com/ethanpil/teeter-totter/internal/engines/enginekit/enginetest"
-	"github.com/ethanpil/teeter-totter/internal/sound"
 )
 
 // tone is loud for the first 60 % and nearly silent after that, as in the
@@ -71,112 +69,24 @@ func TestShorten(t *testing.T) {
 
 func TestLoadRecording(t *testing.T) {
 	c := cloner{bundle: &bundle{SampleRate: 24000, SamplesPerFrame: 1920}}
-	pcm, err := c.load(writeRecording(t, t.TempDir(), tone(1.003)), recording{10, true})
+	pcm, err := c.load(enginetest.Recording(t, t.TempDir(), tone(1.003), 24000), recording{10, true})
 	if err != nil || len(pcm) != 17280 {
 		t.Errorf("%d samples, %v", len(pcm), err)
 	}
-	pcm, err = c.load(writeRecording(t, t.TempDir(), tone(0.5)), recording{10, false})
+	pcm, err = c.load(enginetest.Recording(t, t.TempDir(), tone(0.5), 24000), recording{10, false})
 	if err != nil || len(pcm) != 7*1920 {
 		t.Errorf("%d samples, %v", len(pcm), err)
 	}
 	for name, file := range map[string]string{
 		"missing": filepath.Join(t.TempDir(), "gone.wav"),
 		"damaged": write(t, "a.wav", []byte("RIFF")),
-		"empty":   writeRecording(t, t.TempDir(), nil),
+		"empty":   enginetest.Recording(t, t.TempDir(), nil, 24000),
 	} {
 		var forPeople *core.UserError
 		if _, err := c.load(file, recording{10, true}); !errors.As(err, &forPeople) {
 			t.Errorf("%s: got %v", name, err)
 		}
 	}
-}
-
-func writeRecording(t *testing.T, dir string, pcm []float32) string {
-	t.Helper()
-	path := filepath.Join(dir, "Großmutter 声.wav")
-	f, err := os.Create(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	w, err := sound.NewWAVWriter(f, 24000)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := errors.Join(w.WriteFloat32(pcm), w.Close(), f.Close()); err != nil {
-		t.Fatal(err)
-	}
-	return path
-}
-
-func TestCache(t *testing.T) {
-	folder := filepath.Join(t.TempDir(), "Zoë")
-	if err := os.Mkdir(folder, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	file := filepath.Join(folder, "pocket.bin")
-	key := cacheKey("abc", []float32{1, 2})
-	voice := embedding{2, []float32{1, 2, 3, 4}}
-	if err := writeCache(file, key, voice); err != nil {
-		t.Fatal(err)
-	}
-	if v, err := readCache(file, key, 2); err != nil || !slices.Equal(v.data, voice.data) {
-		t.Fatalf("got %v, %v", v, err)
-	}
-	for name, other := range map[string][]byte{"recording": cacheKey("abc", []float32{1, 3}), "encoder": cacheKey("abd", []float32{1, 2})} {
-		if _, err := readCache(file, other, 2); err == nil {
-			t.Errorf("another %s: no error", name)
-		}
-	}
-	good, err := os.ReadFile(file)
-	if err != nil {
-		t.Fatal(err)
-	}
-	flipped := bytes.Clone(good)
-	flipped[len(flipped)-1] ^= 1
-	for name, bad := range map[string][]byte{"empty": nil, "cut": good[:len(good)-4], "only the key": good[:32], "one bit": flipped} {
-		if _, err := readCache(write(t, "x.bin", bad), key, 2); err == nil {
-			t.Errorf("%s: no error", name)
-		}
-	}
-}
-
-// TestDeletedVoice has a voice deleted while it is encoded.
-func TestDeletedVoice(t *testing.T) {
-	folder := filepath.Join(t.TempDir(), "voice")
-	err := writeCache(filepath.Join(folder, "cache", "pocket.bin"), []byte("key"), embedding{1, []float32{1}})
-	if _, back := os.Stat(folder); err == nil || !errors.Is(back, os.ErrNotExist) {
-		t.Errorf("the voice came back: %v, %v", err, back)
-	}
-}
-
-// pitch is the middle of the pitches found in stretches of 40 ms.
-func pitch(pcm []float32) float64 {
-	const rate, size = 24000, 960
-	var found []float64
-	for from := 0; from+2*size <= len(pcm); from += size {
-		if rms(pcm[from:from+size]) < 0.03 {
-			continue
-		}
-		best, lag := 0.0, 0
-		for l := rate / 400; l <= rate/60; l++ {
-			product, a, b := 0.0, 0.0, 0.0
-			for i := from; i < from+size; i++ {
-				x, y := float64(pcm[i]), float64(pcm[i+l])
-				product, a, b = product+x*y, a+x*x, b+y*y
-			}
-			if r := product / math.Sqrt(a*b+1e-9); r > best+0.02 { // the shortest of equals
-				best, lag = r, l
-			}
-		}
-		if best > 0.7 {
-			found = append(found, rate/float64(lag))
-		}
-	}
-	if len(found) == 0 {
-		return 0
-	}
-	slices.Sort(found)
-	return found[len(found)/2]
 }
 
 const sentence = "The old lighthouse keeper walked slowly down to the harbour, and waited for the evening train."
@@ -194,10 +104,10 @@ func TestClone(t *testing.T) {
 				in.Voice = id
 				original, _ := enginetest.Speak(t, e, in)
 				dir := t.TempDir()
-				in.Voice, in.Clone = "", &core.Clone{ID: id, WAV: writeRecording(t, dir, original), CacheDir: dir}
+				in.Voice, in.Clone = "", &core.Clone{ID: id, WAV: enginetest.Recording(t, dir, original, 24000), CacheDir: dir}
 				in.Spans[0].Text = "Nobody had thought to bring an umbrella."
 				copied, _ := enginetest.Speak(t, e, in)
-				was, is := pitch(original), pitch(copied)
+				was, is := enginetest.Pitch(original, 24000), enginetest.Pitch(copied, 24000)
 				t.Logf("%s: pitch %.0f Hz, copied %.0f Hz", id, was, is)
 				if is < was*0.8 || is > was*1.25 {
 					t.Errorf("%s: pitch %v, want about %v", id, is, was)
@@ -229,7 +139,7 @@ func TestCloneCache(t *testing.T) {
 		return find(path)
 	}
 	dir := t.TempDir()
-	recorded := writeRecording(t, dir, tone(6))
+	recorded := enginetest.Recording(t, dir, tone(6), 24000)
 	cache := filepath.Join(dir, "cache")
 	if err := os.Mkdir(cache, 0o755); err != nil {
 		t.Fatal(err)

@@ -18,7 +18,7 @@ const (
 )
 
 // readVoices reads an .npz file of NumPy: a ZIP archive with one table per voice.
-func readVoices(file string) (map[string]styletts.Voice, error) {
+func readVoices(file string) (map[string][]float32, error) {
 	z, err := zip.OpenReader(file)
 	if err != nil {
 		return nil, err
@@ -27,7 +27,7 @@ func readVoices(file string) (map[string]styletts.Voice, error) {
 	if len(z.File) > maxVoices {
 		return nil, fmt.Errorf("%d voices are too many", len(z.File))
 	}
-	voices := map[string]styletts.Voice{}
+	voices := map[string][]float32{}
 	for _, f := range z.File {
 		voice, err := readVoice(f)
 		if err != nil {
@@ -38,7 +38,7 @@ func readVoices(file string) (map[string]styletts.Voice, error) {
 	return voices, nil
 }
 
-func readVoice(f *zip.File) (voice styletts.Voice, err error) {
+func readVoice(f *zip.File) (voice []float32, err error) {
 	r, err := f.Open()
 	if err != nil {
 		return nil, err

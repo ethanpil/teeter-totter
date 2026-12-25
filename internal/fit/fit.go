@@ -64,8 +64,11 @@ func (c *Checker) Model(spec *core.ModelSpec, all []*core.ModelSpec, held int64)
 	}
 	best = c.best(spec, fits)
 	for id, f := range fits {
-		if f.Level == Blocked {
+		switch {
+		case f.Level == Blocked:
 			fits[id] = c.suggest(m, spec, best, fits, all, f)
+		case f.Level == Good && !spec.Variant(id).Suits(c.features) && c.figures(spec, id, "").rtf == 0:
+			fits[id] = c.unsuited(spec, best, f)
 		}
 	}
 	return fits, best, nil
@@ -103,8 +106,8 @@ func usableMemory(m core.Machine) int64 {
 	return m.FreeMemory
 }
 
-// best picks the recommended variant, unless it does not fit, or tests on this
-// computer show that another one is clearly faster.
+// best picks the recommended variant, unless it does not fit or suit the
+// processor, or tests on this computer show that another one is clearly faster.
 func (c *Checker) best(spec *core.ModelSpec, fits map[string]core.Fit) string {
 	var usable []core.Variant
 	for _, v := range spec.Variants {
@@ -114,6 +117,9 @@ func (c *Checker) best(spec *core.ModelSpec, fits map[string]core.Fit) string {
 	}
 	if len(usable) == 0 {
 		usable = spec.Variants
+	}
+	if suited := slices.DeleteFunc(slices.Clone(usable), func(v core.Variant) bool { return !v.Suits(c.features) }); len(suited) > 0 {
+		usable = suited
 	}
 	recommended := slices.IndexFunc(usable, func(v core.Variant) bool { return v.Recommended })
 	pick := usable[max(recommended, 0)]
@@ -130,6 +136,17 @@ func (c *Checker) best(spec *core.ModelSpec, fits map[string]core.Fit) string {
 		}
 	}
 	return pick.ID
+}
+
+// unsuited warns about a variant that is made for other processors.
+func (c *Checker) unsuited(spec *core.ModelSpec, best string, f core.Fit) core.Fit {
+	f.Level = Slow
+	f.Message = "Slow on this computer, because this version is made for newer processors."
+	if v := spec.Variant(best); v.Suits(c.features) {
+		f.Suggestion = spec.ID
+		f.Message += fmt.Sprintf(" The version %q is faster here.", v.Label)
+	}
+	return f
 }
 
 // suggest adds what to use instead of a variant that does not fit.

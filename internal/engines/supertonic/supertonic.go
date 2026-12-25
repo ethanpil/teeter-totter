@@ -15,6 +15,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/ethanpil/teeter-totter/internal/core"
+	"github.com/ethanpil/teeter-totter/internal/engines/enginekit"
 	"github.com/ethanpil/teeter-totter/internal/engines/enginekit/styletts"
 )
 
@@ -36,7 +37,7 @@ type engine struct {
 	spec    *core.ModelSpec
 	model   *model
 	indexer indexer
-	voices  voices
+	voices  enginekit.Voices
 }
 
 func open(ctx context.Context, o core.LoadOptions) (core.Engine, error) {
@@ -50,12 +51,12 @@ func open(ctx context.Context, o core.LoadOptions) (core.Engine, error) {
 	}
 	return &engine{
 		spec: o.Spec, model: m, indexer: characters,
-		voices: voices{spec: o.Spec, file: o.File, loaded: map[string]voice{}},
+		voices: enginekit.Voices{Options: o, Extension: ".json", Parse: parseVoice},
 	}, nil
 }
 
 func readIndexer(o core.LoadOptions) (indexer, error) {
-	file, err := findFile(o, "unicode_indexer.json")
+	file, err := enginekit.OnlyFile(o, "unicode_indexer.json")
 	if err != nil {
 		return nil, err
 	}
@@ -109,7 +110,7 @@ func (e *engine) Speak(ctx context.Context, in core.Input, emit func([]float32) 
 
 // request turns the settings into what the model takes, without the text.
 func (e *engine) request(in core.Input) (request, error) {
-	v, err := e.voices.of(in)
+	v, err := e.voices.Of(in)
 	if err != nil {
 		return request{}, err
 	}

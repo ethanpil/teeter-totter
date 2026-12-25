@@ -13,6 +13,8 @@ import (
 	"testing"
 	"time"
 
+	onnx "github.com/yalue/onnxruntime_go"
+
 	"github.com/ethanpil/teeter-totter/internal/bundle"
 	"github.com/ethanpil/teeter-totter/internal/core"
 )
@@ -31,7 +33,7 @@ func start(t testing.TB) {
 func open(t testing.TB, name string, o Options) *Session {
 	t.Helper()
 	start(t)
-	s, err := Open(filepath.Join("testdata", name), o)
+	s, err := Open(t.Context(), filepath.Join("testdata", name), o)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -119,12 +121,44 @@ func TestModelInfoDamaged(t *testing.T) {
 
 func TestOpenErrors(t *testing.T) {
 	start(t)
-	if _, err := Open("testdata/steps.onnx", Options{Inputs: []string{"x", "nope"}}); err == nil || !strings.Contains(err.Error(), "nope") {
+	if _, err := Open(t.Context(), "testdata/steps.onnx", Options{Inputs: []string{"x", "nope"}}); err == nil || !strings.Contains(err.Error(), "nope") {
 		t.Error("unknown input:", err)
 	}
-	if _, err := Open("testdata/none.onnx", Options{}); !errors.Is(err, fs.ErrNotExist) {
+	if _, err := Open(t.Context(), "testdata/none.onnx", Options{}); !errors.Is(err, fs.ErrNotExist) {
 		t.Error("missing file:", err)
 	}
+}
+
+// TestCancelledLoad holds up a load in the place where ONNX Runtime would work.
+func TestCancelledLoad(t *testing.T) {
+	start(t)
+	begun, goOn := make(chan struct{}), make(chan struct{})
+	slow := Options{Configure: func(*onnx.SessionOptions) error {
+		close(begun)
+		<-goOn
+		return nil
+	}}
+	ctx, cancel := context.WithCancel(t.Context())
+	go func() {
+		<-begun
+		cancel()
+	}()
+	if s, err := Open(ctx, "testdata/steps.onnx", slow); !errors.Is(err, context.Canceled) || s != nil {
+		t.Fatalf("got %v, %v", s, err)
+	}
+	short, stop := context.WithTimeout(t.Context(), 50*time.Millisecond)
+	defer stop()
+	if err := Settled(short); !errors.Is(err, context.DeadlineExceeded) {
+		t.Errorf("settled while a model was being loaded: %v", err)
+	}
+	if _, err := Open(short, "testdata/steps.onnx", Options{}); !errors.Is(err, context.DeadlineExceeded) {
+		t.Errorf("two models were loaded at once: %v", err)
+	}
+	close(goOn)
+	if err := Settled(t.Context()); err != nil {
+		t.Error(err)
+	}
+	open(t, "steps.onnx", Options{})
 }
 
 func TestRunNamed(t *testing.T) {

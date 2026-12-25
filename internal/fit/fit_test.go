@@ -137,6 +137,15 @@ func TestMeasuredWithHeavyVoiceOnly(t *testing.T) {
 	}
 }
 
+func TestMeasuredFollowsTheClips(t *testing.T) {
+	b := newBench(t, computer(8, 6))
+	spec := model("m", 500, 0.5)
+	b.Learn(spec, full("ann"), 60, 120)
+	if m := b.Measured(spec)["full"]; m.RTF != 2 || m.PeakMemory != 500*mb {
+		t.Errorf("%+v", m)
+	}
+}
+
 func TestEstimatesLearn(t *testing.T) {
 	b := newBench(t, computer(8, 6))
 	spec := model("m", 500, 0.5)
@@ -192,6 +201,44 @@ func TestBestVariant(t *testing.T) {
 		}
 		if _, best, err := b.Model(c.spec, nil, 0); best != c.want || err != nil {
 			t.Errorf("%s: %q %v", c.name, best, err)
+		}
+	}
+}
+
+func TestProcessor(t *testing.T) {
+	spec := model("m", 500, 0.5)
+	spec.Variants[0].Needs = []string{"AVX2", "DOTPROD"}
+	alone := *spec
+	spec.Variants = append(spec.Variants, core.Variant{ID: "plain", Label: "Plain", PeakMemoryMB: 700, RTF: 0.9})
+	for _, c := range []struct {
+		name     string
+		features []string
+		spec     *core.ModelSpec
+		measured float64
+		best     string
+		message  string // about "full"
+	}{
+		{"new processor", []string{"AVX", "AVX2"}, spec, 0, "full", ""},
+		{"Apple Silicon", []string{"DOTPROD"}, spec, 0, "full", ""},
+		{"old processor", []string{"AVX"}, spec, 0, "plain", `made for newer processors. The version "Plain" is faster here.`},
+		{"no other version", []string{"AVX"}, &alone, 0, "full", "made for newer processors."},
+		{"the test tells more", []string{"AVX"}, spec, 3, "plain", "one minute of speech takes about 3 minutes"},
+		{"faster than expected", []string{"AVX"}, spec, 0.8, "plain", ""},
+	} {
+		m := computer(8, 8)
+		m.Features = c.features
+		b := newBench(t, m)
+		if c.measured > 0 {
+			b.Record(c.spec, full(""), core.Measurement{RTF: c.measured, PeakMemory: gb})
+		}
+		fits, best, err := b.Model(c.spec, nil, 0)
+		got := fits["full"]
+		if err != nil || best != c.best || !strings.HasSuffix(strings.TrimSuffix(got.Message, " to make."), c.message) || (c.message == "") != (got.Level == Good) {
+			t.Errorf("%s: %q %+v %v", c.name, best, got, err)
+		}
+		secs, _ := b.Estimate(c.spec, full(""), 10, false)
+		if known := secs >= 0; known != (c.message == "" || c.measured > 0) {
+			t.Errorf("%s: estimate %v", c.name, secs)
 		}
 	}
 }

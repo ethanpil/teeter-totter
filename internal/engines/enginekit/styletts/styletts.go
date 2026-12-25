@@ -8,7 +8,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -34,7 +33,7 @@ type Recipe struct {
 	// KeepMemory lets the model hold on to its memory between parts.
 	KeepMemory bool
 	// Voice returns the voice, or the mix of voices, of a request.
-	Voice func(in core.Input) (Voice, error)
+	Voice func(in core.Input) ([]float32, error)
 }
 
 // Engine implements core.Engine. Its controls are "speed" and "part_length".
@@ -47,35 +46,18 @@ type Engine struct {
 
 // Open loads the only ONNX file that the choice needs.
 func Open(ctx context.Context, o core.LoadOptions, r Recipe) (*Engine, error) {
-	file, err := OnlyFile(o, ".onnx")
+	file, err := enginekit.OnlyFile(o, "*.onnx")
 	if err != nil {
 		return nil, err
 	}
 	if err := enginekit.StartEspeak(o.DataDir); err != nil {
 		return nil, err
 	}
-	if err := ctx.Err(); err != nil {
-		return nil, err
-	}
-	m, err := openModel(file, o.Threads, r.KeepMemory)
+	m, err := openModel(ctx, file, o.Threads, r.KeepMemory)
 	if err != nil {
 		return nil, err
 	}
 	return &Engine{recipe: r, spec: o.Spec, model: m, phonemizers: map[string]*misaki.Phonemizer{}}, nil
-}
-
-// OnlyFile returns where the one file with an extension is that a choice needs.
-func OnlyFile(o core.LoadOptions, extension string) (string, error) {
-	var found []string
-	for _, f := range o.Spec.Needed(o.Choice) {
-		if path.Ext(f.Path) == extension {
-			found = append(found, f.Path)
-		}
-	}
-	if len(found) != 1 {
-		return "", fmt.Errorf("%s: want one %s file for %+v, got %q", o.Spec.ID, extension, o.Choice, found)
-	}
-	return o.File(found[0])
 }
 
 // Unsupported is core.EngineType.Unsupported for these models.
@@ -132,12 +114,12 @@ func (e *Engine) Speak(ctx context.Context, in core.Input, emit func([]float32) 
 	return trace, nil
 }
 
-func (e *Engine) say(ctx context.Context, ids []int64, voice Voice, in core.Input, emit func([]float32) error) error {
+func (e *Engine) say(ctx context.Context, ids []int64, voice []float32, in core.Input, emit func([]float32) error) error {
 	speed := in.Setting("speed", 1)
 	if !(speed > 0) {
 		return fmt.Errorf("%s: speed %v must be above 0", e.spec.ID, speed)
 	}
-	sound, err := e.model.run(ctx, ids, voice.row(e.recipe.Row(len(ids))), float32(speed))
+	sound, err := e.model.run(ctx, ids, row(voice, e.recipe.Row(len(ids))), float32(speed))
 	if err != nil {
 		return err
 	}
@@ -192,11 +174,6 @@ func notes(r misaki.Result) []string {
 	return out
 }
 
-// UnknownVoice is the error for a voice that a model does not have.
-func UnknownVoice(spec *core.ModelSpec, id string) error {
-	return core.Userf(nil, "%s has no voice called %q. Choose another voice.", spec.Name, id)
-}
-
 // Sound is what a model returns for one part.
 type Sound struct {
 	PCM []float32
@@ -207,11 +184,11 @@ type Sound struct {
 
 type model struct{ session *ort.Session }
 
-func openModel(file string, threads int, keepMemory bool) (*model, error) {
+func openModel(ctx context.Context, file string, threads int, keepMemory bool) (*model, error) {
 	if err := ort.Init(""); err != nil {
 		return nil, err
 	}
-	s, err := ort.Open(file, ort.Options{
+	s, err := ort.Open(ctx, file, ort.Options{
 		Threads: threads, KeepMemory: keepMemory, Inputs: []string{"input_ids", "style", "speed"},
 	})
 	if err != nil {

@@ -130,6 +130,7 @@ func (rec *recording) replace(ctx context.Context, old *core.Clip, section int, 
 	next := *old
 	next.Sections = slices.Clone(old.Sections)
 	next.Sections[section].Seed = seed
+	next.Sections[section].Incomplete = slices.ContainsFunc(rec.trace.Sections, func(s core.SectionTrace) bool { return s.Incomplete })
 	if err := rec.join(ctx, target, rate, files, &next); err != nil {
 		return nil, err
 	}
@@ -236,6 +237,7 @@ func replaceTrace(old *core.JobTrace, section int, made []core.SectionTrace) *co
 		merged.AudioSecs += m.AudioSecs
 		merged.SpentSecs += m.SpentSecs
 		merged.PrepareSecs += m.PrepareSecs
+		merged.Incomplete = merged.Incomplete || m.Incomplete
 	}
 	merged.Source = old.Sections[section].Source
 	next := *old

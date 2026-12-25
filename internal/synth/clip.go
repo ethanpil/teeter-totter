@@ -7,12 +7,14 @@ import (
 	"math/rand/v2"
 	"os"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/ethanpil/teeter-totter/internal/core"
 	"github.com/ethanpil/teeter-totter/internal/fit"
 	"github.com/ethanpil/teeter-totter/internal/lame"
 	"github.com/ethanpil/teeter-totter/internal/library"
+	"github.com/ethanpil/teeter-totter/internal/ort"
 	"github.com/ethanpil/teeter-totter/internal/store"
 	"github.com/ethanpil/teeter-totter/internal/sysinfo"
 	"github.com/ethanpil/teeter-totter/internal/text"
@@ -104,13 +106,14 @@ func (r *Runner) load(ctx context.Context, p *plan) (engine core.Engine, secs fl
 	if err := r.findClone(p); err != nil {
 		return nil, 0, 0, err
 	}
+	if err := ort.Settled(ctx); err != nil { // its memory must count as free again
+		return nil, 0, 0, err
+	}
 	m, err := r.opt.Fit.Machine()
 	if err != nil {
 		return nil, 0, 0, err
 	}
-	if threads = p.settings.Threads; threads == 0 {
-		threads = m.DefaultThreads
-	}
+	threads = threadsFor(p, m)
 	// The engine outlives this job, and so must the function that finds files.
 	files, err := r.opt.Catalog.Files(r.ctx, p.spec.ID)
 	if err != nil {
@@ -128,6 +131,18 @@ func (r *Runner) load(ctx context.Context, p *plan) (engine core.Engine, secs fl
 	}
 	engine, secs, err = r.slot.load(ctx, o, p.engine)
 	return engine, secs, threads, err
+}
+
+// threadsFor is the number that the person chose, or else what suits the computer
+// and the model.
+func threadsFor(p *plan, m core.Machine) int {
+	switch {
+	case p.settings.Threads > 0:
+		return p.settings.Threads
+	case p.spec.Threads > 0:
+		return min(p.spec.Threads, m.DefaultThreads)
+	}
+	return m.DefaultThreads
 }
 
 func (r *Runner) checkDisk(need int64) error {
@@ -188,8 +203,9 @@ func (rec *recording) speak(ctx context.Context, s text.Section, seed int64) (pc
 		return nil, err
 	}
 	trim.finish()
+	tr.Incomplete = tr.Incomplete || len(pcm) == 0
 	secs := float64(len(pcm)) / float64(rec.rate)
-	rec.pr.endSection(spent, secs)
+	rec.pr.endSection(spent, secs, tr.Incomplete)
 	rec.trace.Sections = append(rec.trace.Sections, core.SectionTrace{Trace: tr, Source: s.Source, AudioSecs: secs, SpentSecs: spent})
 	return pcm, nil
 }
@@ -289,7 +305,8 @@ func (c *newClip) addSections(ctx context.Context) error {
 		if err != nil {
 			return err
 		}
-		if err := c.add(s, pcm, seed+int64(i)); err != nil {
+		made := core.Section{Text: s.Source, Seed: seed + int64(i), CanRedo: c.keep, Incomplete: c.trace.Sections[i].Incomplete}
+		if err := c.add(s, pcm, made); err != nil {
 			return store.SaveError(err, "the clip", c.r.opt.Library.Dir())
 		}
 		c.note()
@@ -298,7 +315,8 @@ func (c *newClip) addSections(ctx context.Context) error {
 	return nil
 }
 
-func (c *newClip) add(s text.Section, pcm []float32, seed int64) error {
+// add appends a part to the clip, with the silence around it.
+func (c *newClip) add(s text.Section, pcm []float32, made core.Section) error {
 	i := len(c.clip.Sections)
 	if c.keep {
 		if err := writeWAV(c.r.opt.Library.SectionFile(c.clip.ID, i), c.rate, pcm); err != nil {
@@ -308,24 +326,20 @@ func (c *newClip) add(s text.Section, pcm []float32, seed int64) error {
 	if err := c.out.silence(s.PauseBefore); err != nil {
 		return err
 	}
-	start := c.out.seconds()
+	made.Start = c.out.seconds()
 	if err := c.out.write(pcm); err != nil {
 		return err
 	}
-	c.clip.Sections = append(c.clip.Sections, core.Section{
-		Text: s.Source, Start: start, Seconds: c.out.seconds() - start, Seed: seed, CanRedo: c.keep,
-	})
+	made.Seconds = c.out.seconds() - made.Start
+	c.clip.Sections = append(c.clip.Sections, made)
 	return c.out.silence(s.PauseAfter)
 }
 
 // save closes the file and puts it into the history. cause is why the work
 // ended early, or nil.
 func (c *newClip) save(cause error) (*core.Clip, error) {
-	speech, spent := 0.0, 0.0
-	for _, s := range c.trace.Sections[:len(c.clip.Sections)] {
-		speech += s.AudioSecs
-		spent += s.SpentSecs
-	}
+	made := c.trace.Sections[:len(c.clip.Sections)]
+	speech, spent := total(made)
 	if cause == nil && speech == 0 {
 		cause = core.Userf(nil, "The model made no sound for this text. Check the language and the settings.")
 	}
@@ -344,7 +358,7 @@ func (c *newClip) save(cause error) (*core.Clip, error) {
 	if err != nil {
 		return nil, errors.Join(cause, err, c.discard())
 	}
-	c.r.learn(c.p, speech, spent)
+	c.r.learn(c.p, made)
 	return &added, cause
 }
 
@@ -361,8 +375,19 @@ func (c *newClip) dropSections() {
 	}
 }
 
-// learn improves later time estimates.
-func (r *Runner) learn(p *plan, speech, spent float64) {
+// total adds up seconds of speech and of work.
+func total(sections []core.SectionTrace) (speech, spent float64) {
+	for _, s := range sections {
+		speech += s.AudioSecs
+		spent += s.SpentSecs
+	}
+	return speech, spent
+}
+
+// learn improves later time estimates. Incomplete parts do not count: most of the
+// work may have gone into silence, which was trimmed.
+func (r *Runner) learn(p *plan, sections []core.SectionTrace) {
+	speech, spent := total(slices.DeleteFunc(slices.Clone(sections), func(s core.SectionTrace) bool { return s.Incomplete }))
 	if err := r.opt.Fit.Learn(p.spec, p.choice, speech, spent); err != nil {
 		slog.Warn("speed not remembered", "error", err)
 	}

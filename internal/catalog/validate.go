@@ -27,6 +27,9 @@ var (
 	asset    = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._+-]*$`)
 )
 
+// features are the words that sysinfo has for what a processor can do.
+var features = []string{"AVX", "AVX2", "AVX512", "VNNI", "DOTPROD"}
+
 // checker collects problems, each naming the place in the file.
 type checker struct {
 	spec     *core.ModelSpec
@@ -68,6 +71,7 @@ func (c *checker) basics() {
 	c.want(s.Licence.Name != "", "licence.name is missing")
 	c.optionalURL("licence.url", s.Licence.URL)
 	c.optionalURL("homepage", s.Homepage)
+	c.want(s.Threads >= 0, "threads is below 0")
 	c.want(plausibleRate(s.SampleRate), "sampleRate %d: use a value from 8000 to 96000", s.SampleRate)
 	c.want(s.Chunk.Target > 0 && s.Chunk.Max >= s.Chunk.Target, "chunk: target must be above 0 and max at least as large")
 	c.want(s.Chunk.Gap >= 0 && s.Chunk.Gap <= 5, "chunk.gap %v: use 0 to 5 seconds", s.Chunk.Gap)
@@ -120,6 +124,7 @@ func (c *checker) variants() {
 		c.want(v.PeakMemoryMB > 0, "variant %q: peakMemoryMB is missing", v.ID)
 		c.want(v.RTF >= 0, "variant %q: rtf is below 0", v.ID)
 		c.known(fmt.Sprintf("variant %q", v.ID), "language", v.Languages, func(id string) bool { return s.Language(id) != nil })
+		c.known(fmt.Sprintf("variant %q: needs", v.ID), "processor feature", v.Needs, func(id string) bool { return slices.Contains(features, id) })
 		if v.Recommended {
 			recommended++
 		}

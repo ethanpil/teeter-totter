@@ -1,6 +1,7 @@
-// Package enginekit holds what several engines need: turning the spans of a
-// section into phonemes with espeak-ng, cleaning typed IPA, and telling which
-// letters a voice cannot read. Test helpers are in enginetest.
+// Package enginekit holds what several engines need: phonemes from espeak-ng,
+// typed IPA, the letters a voice cannot read, voices that are files of numbers,
+// voices made from recordings, noise from a seed, and splitting text into the
+// pieces of a tokenizer. Test helpers are in enginetest.
 package enginekit
 
 import (

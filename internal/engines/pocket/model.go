@@ -4,10 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"path"
-	"strings"
 
 	"github.com/ethanpil/teeter-totter/internal/core"
+	"github.com/ethanpil/teeter-totter/internal/engines/enginekit"
 	"github.com/ethanpil/teeter-totter/internal/ort"
 )
 
@@ -42,17 +41,6 @@ type model struct {
 	fresh   *ort.State // of sound, before the first frame
 }
 
-// findFile returns the file whose name starts with stem, among those that the
-// choice needs.
-func findFile(o core.LoadOptions, stem string) (string, error) {
-	for _, f := range o.Spec.Needed(o.Choice) {
-		if strings.HasPrefix(path.Base(f.Path), stem) {
-			return o.File(f.Path)
-		}
-	}
-	return "", fmt.Errorf("the description of %s has no %s for %s", o.Spec.ID, stem, o.Choice.Language)
-}
-
 func openModel(ctx context.Context, o core.LoadOptions) (m *model, err error) {
 	m = &model{}
 	defer func() {
@@ -67,23 +55,20 @@ func openModel(ctx context.Context, o core.LoadOptions) (m *model, err error) {
 		return m, err
 	}
 	for _, s := range []struct {
-		stem    string
+		pattern string
 		threads int
 		to      **ort.Session
 	}{
-		{"text_conditioner", 1, &m.text},
-		{"flow_lm_main", o.Threads, &m.speech},
-		{"flow_lm_flow", 1, &m.flow},
-		{"mimi_decoder", o.Threads, &m.sound},
+		{"text_conditioner*", 1, &m.text},
+		{"flow_lm_main*", o.Threads, &m.speech},
+		{"flow_lm_flow*", 1, &m.flow},
+		{"mimi_decoder*", o.Threads, &m.sound},
 	} {
-		if err := ctx.Err(); err != nil {
-			return m, err
-		}
-		file, err := findFile(o, s.stem)
+		file, err := enginekit.OnlyFile(o, s.pattern)
 		if err != nil {
 			return m, err
 		}
-		if *s.to, err = ort.Open(file, ort.Options{Threads: s.threads}); err != nil {
+		if *s.to, err = ort.Open(ctx, file, ort.Options{Threads: s.threads}); err != nil {
 			return m, err
 		}
 	}
@@ -99,26 +84,13 @@ func (m *model) check() error {
 	if m.FlowType == flowSteps {
 		flow = append(flow, "s", "t")
 	}
-	for _, s := range []struct {
-		name            string
-		session         *ort.Session
-		inputs, outputs []string
-	}{
-		{"text", m.text, []string{"token_ids"}, []string{"embeddings"}},
-		{"speech", m.speech, []string{"sequence", "text_embeddings"}, []string{"conditioning", "eos_logit"}},
-		{"flow", m.flow, flow, nil}, // its only output has different names
-		{"sound", m.sound, []string{"latent"}, []string{"audio"}},
-	} {
-		for _, name := range s.inputs {
-			if s.session.Input(name) < 0 {
-				return fmt.Errorf("the %s network has no input %q", s.name, name)
-			}
-		}
-		for _, name := range s.outputs {
-			if s.session.Output(name) < 0 {
-				return fmt.Errorf("the %s network has no output %q", s.name, name)
-			}
-		}
+	if err := errors.Join(
+		m.text.Require([]string{"token_ids"}, []string{"embeddings"}),
+		m.speech.Require([]string{"sequence", "text_embeddings"}, []string{"conditioning", "eos_logit"}),
+		m.flow.Require(flow, nil), // its only output has different names
+		m.sound.Require([]string{"latent"}, []string{"audio"}),
+	); err != nil {
+		return err
 	}
 	dims := m.speech.Outputs[m.speech.Output("conditioning")].Dims
 	if len(dims) != 2 || dims[1] < 1 || len(m.flow.Inputs) != len(flow) || len(m.flow.Outputs) != 1 {
@@ -129,20 +101,20 @@ func (m *model) check() error {
 
 // read loads the small files.
 func (m *model) read(o core.LoadOptions) error {
-	file, err := findFile(o, "bundle.json")
+	file, err := enginekit.OnlyFile(o, "bundle.json")
 	if err != nil {
 		return err
 	}
 	if m.bundle, err = readBundle(file); err != nil {
 		return err
 	}
-	if file, err = findFile(o, "tokenizer.model"); err != nil {
+	if file, err = enginekit.OnlyFile(o, "tokenizer.model"); err != nil {
 		return err
 	}
 	if m.tokenizer, err = readTokenizer(file); err != nil {
 		return err
 	}
-	if file, err = findFile(o, "bos_before_voice.npy"); err != nil {
+	if file, err = enginekit.OnlyFile(o, "bos_before_voice.npy"); err != nil {
 		return err
 	}
 	if m.marker, err = readVector(file, m.Width); err != nil {
@@ -194,18 +166,10 @@ func switchOn(v ort.Value) error {
 }
 
 func (m *model) close() error {
-	for _, st := range []*ort.State{m.spoken, m.playing, m.fresh} {
-		if st != nil {
-			st.Close()
-		}
-	}
-	var errs []error
-	for _, s := range []*ort.Session{m.text, m.speech, m.flow, m.sound} {
-		if s != nil {
-			errs = append(errs, s.Close())
-		}
-	}
-	return errors.Join(errs...)
+	m.spoken.Close()
+	m.playing.Close()
+	m.fresh.Close()
+	return errors.Join(m.text.Close(), m.speech.Close(), m.flow.Close(), m.sound.Close())
 }
 
 // listen runs the speech network over a voice or a text, without speaking yet.

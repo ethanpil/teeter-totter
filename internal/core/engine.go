@@ -89,6 +89,9 @@ type Trace struct {
 	Phonemes string   `json:"phonemes"` // when the model uses them
 	Tokens   int      `json:"tokens"`
 	Notes    []string `json:"notes"`
+	// Incomplete says that words may be missing, for example because the model did
+	// not find the end and was stopped. A note tells the details.
+	Incomplete bool `json:"incomplete,omitempty"`
 	// PrepareSecs went into work that is only done when the voice changes, such as
 	// taking in a recording. Like loading the model, it says nothing about the
 	// speed. It is part of the time that Speak took.

@@ -1,27 +1,20 @@
 package pocket
 
 import (
-	"bytes"
 	"context"
-	"crypto/sha256"
-	"encoding/binary"
 	"errors"
 	"fmt"
 	"io"
 	"io/fs"
 	"math"
 	"os"
-	"path/filepath"
 	"slices"
 
 	"github.com/ethanpil/teeter-totter/internal/core"
+	"github.com/ethanpil/teeter-totter/internal/engines/enginekit"
 	"github.com/ethanpil/teeter-totter/internal/ort"
 	"github.com/ethanpil/teeter-totter/internal/sound"
-	"github.com/ethanpil/teeter-totter/internal/store"
 )
-
-// cacheVersion must change when recordings are prepared or encoded differently.
-const cacheVersion = 1
 
 // Sliding over the recording keeps the memory of the encoder small: it needs
 // 5 GB for 30 seconds at once. Its result for a frame depends on fewer than
@@ -37,48 +30,27 @@ type recording struct {
 	tidyEnd bool    // end after the last word, with a short silence
 }
 
-// cloner turns recordings into voices. The result is kept on disk for each
-// language, because every bundle has an encoder of its own.
+// cloner turns recordings into voices.
 type cloner struct {
-	options core.LoadOptions
-	bundle  *bundle
+	enginekit.Recordings[embedding]
+	bundle *bundle
 }
 
-// voice returns the voice of a recording, from the cache when possible. A cache
-// that cannot be written is no reason to stop: the note says so.
+func newCloner(o core.LoadOptions, b *bundle) *cloner {
+	c := &cloner{bundle: b}
+	c.Recordings = enginekit.Recordings[embedding]{
+		Options: o, Name: "pocket-v1", Encode: c.encode,
+		Parse: func(stored []byte) (embedding, error) { return parseVoice(stored, b.Width) },
+	}
+	return c
+}
+
 func (c *cloner) voice(ctx context.Context, clone *core.Clone, r recording) (v embedding, note string, err error) {
 	pcm, err := c.load(clone.WAV, r)
 	if err != nil {
 		return v, "", err
 	}
-	encoder := c.encoder()
-	if encoder == nil {
-		return v, "", core.Userf(nil, "%s cannot copy voices in this version. Choose one of its ready-made voices.", c.options.Spec.Name)
-	}
-	key := cacheKey(encoder.SHA256, pcm)
-	file := filepath.Join(clone.CacheDir, fmt.Sprintf("pocket-v%d-%.16s.bin", cacheVersion, encoder.SHA256))
-	if v, err := readCache(file, key, c.bundle.Width); err == nil {
-		return v, "", nil // a missing, old or damaged file is simply made again
-	}
-	if v, err = c.encode(ctx, encoder.Path, pcm); err != nil {
-		return v, "", err
-	}
-	if err := writeCache(file, key, v); err != nil {
-		note = fmt.Sprintf("The prepared voice could not be kept, so it will be prepared again next time: %v", err)
-	}
-	return v, note, nil
-}
-
-// encoder returns the file that only cloned voices need.
-func (c *cloner) encoder() *core.File {
-	choice := c.options.Choice
-	choice.Cloning, choice.Voice = true, ""
-	for _, f := range c.options.Spec.Needed(choice) {
-		if f.Cloning {
-			return &f
-		}
-	}
-	return nil
+	return c.Voice(ctx, clone, pcm)
 }
 
 // load reads a recording and prepares it: not too long, ending on a pause, and
@@ -188,32 +160,22 @@ func endOnPause(pcm []float32, rate int) []float32 {
 	return append(out, make([]float32, 4*size)...)
 }
 
-// encode runs the encoder, which is only loaded for this.
-func (c *cloner) encode(ctx context.Context, file string, pcm []float32) (v embedding, err error) {
-	file, err = c.options.File(file)
-	if err != nil {
-		return v, core.Userf(err, "Your own voices need one more download for %s. Choose the voice again to see it.", c.options.Spec.Name)
-	}
-	encoder, err := ort.Open(file, ort.Options{Threads: c.options.Threads})
-	if err != nil {
-		return v, err
-	}
-	defer func() { err = errors.Join(err, encoder.Close()) }()
-	v.width = c.bundle.Width
+func (c *cloner) encode(ctx context.Context, encoder *ort.Session, pcm []float32) ([]byte, error) {
+	v := embedding{width: c.bundle.Width}
 	samples := c.bundle.SamplesPerFrame
 	total := len(pcm) / samples
 	for from := 0; from < total; from += blockFrames {
 		to, lead := min(total, from+blockFrames), min(from, leadFrames)
 		block, err := encodeBlock(ctx, encoder, pcm[(from-lead)*samples:to*samples])
 		if err != nil {
-			return v, err
+			return nil, err
 		}
 		if len(block) != (to-from+lead)*v.width {
-			return v, fmt.Errorf("pocket: the encoder made %d numbers of %d frames", len(block), to-from+lead)
+			return nil, fmt.Errorf("pocket: the encoder made %d numbers of %d frames", len(block), to-from+lead)
 		}
 		v.data = append(v.data, block[lead*v.width:]...)
 	}
-	return v, checkFinite(v.data)
+	return v.bytes(), nil
 }
 
 func encodeBlock(ctx context.Context, encoder *ort.Session, pcm []float32) ([]float32, error) {
@@ -229,37 +191,4 @@ func encodeBlock(ctx context.Context, encoder *ort.Session, pcm []float32) ([]fl
 	defer r.Free()
 	data, err := r.Floats("embeddings")
 	return append([]float32(nil), data...), err
-}
-
-// A cache file holds the key of the recording, a checksum, and the voice.
-
-func cacheKey(encoder string, pcm []float32) []byte {
-	h := sha256.New()
-	fmt.Fprintf(h, "%d %s\n", cacheVersion, encoder)
-	_ = binary.Write(h, binary.LittleEndian, pcm) // a hash never fails
-	return h.Sum(nil)
-}
-
-func readCache(file string, key []byte, width int) (embedding, error) {
-	b, err := os.ReadFile(file)
-	if err != nil {
-		return embedding{}, err
-	}
-	rest, ok := bytes.CutPrefix(b, key)
-	if !ok || len(rest) < sha256.Size {
-		return embedding{}, errors.New("made from another recording")
-	}
-	voice := rest[sha256.Size:]
-	if sum := sha256.Sum256(voice); !bytes.Equal(sum[:], rest[:sha256.Size]) {
-		return embedding{}, errors.New("damaged")
-	}
-	return parseVoice(voice, width)
-}
-
-// writeCache fails when the voice was deleted in the meantime, so that nothing
-// of it comes back.
-func writeCache(file string, key []byte, v embedding) error {
-	voice := v.bytes()
-	sum := sha256.Sum256(voice)
-	return store.WriteInFolder(file, bytes.Join([][]byte{key, sum[:], voice}, nil))
 }

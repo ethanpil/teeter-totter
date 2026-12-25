@@ -55,9 +55,11 @@ func TestValidate(t *testing.T) {
 		"chunk:":                            func(s *core.ModelSpec) { s.Chunk.Max = 5 },
 		`defaultLanguage "de"`:              func(s *core.ModelSpec) { s.DefaultLanguage = "de" },
 		`"English" is not a usable id`:      func(s *core.ModelSpec) { s.Languages[0].Code = "English" },
+		"threads is below 0":                func(s *core.ModelSpec) { s.Threads = -1 },
 		"variants: at least one":            func(s *core.ModelSpec) { s.Variants = nil },
 		"peakMemoryMB is missing":           func(s *core.ModelSpec) { s.Variants[0].PeakMemoryMB = 0 },
 		`variant "small": there is no lang`: func(s *core.ModelSpec) { s.Variants[1].Languages = []string{"de"} },
+		`processor feature "AVX3"`:          func(s *core.ModelSpec) { s.Variants[1].Needs = []string{"AVX2", "AVX3"} },
 		`language "fr" has no variant`: func(s *core.ModelSpec) {
 			s.Variants[0].Languages, s.Variants[1].Languages = []string{"en-US"}, []string{"en-US"}
 		},

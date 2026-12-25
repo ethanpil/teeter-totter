@@ -14,6 +14,7 @@ import (
 	"github.com/ethanpil/teeter-totter/internal/core"
 	"github.com/ethanpil/teeter-totter/internal/fit"
 	"github.com/ethanpil/teeter-totter/internal/library"
+	"github.com/ethanpil/teeter-totter/internal/ort"
 )
 
 // idleUnload is how long a model stays in memory without being used.
@@ -91,6 +92,10 @@ func (r *Runner) work() {
 		t := r.next()
 		if t == nil {
 			r.slot.unload()
+			// The app must not end in the middle of a load.
+			if err := ort.Settled(context.Background()); err != nil {
+				slog.Error("waiting for a cancelled load", "error", err)
+			}
 			return
 		}
 		t.finish()
@@ -205,6 +210,9 @@ func (r *Runner) Unloaded(ctx context.Context, fn func(ctx context.Context) erro
 	}
 	return r.await(ctx, func(ctx context.Context) error {
 		r.slot.unload()
+		if err := ort.Settled(ctx); err != nil {
+			return err
+		}
 		return fn(ctx)
 	})
 }

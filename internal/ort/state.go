@@ -222,8 +222,11 @@ func (st *State) CopyFrom(src *State) error {
 	return st.setLength(src.length)
 }
 
-// Close frees the state. Closing twice is fine.
+// Close frees the state. Closing twice is fine, and so is closing nil.
 func (st *State) Close() {
+	if st == nil {
+		return
+	}
 	for i := range st.slots {
 		Free(st.slots[i].past)
 		st.slots[i] = slot{}

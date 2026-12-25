@@ -100,6 +100,8 @@ type Section struct {
 	Seconds float64 `json:"seconds"`
 	Seed    int64   `json:"seed"`
 	CanRedo bool    `json:"canRedo"`
+	// Incomplete says that words may be missing, see Trace.
+	Incomplete bool `json:"incomplete,omitempty"`
 }
 
 // Issue is one finding of the text check. Positions are UTF-16 offsets, which
@@ -178,6 +180,9 @@ type ModelStatus struct {
 	TermsAccepted bool                   `json:"termsAccepted"`
 	Loaded        bool                   `json:"loaded"`
 	Problem       string                 `json:"problem"` // why it cannot be used at all, or ""
+	// TagNames are all ways to write a tag that the model turns into a sound, in
+	// small letters and with spaces between words: "laugh", "laughs", "clear throat".
+	TagNames []string `json:"tagNames"`
 }
 
 // DownloadUpdate is the payload of the "download" event.

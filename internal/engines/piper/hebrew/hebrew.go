@@ -74,7 +74,7 @@ func Open(ctx context.Context, modelPath string, threads int) (*Frontend, error)
 	if err := ort.Init(""); err != nil {
 		return nil, err
 	}
-	model, err := ort.Open(modelPath, ort.Options{Threads: threads})
+	model, err := ort.Open(ctx, modelPath, ort.Options{Threads: threads})
 	if err != nil {
 		return nil, err
 	}

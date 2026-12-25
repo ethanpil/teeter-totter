@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/ethanpil/teeter-totter/internal/core"
+	"github.com/ethanpil/teeter-totter/internal/engines/enginekit"
 	"github.com/ethanpil/teeter-totter/internal/engines/enginekit/enginetest"
 )
 
@@ -59,7 +60,7 @@ func TestText(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			file := filepath.Join("testdata/tokenizers", name+".model")
 			if _, err := os.Stat(file); err != nil {
-				if file, err = findFile(enginetest.Options(t, spec, choiceOf(spec, name)), "tokenizer.model"); err != nil {
+				if file, err = enginekit.OnlyFile(enginetest.Options(t, spec, choiceOf(spec, name)), "tokenizer.model"); err != nil {
 					t.Fatal(err)
 				}
 			}
@@ -168,7 +169,7 @@ func TestCharacterLists(t *testing.T) {
 		}
 		var want []rune
 		for r := rune(' ') + 1; r <= 0xffff; r++ {
-			_, known := m.tokenizer.ids[string(r)]
+			known := m.tokenizer.ordinary.Has(string(r))
 			_, replaced := m.Replace[string(r)]
 			if (known || replaced || r == ';' && m.NoSemicolons) && string(r) != space {
 				want = append(want, r)

@@ -240,7 +240,7 @@
       "id": "light",
       "label": "Light",
       "help": "English only. A quarter of the download, and about twice as fast.",
-      "peakMemoryMB": 420,
+      "peakMemoryMB": 500,
       "rtf": 0.18,
       "recommended": false,
       "languages": [
@@ -251,7 +251,7 @@
       "id": "tiny",
       "label": "Very light",
       "help": "English only. For old computers.",
-      "peakMemoryMB": 330,
+      "peakMemoryMB": 400,
       "rtf": 0.12,
       "recommended": false,
       "languages": [

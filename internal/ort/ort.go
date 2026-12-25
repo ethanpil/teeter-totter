@@ -39,7 +39,7 @@ func Init(libPath string) error {
 	if loaded != "" {
 		return fmt.Errorf("ort: already using %s, cannot switch to %s", loaded, path)
 	}
-	if err := load(path); err != nil {
+	if err := loadLibrary(path); err != nil {
 		return core.Userf(err, "The speech engine could not start. Install Teeter Totter again to repair it.")
 	}
 	loaded = path
@@ -59,7 +59,7 @@ func locate(libPath string) (string, error) {
 	return path, err
 }
 
-func load(path string) error {
+func loadLibrary(path string) error {
 	if err := preload(path); err != nil {
 		return err
 	}

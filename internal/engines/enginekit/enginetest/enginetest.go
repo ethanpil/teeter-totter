@@ -13,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -192,6 +193,51 @@ func writeWAV(path string, pcm []float32, rate int) (err error) {
 		return err
 	}
 	return errors.Join(w.WriteFloat32(pcm), w.Close())
+}
+
+// Recording writes a recording for a cloned voice, and returns its path.
+func Recording(t testing.TB, dir string, pcm []float32, rate int) string {
+	t.Helper()
+	path := filepath.Join(dir, "Großmutter 声.wav")
+	if err := writeWAV(path, pcm, rate); err != nil {
+		t.Fatal(err)
+	}
+	return path
+}
+
+// Pitch is the middle of the pitches found in stretches of 40 ms, in Hz, or 0.
+func Pitch(pcm []float32, rate int) float64 {
+	size := rate / 25
+	var found []float64
+	for from := 0; from+2*size <= len(pcm); from += size {
+		if sound.RMS(pcm[from:from+size]) < 0.02 {
+			continue
+		}
+		best, lag := 0.0, 0
+		for l := rate / 400; l <= rate/60; l++ {
+			if r := alike(pcm[from:from+size], pcm[from+l:from+l+size]); r > best+0.02 { // the shortest of equals
+				best, lag = r, l
+			}
+		}
+		if best > 0.7 {
+			found = append(found, float64(rate)/float64(lag))
+		}
+	}
+	if len(found) == 0 {
+		return 0
+	}
+	slices.Sort(found)
+	return found[len(found)/2]
+}
+
+// alike returns 1 for two stretches of the same shape.
+func alike(a, b []float32) float64 {
+	product, aa, bb := 0.0, 0.0, 0.0
+	for i := range a {
+		x, y := float64(a[i]), float64(b[i])
+		product, aa, bb = product+x*y, aa+x*x, bb+y*y
+	}
+	return product / math.Sqrt(aa*bb+1e-9)
 }
 
 // Stops checks that Speak ends soon after ctx is cancelled and when emit fails.

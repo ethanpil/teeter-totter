@@ -65,6 +65,9 @@ func (toneEngine) Speak(ctx context.Context, in core.Input, emit func([]float32)
 		return core.Trace{}, errors.New("onnx: bad node")
 	case strings.Contains(said, "silent"):
 		return core.Trace{Sent: said}, emit(make([]float32, labRate))
+	case strings.Contains(said, "stuck") && in.Seed < 10:
+		time.Sleep(200 * time.Millisecond)
+		return core.Trace{Sent: said, Incomplete: true}, emit(tone(3*labRate, 0.5))
 	case strings.Contains(said, "forever"):
 		<-ctx.Done()
 		return core.Trace{}, ctx.Err()

@@ -10,17 +10,17 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/ethanpil/teeter-totter/internal/engines/enginekit"
 )
 
 // tokenizer splits text into the pieces of a SentencePiece "unigram" model, the
 // only kind Pocket TTS uses. Characters without a piece become one token for
 // each of their bytes, and the model was never taught what those mean.
 type tokenizer struct {
-	pieces  []piece
-	ids     map[string]int // ordinary pieces only
-	longest int            // of these, in characters
-	unknown float32        // score of a character without a piece
-	bytes   [256]int
+	pieces   []piece
+	ordinary enginekit.Pieces[float32]
+	bytes    [256]int
 }
 
 type piece struct {
@@ -56,7 +56,7 @@ func readTokenizer(file string) (*tokenizer, error) {
 
 // parseTokenizer reads the content of a tokenizer.model file.
 func parseTokenizer(b []byte) (*tokenizer, error) {
-	t := &tokenizer{ids: map[string]int{}}
+	t := &tokenizer{}
 	settings := map[int]uint64{}
 	err := protoFields(b, func(field int, v uint64, data []byte) error {
 		switch field {
@@ -105,9 +105,7 @@ func (t *tokenizer) index() error {
 	for id, p := range t.pieces {
 		switch p.kind {
 		case kindNormal:
-			t.ids[p.text] = id
-			t.longest = max(t.longest, utf8.RuneCountInString(p.text))
-			t.unknown = min(t.unknown, p.score)
+			t.ordinary.Add(p.text, id, p.score)
 		case kindByte: // "<0x41>"
 			v, err := strconv.ParseUint(strings.Trim(p.text, "<>"), 0, 8)
 			if err != nil {
@@ -117,10 +115,9 @@ func (t *tokenizer) index() error {
 			found++
 		}
 	}
-	if found != 256 || len(t.ids) == 0 {
-		return fmt.Errorf("tokenizer.model has %d pieces and %d bytes", len(t.ids), found)
+	if found != 256 || t.ordinary.Len() == 0 {
+		return fmt.Errorf("tokenizer.model has %d pieces and %d bytes", t.ordinary.Len(), found)
 	}
-	t.unknown -= 10
 	return nil
 }
 
@@ -168,52 +165,19 @@ func protoFields(b []byte, visit func(field int, v uint64, data []byte) error) e
 	return nil
 }
 
-// encode finds the split with the best sum of scores. On a tie the split found
-// first wins, trying short pieces before long ones, as SentencePiece does.
 func (t *tokenizer) encode(text string) []int64 {
 	if text == "" {
 		return nil
 	}
-	runes := []rune(space + strings.ReplaceAll(text, " ", space))
-	type step struct {
-		score float32
-		from  int // -1 = not reached
-		id    int // -1 = unknown character
-	}
-	best := make([]step, len(runes)+1)
-	for i := 1; i < len(best); i++ {
-		best[i].from = -1
-	}
-	offer := func(from, to, id int, score float32) {
-		if score += best[from].score; best[to].from < 0 || score > best[to].score {
-			best[to] = step{score, from, id}
-		}
-	}
-	for i := range runes {
-		single := false
-		for n := 1; n <= min(t.longest, len(runes)-i); n++ {
-			if id, ok := t.ids[string(runes[i:i+n])]; ok {
-				offer(i, i+n, id, t.pieces[id].score)
-				single = single || n == 1
-			}
-		}
-		if !single {
-			offer(i, i+1, -1, t.unknown)
-		}
-	}
-	var ids []int64 // from the last to the first
-	for i := len(runes); i > 0; i = best[i].from {
-		if best[i].id >= 0 {
-			ids = append(ids, int64(best[i].id))
+	var ids []int64
+	for _, p := range t.ordinary.Split(space + strings.ReplaceAll(text, " ", space)) {
+		if p.ID >= 0 {
+			ids = append(ids, int64(p.ID))
 			continue
 		}
-		raw := string(runes[best[i].from:i])
-		for k := len(raw) - 1; k >= 0; k-- {
-			ids = append(ids, int64(t.bytes[raw[k]]))
+		for _, b := range []byte(p.Text) {
+			ids = append(ids, int64(t.bytes[b]))
 		}
-	}
-	for i, j := 0, len(ids)-1; i < j; i, j = i+1, j-1 {
-		ids[i], ids[j] = ids[j], ids[i]
 	}
 	return ids
 }
@@ -252,7 +216,7 @@ func (t *tokenizer) decode(ids []int64) string {
 func (t *tokenizer) unread(text string) string {
 	var out strings.Builder
 	for _, r := range text {
-		if _, ok := t.ids[string(r)]; !ok && !unicode.IsSpace(r) && !strings.ContainsRune(silent+out.String(), r) {
+		if !t.ordinary.Has(string(r)) && !unicode.IsSpace(r) && !strings.ContainsRune(silent+out.String(), r) {
 			out.WriteRune(r)
 		}
 	}

@@ -44,8 +44,8 @@ type Vowels struct {
 }
 
 // Open loads the libtashkeel model. ort.Init must have succeeded.
-func Open(modelPath string, threads int) (*Vowels, error) {
-	model, err := ort.Open(modelPath, ort.Options{
+func Open(ctx context.Context, modelPath string, threads int) (*Vowels, error) {
+	model, err := ort.Open(ctx, modelPath, ort.Options{
 		Threads: threads,
 		Inputs:  []string{"char_inputs", "diac_inputs", "input_lengths"},
 		Outputs: []string{"predictions"},

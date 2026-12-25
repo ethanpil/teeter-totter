@@ -83,10 +83,14 @@ func (p *progress) sound(seconds float64) {
 	p.making += seconds
 }
 
-func (p *progress) endSection(work, sound float64) {
+// endSection counts a section. An incomplete one says nothing about the speed of
+// the others.
+func (p *progress) endSection(work, sound float64, incomplete bool) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
-	p.pace.add(p.sections[p.update.Section].Characters, work, sound)
+	if !incomplete {
+		p.pace.add(p.sections[p.update.Section].Characters, work, sound)
+	}
 	p.update.Section++
 	p.update.AudioSecs += sound
 	p.update.SpentSecs += work

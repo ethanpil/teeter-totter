@@ -162,7 +162,7 @@ func TestSettings(t *testing.T) {
 	}
 	// Too little time stands for a model that never ends.
 	stopped, trace := speak(set("length_limit", 0.2))
-	if len(trace.Notes) != 1 || !strings.Contains(trace.Notes[0], "did not find the end") || len(stopped) >= len(usual) {
+	if !trace.Incomplete || len(trace.Notes) != 1 || !strings.Contains(trace.Notes[0], "did not find the end") || len(stopped) >= len(usual) {
 		t.Errorf("%d samples, %q", len(stopped), trace.Notes)
 	}
 	nothing, trace := speak(func(in *core.Input) { in.Spans = []core.Span{{Text: "?! …"}} })
@@ -233,23 +233,6 @@ func TestDamagedFiles(t *testing.T) {
 		if e, err := open(t.Context(), o); err == nil {
 			t.Errorf("%s: no error", name)
 			_ = e.Close()
-		}
-	}
-}
-
-func TestNoise(t *testing.T) {
-	for _, c := range []struct{ temperature, limit, spread float64 }{
-		{0, 0, 0}, {0.25, 0, 0.5}, {1, 0, 1}, {1, 3, 0.985}, {1, 0.001, 0},
-	} {
-		frame := make([]float32, 100_000)
-		newNoise(1, c.temperature, c.limit).fill(frame)
-		if got := rms(frame); math.Abs(got-c.spread) > 0.01 {
-			t.Errorf("%+v: spread %v", c, got)
-		}
-		for _, v := range frame {
-			if c.limit > 0 && math.Abs(float64(v)) > c.limit {
-				t.Fatalf("%+v: got %v", c, v)
-			}
 		}
 	}
 }

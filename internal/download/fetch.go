@@ -275,7 +275,7 @@ func sleepUntil(ctx context.Context, t time.Time) error {
 
 func giveUp(sources []*source, last error) error {
 	if !slices.ContainsFunc(sources, func(s *source) bool { return !s.missing }) {
-		return core.Userf(last, "This file is not available at the moment. This is not a problem with your connection. Try again another day, or choose another version.")
+		return core.Userf(last, "This file is not available at the moment. This is not a problem with your connection. Try again another day, or choose another version or model.")
 	}
 	if errors.Is(last, errChecksum) {
 		return core.Userf(last, "The file arrived damaged, so it was not kept. Try again later.")
