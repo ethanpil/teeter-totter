@@ -33,6 +33,8 @@ Imports go downwards only. Engines never import `synth`, `app`, `download` or ea
 
 The text in the editor is never changed by switching models.
 
+A model that misreads digits sets `spellNumbers` in its catalog options. `internal/text/numbers` then writes numbers out in the language that is spoken.
+
 ## From click to clip
 
 1. The screen sends a `core.SynthRequest`.
@@ -40,6 +42,14 @@ The text in the editor is never changed by switching models.
 3. `synth` checks fit and disk space, loads the engine if needed (one model at a time), and calls `Speak` for each section.
 4. Audio is played as it arrives and written to section files. Sections are joined, encoded and saved to the history folder. Until then `unfinished.json` beside the section files names what is done, so that the next start can save it after a crash.
 5. `job` events carry progress. The clip keeps the request, the section times and seeds, so one section can be made again.
+
+## From recording to voice
+
+1. `voices.Booth` records from a microphone, or `voices.Shelf` copies a WAV or MP3 file. Both give a **take**: the untouched recording, the language of the text that was read, and what was found wrong with it. A microphone that sends nothing for 2 seconds counts as unplugged, because the system does not always say so. Takes are in the folder `takes` of the data folder until they are discarded or become a voice.
+2. `SynthRequest.Clone` names who speaks: the id of a voice, or `take:<id>` and `take:<id>:level` to try a take before it is saved. `VoiceService.Preview` speaks such a request into the folder `previews`, which is emptied at start and end; it does not touch the history.
+3. A voice is a folder in `voices` with the original recording, a copy prepared for the models and `voice.json`. It is only made when the person confirmed the permission.
+4. An engine with `capabilities.cloning` gets the prepared copy in `core.Input` and may keep what it computes from it beside it. The voice may be deleted meanwhile, so the engine must not create that folder again (`store.WriteInFolder`); what a crash leaves behind is removed at start. Catalog files marked `cloning` are downloaded only when a cloned voice is used.
+5. While the microphone is on, nothing is played.
 
 ## Rules
 

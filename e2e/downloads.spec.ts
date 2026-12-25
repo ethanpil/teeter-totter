@@ -22,6 +22,30 @@ test('a language is downloaded from the second address when the first is down, a
   if (heard) expect(heard.wer, heard.text).toBeLessThanOrEqual(0.2)
 })
 
+test('terms are shown and accepted once', async ({ page, app }) => {
+  await write(page, 'Hello.')
+  await choose(model(page, 'Supertonic'))
+  const start = page.getByRole('button', { name: /^Download \d+ MB/ })
+  const dialog = page.getByRole('dialog', { name: 'Download Supertonic 3' })
+  const agree = dialog.getByRole('button', { name: /^Download/ })
+  const ready = page.getByText('Supertonic 3 is ready to use.')
+  await start.click()
+  await expect(dialog.getByRole('listitem').filter({ hasText: 'say clearly that a computer made it' })).toBeVisible()
+  await expect(dialog.getByRole('region', { name: 'Terms of BigScience Open RAIL-M' })).toContainText('Use restrictions')
+  await expect(agree).toBeDisabled()
+  await dialog.getByLabel('I have read these terms and accept them').check()
+  await agree.click()
+  await expect(ready).toBeVisible({ timeout: 60_000 })
+  expect(app.internet.hits.every((h) => h.url.startsWith('https://github.com/')), 'our copy comes first').toBe(true)
+  await generate(page, 'hello')
+
+  await page.getByRole('button', { name: 'Remove files' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: /^Remove/ }).click()
+  await start.click()
+  await expect(agree).toBeEnabled()
+  await expect(dialog.getByText('I have read these terms')).toBeHidden()
+})
+
 test('a stopped download goes on where it was, and the files can be removed', async ({ page, app }) => {
   await write(page, 'Hello.')
   await choose(model(page, 'Piper'))

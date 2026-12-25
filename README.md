@@ -4,13 +4,14 @@ Try text to speech models on your own computer. No graphics card, no account, an
 
 ![The main window: models and voices on the left, the text in the middle, the settings of the model on the right, the player and the history below](docs/screenshot.png)
 
-- **Three models so far.** Kitten TTS 2 Nano comes with the app, so it speaks right away. Piper (183 voices, 61 languages and accents) and Kokoro (41 voices, which can be blended) are downloaded when you ask for them.
+- **Five models so far.** Kitten TTS 2 Nano comes with the app, so it speaks right away. The others are downloaded when you ask for them: Piper (183 voices, 61 languages and accents), Kokoro (41 voices, which can be blended), Supertonic (31 languages, and it can laugh) and Pocket TTS (seven languages).
+- **Speaks with your voice.** Record 10 to 30 seconds or open a recording, and Pocket TTS copies the voice. The recording stays on your computer. Copy only your own voice, or one you have permission for.
 - **Tells you what your computer can do.** Every model shows whether it fits in memory and how long it takes, and a built-in test measures the speed.
 - **Checks your text** while you type: symbols a model cannot read, words it has to guess, sounds it does not have. Most findings have a button that fixes them.
 - **Every clip is kept** as an MP3 or WAV file with its text and settings. If one part of a long text sounds wrong, make only that part again.
 - **All controls of a model are there,** and each model gets its own settings back when you return to it.
 
-Supertonic, Pocket TTS, Phonon, Chatterbox and Qwen3-TTS, voice cloning and side-by-side comparison are planned. See [the design](docs/DESIGN.md).
+Phonon, Chatterbox, Qwen3-TTS and side-by-side comparison are planned. See [the design](docs/DESIGN.md).
 
 ## Install
 
@@ -48,6 +49,8 @@ shasum -a 256 Teeter-Totter.dmg                     # Mac
 | Settings and downloaded models | `%LOCALAPPDATA%\Teeter Totter` | `~/Library/Application Support/Teeter Totter` |
 
 Both folders can be changed in Settings, and the app never deletes a clip by itself. The version without an installer keeps its settings and models in the folder `data` beside the program.
+
+Your own voices and their recordings are kept with the settings.
 
 The internet is used for two things: downloading models, and looking for a new version of the app. The second can be turned off.
 

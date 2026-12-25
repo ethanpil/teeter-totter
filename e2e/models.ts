@@ -14,6 +14,7 @@ interface SpecFile {
   variants?: string[]
   languages?: string[]
   voices?: string[]
+  cloning?: boolean
 }
 
 interface Spec {
@@ -27,14 +28,18 @@ export interface Choice {
   variant: string
   language: string
   voice: string
+  cloning?: boolean
 }
 
 export const piper: Choice = { model: 'piper', variant: 'standard', language: 'en-US', voice: 'en_US-kristin-medium' }
 export const kokoro: Choice = { model: 'kokoro', variant: 'full', language: 'en-US', voice: '' }
 export const german: Choice = { model: 'kitten', variant: 'standard', language: 'de-DE', voice: '' }
-export const choices = [piper, kokoro, german]
+export const supertonic: Choice = { model: 'supertonic', variant: 'small', language: 'en', voice: '' }
+export const pocket: Choice = { model: 'pocket', variant: 'light', language: 'en', voice: '' }
+export const cloning: Choice = { ...pocket, cloning: true }
+export const choices = [piper, kokoro, german, supertonic, cloning]
 
-const specs = new Map(['kitten', 'kokoro', 'piper'].map((id) => [id, readSpec(id)]))
+const specs = new Map(choices.map((c) => [c.model, readSpec(c.model)]))
 
 function readSpec(id: string): Spec {
   return JSON.parse(fs.readFileSync(path.join(root, 'catalog', `${id}.json`), 'utf8'))
@@ -48,7 +53,9 @@ const hub = (s: Spec, f: SpecFile) => {
 /** Same rule as core.ModelSpec.Needed. */
 export function filesOf(c: Choice): SpecFile[] {
   const allows = (filter: string[] | undefined, v: string) => !filter?.length || filter.includes(v)
-  return specs.get(c.model)!.files.filter((f) => allows(f.variants, c.variant) && allows(f.languages, c.language) && allows(f.voices, c.voice))
+  return specs
+    .get(c.model)!
+    .files.filter((f) => allows(f.variants, c.variant) && allows(f.languages, c.language) && allows(f.voices, c.voice) && (c.cloning || !f.cloning))
 }
 
 const place = (dir: string, c: Choice, f: SpecFile) => path.join(dir, c.model, f.path)

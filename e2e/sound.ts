@@ -32,6 +32,52 @@ export function level({ rate, samples }: Sound, from = 0, to = Infinity): number
   return Math.sqrt(part.reduce((sum, v) => sum + (v / 32768) ** 2, 0) / Math.max(1, part.length))
 }
 
+export function writeWav(file: string, { rate, samples }: Omit<Sound, 'seconds'>) {
+  const head = Buffer.alloc(44)
+  head.write('RIFF')
+  head.writeUInt32LE(36 + samples.byteLength, 4)
+  head.write('WAVEfmt ', 8)
+  head.writeUInt32LE(16, 16)
+  head.writeUInt16LE(1, 20) // PCM
+  head.writeUInt16LE(1, 22) // mono
+  head.writeUInt32LE(rate, 24)
+  head.writeUInt32LE(rate * 2, 28)
+  head.writeUInt16LE(2, 32)
+  head.writeUInt16LE(16, 34)
+  head.write('data', 36)
+  head.writeUInt32LE(samples.byteLength, 40)
+  fs.writeFileSync(file, Buffer.concat([head, Buffer.from(samples.buffer, samples.byteOffset, samples.byteLength)]))
+}
+
+/** The usual pitch of a voice in Hz: the middle one of all stretches that have a clear pitch. */
+export function pitch(sound: Sound): number {
+  const { rate, samples } = sound
+  const size = Math.round(0.04 * rate)
+  const usual = level(sound)
+  const found: number[] = []
+  for (let at = 0; at + 2 * size <= samples.length; at += size) {
+    if (level(sound, at / rate, (at + size) / rate) < usual) continue
+    const likeness = (lag: number) => {
+      let both = 0
+      let one = 0
+      let other = 0
+      for (let i = at; i < at + size; i++) {
+        both += samples[i] * samples[i + lag]
+        one += samples[i] ** 2
+        other += samples[i + lag] ** 2
+      }
+      return both / Math.sqrt(one * other || 1)
+    }
+    const lags = Array.from({ length: Math.floor(rate / 60) - Math.ceil(rate / 400) }, (_, i) => i + Math.ceil(rate / 400))
+    const values = lags.map(likeness)
+    const best = Math.max(...values)
+    // Twice the right distance fits as well, so the shortest good one counts.
+    if (best > 0.8) found.push(rate / lags[values.findIndex((v, i) => v > 0.93 * best && v >= (values[i + 1] ?? 0))])
+  }
+  if (!found.length) throw new Error('There is no voice in this sound')
+  return found.sort((a, b) => a - b)[Math.floor(found.length / 2)]
+}
+
 /**
  * What a speech recogniser hears, and the share of wrong words. TT_ASR is the
  * command for it: <command> <file> <expected text> [language], which prints

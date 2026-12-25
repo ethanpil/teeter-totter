@@ -1,7 +1,8 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import fs from 'node:fs'
 import path from 'node:path'
-import { close, editor, expect, finished, generate, open, quiet, test, write } from './app.ts'
+import { choose, close, editor, expect, finished, generate, model, open, quiet, test, write } from './app.ts'
+import { pocket, supertonic } from './models.ts'
 import { level, listen, readWav } from './sound.ts'
 
 const parts = [
@@ -137,6 +138,34 @@ test.describe('with a place for copies', () => {
     fs.rmSync(app.clip('Größe 大きさ.wav'))
     await page.evaluate(() => window.dispatchEvent(new Event('focus'))) // back from the file manager
     await expect(history(page)).toContainText('File not found')
+  })
+})
+
+test.describe('with models that take their time', () => {
+  test.use({ before: { models: [pocket, supertonic] } })
+
+  test('the first words are ready before a part is finished', async ({ page }) => {
+    await choose(model(page, 'Pocket'))
+    await page.getByLabel('Quality').selectOption('Light')
+    await write(page, text)
+    await generate(page, 'stream')
+    await page.getByRole('tab', { name: 'Debug' }).click()
+    const report = page.getByRole('tabpanel')
+    const seconds = async (l: Locator) => parseFloat(/([\d.]+) s(,|$)/.exec((await l.textContent())!)![1])
+    const first = await seconds(report.locator('dt', { hasText: 'First sound after' }).locator('+ dd'))
+    const part = await seconds(report.getByText(/of speech in/).first())
+    expect(first).toBeLessThan(part / 2)
+  })
+
+  test('cancelling does not wait for the end of a part', async ({ page }) => {
+    await choose(model(page, 'Supertonic'))
+    await page.getByRole('slider', { name: 'Quality steps' }).fill('12')
+    await write(page, text)
+    await page.getByRole('button', { name: 'Generate' }).click()
+    await expect(player(page)).toContainText('Making part 2 of', { timeout: 60_000 })
+    await page.getByRole('button', { name: 'Cancel' }).click()
+    await expect(page.getByRole('button', { name: 'Generate' })).toBeVisible({ timeout: 1500 })
+    await expect(page.getByText('Stopped. The finished part was saved.')).toBeVisible()
   })
 })
 

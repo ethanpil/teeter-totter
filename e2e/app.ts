@@ -40,9 +40,13 @@ export class App {
     const app = spawn(program, ['-data', this.data], { env, stdio: ['ignore', 'pipe', 'pipe'] })
     for (const out of [app.stdout, app.stderr]) out.on('data', (b: Buffer) => (this.log += b))
     this.#process = app
+    const before = this.log.length
+    const log = () => this.log.slice(before)
     await expect(async () => {
       if (app.exitCode !== null) throw new Error(`The app ended with code ${app.exitCode}: ${this.log}`)
       expect((await fetch(`${this.url}/health`)).ok).toBe(true)
+      // A browser misses what happens before it is connected. The window of the real app does not.
+      expect(log()).toContain('model files checked')
     }).toPass({ timeout: 30_000 })
   }
 
@@ -110,12 +114,14 @@ export const test = base.extend<{ before: Before; expectedProblems: string[]; ap
     }
   },
   expectedProblems: [[], { option: true }],
-  page: async ({ page, app, expectedProblems }, use) => {
+  page: async ({ page, app, expectedProblems }, use, info) => {
     const problems: string[] = []
     page.on('pageerror', (e) => problems.push(String(e)))
     page.on('console', (m) => m.type() === 'error' && problems.push(m.text()))
     await open(page, app)
     await use(page)
+    // The app waits 5 seconds for a page that is still connected. After a failure the page is wanted for the picture.
+    if (!info.errors.length) await page.goto('about:blank')
     expect(problems.filter((p) => !expectedProblems.some((e) => p.includes(e))), 'errors on the console').toEqual([])
   },
 })

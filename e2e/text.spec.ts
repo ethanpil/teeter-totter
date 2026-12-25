@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { blendVoice, choose, editor, expect, generate, model, restart, test, voice, write } from './app.ts'
-import { kokoro, piper } from './models.ts'
+import { kokoro, piper, pocket, supertonic } from './models.ts'
 import { listen } from './sound.ts'
 
 test('the text check finds problems and fixes them', async ({ page }) => {
@@ -45,6 +45,42 @@ test.describe('with a text file', () => {
     await expect(editor(page)).toContainText('It stood by the river.')
     await page.getByRole('button', { name: 'Undo' }).click()
     await expect(editor(page)).toHaveText('Old text.')
+  })
+})
+
+test.describe('with a model in several versions', () => {
+  test.use({ before: { models: [pocket] } })
+
+  test('a version that a language lacks gives way and comes back', async ({ page }) => {
+    await write(page, 'Guten Morgen.')
+    await choose(model(page, 'Pocket'))
+    const quality = page.getByLabel('Quality')
+    const language = page.getByLabel('Language', { exact: true })
+    await quality.selectOption('Light')
+    await expect(page.getByRole('button', { name: 'Generate' })).toBeVisible()
+    await language.selectOption('German')
+    await expect(quality).toBeHidden()
+    await expect(page.getByRole('button', { name: /^Download 1\d\d MB/ })).toBeVisible()
+    await language.selectOption('English')
+    await expect(quality).toHaveValue('light')
+    await expect(page.getByRole('button', { name: 'Generate' })).toBeVisible()
+  })
+})
+
+test.describe('with a model that can laugh', () => {
+  test.use({ before: { models: [supertonic, pocket] } })
+
+  test('sound buttons write tags, and other models leave them out', async ({ page }) => {
+    const received = page.getByRole('tabpanel')
+    await choose(model(page, 'Supertonic'))
+    await write(page, 'What a joke. ')
+    await page.getByRole('button', { name: 'Laugh' }).click()
+    await expect(editor(page)).toHaveText('What a joke. [laugh]')
+    await page.getByRole('tab', { name: 'What the model receives' }).click()
+    await expect(received).toHaveText('What a joke. <laugh>')
+    await choose(model(page, 'Pocket'))
+    await expect(received).toHaveText('What a joke.')
+    await expect(editor(page), 'the text stays').toHaveText('What a joke. [laugh]')
   })
 })
 

@@ -62,7 +62,7 @@ cd frontend && npm run check && npm test && npm run e2e   # the interface, with 
 ```sh
 pulseaudio -n --exit-idle-time=-1 -L "module-null-sink sink_name=tt" -L module-native-protocol-unix &
 pactl set-default-source tt.monitor
-TT_AUDIO_LOOPBACK=1 go test -run 'Loopback|Pause|Silent' ./internal/sound
+TT_AUDIO_LOOPBACK=1 go test -run 'Loopback|Pause|Silent|Unplugged' ./internal/sound
 ```
 
 - Windows tests can be cross-built and run with wine:
@@ -81,13 +81,13 @@ cd e2e && npm ci && npx playwright install chromium
 npm test
 ```
 
-They need `frontend/dist`. The first run downloads about 410 MB of models to `third_party/test-models`. Three variables change what happens:
+They need `frontend/dist`. The first run downloads about 600 MB of models to `third_party/test-models`. Three variables change what happens:
 
 | Variable | Meaning |
 |---|---|
 | `TT_MODELS` | folder with copies of Hugging Face repositories, used instead of downloading |
 | `TT_ASR` | speech recognition command, called with a file, the expected text and a language; it prints JSON with `text` and `wer` (word error rate). With it, the tests check what the clips say |
-| `TT_AUDIO_LOOPBACK` | `1` if this computer has a sound device, real or pretended as above. Live sound must then work |
+| `TT_AUDIO_LOOPBACK` | `1` if this computer has a sound device, real or pretended as above. Live sound must then work, and the tests that record a voice run too. They need `paplay`, and a default microphone that hears it. If the sound server is not found, set `PULSE_SERVER`, because the tests give the app a home folder of its own |
 
 ## Release builds
 
