@@ -1,0 +1,41 @@
+name: Something does not work
+description: Report a fault in Teeter Totter
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: Version of Teeter Totter
+      description: It is in the app, in Settings under "Updates and about".
+      placeholder: 0.1.0-beta.1
+    validations: { required: true }
+  - type: input
+    id: system
+    attributes:
+      label: Your computer
+      description: The system with its version, and the processor or the model of the Mac.
+      placeholder: Windows 10 22H2, Core i5-8250U
+    validations: { required: true }
+  - type: input
+    id: model
+    attributes:
+      label: Model and voice
+      description: If it has to do with one.
+      placeholder: Piper, Alba
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: |
+        Drag the file `log.txt` into this field. You find it here:
+
+        - Windows: press Windows+R and enter `%LOCALAPPDATA%\Teeter Totter`
+        - Windows without installing: the folder `data` beside the program
+        - Mac: in the Finder choose Go, Go to Folder, and enter `~/Library/Application Support/Teeter Totter`
+
+        **Everybody can read what you attach here.** The log may contain names of files and folders, and with them your user name. Have a look at it first, and remove what you do not want to show.

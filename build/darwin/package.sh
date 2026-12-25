@@ -26,11 +26,14 @@ xattr -cr "$app"
 codesign --force --sign - "$c/Frameworks/"*.dylib
 codesign --force --sign - "$app"
 codesign --verify --deep --strict --verbose=2 "$app"
-min=$(vtool -show-build "$c/MacOS/teeter-totter" | awk '$1=="minos"||$1=="version"{print $2; exit}')
-[ "$min" = 12.0 ] || { echo "the program asks for macOS $min instead of 12.0" >&2; exit 1; }
+for f in "$c/MacOS/teeter-totter" "$c/Frameworks/"*.dylib; do
+  min=$(vtool -show-build "$f" | awk '$1=="minos"||$1=="version"{print $2; exit}')
+  case $min in 10.* | 11.* | 12.0) ;; *) echo "$f asks for macOS $min instead of 12.0" >&2; exit 1 ;; esac
+done
 "$c/MacOS/teeter-totter" -self-test
 
 ln -s /Applications "$tmp/dmg/Applications"
+cp build/darwin/window.DS_Store "$tmp/dmg/.DS_Store" # made by window.py
 case $ARCH in arm64) chip=apple-silicon ;; *) chip=intel ;; esac
 dmg="$OUT/Teeter-Totter-$VERSION-mac-$chip.dmg"; rm -f "$dmg"
 for i in 1 2 3 4 5; do # hdiutil now and then says "Resource busy" on build servers

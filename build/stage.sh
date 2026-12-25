@@ -15,4 +15,7 @@ rm -rf "$stage"; mkdir -p "$stage/licences"
 cp -R "$native/runtime/." third_party/espeak-ng-data third_party/models "$stage/"
 if [ -d third_party/samples ]; then cp -R third_party/samples "$stage/"; fi
 cp -R licences/NOTICE.md licences/go licences/native licences/web licences/data "$stage/licences/"
+# The bundled model has a licence of its own.
+mkdir "$stage/licences/models"
+cp -R tools/mirror/notices/kitten "$stage/licences/models/"
 cp LICENSE "$stage/LICENSE.txt"

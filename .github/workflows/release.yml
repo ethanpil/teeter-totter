@@ -1,0 +1,113 @@
+name: Release
+
+# Tests, builds and publishes a version. docs/RELEASING.md explains how to use
+# it. Nothing is published unless everything in ci.yml passed, and a version that
+# is published is never replaced.
+on:
+  push: { tags: ["v*"] }
+  workflow_dispatch:
+    inputs:
+      version: { required: true, description: "Version, such as 0.1.0-beta.1. The tag is made at the end." }
+
+permissions: { contents: read }
+
+# One at a time, and never stopped in the middle of an upload.
+concurrency: { group: release, cancel-in-progress: false }
+
+defaults: { run: { shell: bash } }
+
+jobs:
+  version:
+    name: Version
+    if: github.repository == 'ethanpil/teeter-totter'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs: { version: "${{ steps.check.outputs.version }}" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: May this version be released from this commit?
+        id: check
+        env: { ASKED: "${{ inputs.version || github.ref_name }}", GH_TOKEN: "${{ github.token }}" }
+        run: |
+          export VERSION=${ASKED#v}
+          build/release/release.sh check
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+  packages:
+    name: Packages
+    needs: version
+    uses: ./.github/workflows/ci.yml
+    with: { version: "${{ needs.version.outputs.version }}" }
+
+  publish:
+    name: Publish
+    needs: [version, packages]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions: { contents: write, id-token: write, attestations: write }
+    env: { VERSION: "${{ needs.version.outputs.version }}" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { pattern: packages-*, path: build/out/release, merge-multiple: true }
+      - name: Checksums
+        run: build/release/release.sh sums build/out/release
+      - name: Proof that these files were built here
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with: { subject-checksums: build/out/release/SHA256SUMS.txt }
+      - name: Draft, compare, publish
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: build/release/release.sh publish build/out/release
+
+  try:
+    name: Published files (${{ matrix.system }})
+    needs: [version, publish]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: Windows, os: windows-2022 }
+          - { system: Intel Mac, os: macos-15-intel, file: mac-intel.dmg }
+          - { system: Mac with Apple silicon, os: macos-15, file: mac-apple-silicon.dmg }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env: { VERSION: "${{ needs.version.outputs.version }}" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Download as everybody does
+        run: build/release/release.sh download published
+      - name: Try (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: build/windows/try.ps1 (Get-Item published\*-setup.exe).FullName (Get-Item published\*-portable.zip).FullName
+      - name: Try (macOS)
+        if: runner.os == 'macOS'
+        env: { FILE: "${{ matrix.file }}" }
+        run: build/darwin/try.sh "published/Teeter-Totter-$VERSION-$FILE"
+
+  models:
+    name: Model files
+    needs: publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env: { GOTOOLCHAIN: local }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: { go-version-file: go.mod, cache-dependency-path: go.sum }
+      - name: Ask for every file as the app does
+        run: go run ./tools/mirror -check
+
+  alarm:
+    name: The release is public, but something is wrong
+    needs: [version, publish, try, models]
+    if: always() && needs.publish.result == 'success' && (needs.try.result != 'success' || needs.models.result != 'success')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env: { VERSION: "${{ needs.version.outputs.version }}" }
+    steps:
+      - run: |
+          text="v$VERSION is public, but the files or the models did not pass the check afterwards. See \"If something goes wrong\" in docs/RELEASING.md."
+          echo "$text" >> "$GITHUB_STEP_SUMMARY"
+          echo "::error title=The release is public, but something is wrong::$text"
+          exit 1

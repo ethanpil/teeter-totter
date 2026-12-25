@@ -81,7 +81,7 @@ cd e2e && npm ci && npx playwright install chromium
 npm test
 ```
 
-They need `frontend/dist`. The first run downloads about 600 MB of models to `third_party/test-models`. The tests of Phonon and Chatterbox are skipped unless `TT_MODELS` has their files, because those of Phonon are not published yet and those of Chatterbox take 870 MB. Four variables change what happens:
+They need `frontend/dist`. The first run downloads about 700 MB of models to `third_party/test-models`. The tests of Chatterbox and Qwen3-TTS are skipped unless `TT_MODELS` has their files, which take 870 MB and 5.3 GB. Four variables change what happens:
 
 | Variable | Meaning |
 |---|---|
@@ -99,7 +99,7 @@ They need `frontend/dist`. The first run downloads about 600 MB of models to `th
 | 3. files beside the program | `build/stage.sh windows_amd64 <stage>` | `build/stage.sh darwin_arm64 <stage>` |
 | 4. icon and WebView2 installer | `build/windows/resources.sh <res>` | |
 | 5. package | `build/windows/package.sh` | `build/darwin/package.sh` |
-| 6. try it | `build/windows/try.ps1 <setup.exe>` | `build/darwin/try.sh <dmg>` |
+| 6. try it | `build/windows/try.ps1 <setup.exe> <portable.zip>` | `build/darwin/try.sh <dmg>` |
 
 Each script says at its top which variables it needs. On Linux, steps 1 to 5 for Windows work with `CC=x86_64-w64-mingw32-gcc` for step 5 only, and `TEST_BUILD=1` for step 3, because the Visual C++ files are missing there.
 
@@ -119,11 +119,15 @@ When it is started inside a source tree, it also finds `third_party/`.
 
 The macOS bundle needs `NSMicrophoneUsageDescription` in its `Info.plist`; without it macOS ends the app when it asks for the microphone. Copy all files into the bundle first, then sign `libonnxruntime.dylib`, then the bundle. A file that is added after signing breaks the signature, and Macs with Apple silicon refuse to start unsigned programs.
 
-**Every release** must have the files `espeak-ng-*.tar.gz` and `lame-*.tar.gz` from `third_party/downloads` attached. Their licences require us to offer the source code, and `licences/NOTICE.md` promises it.
+The look of the dmg window is in `build/darwin/window.DS_Store`. `build/darwin/window.py` writes it.
+
+`VERSION` must look like `0.1.0` or `0.1.0-beta.1`. `build/version.sh` checks that, and makes `0.1.0` and `0.1.0.0` of it for the places that take only numbers: the file version on Windows and `CFBundleShortVersionString` on a Mac.
+
+**Every release** must have the source code of the app, espeak-ng and LAME attached. Their licences require us to offer it, and `licences/NOTICE.md` promises it. `build/release/sources.sh` collects the files. [RELEASING.md](RELEASING.md) explains how to publish a version.
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs all tests on Linux, and builds, installs and starts the packages on Windows, Intel Macs and Macs with Apple silicon.
+`.github/workflows/ci.yml` runs all tests on Linux, and builds, installs, updates and starts the packages on Windows, Intel Macs and Macs with Apple silicon. `release.yml` calls it with a version, and publishes the packages that it made. The scripts must pass `shellcheck`, and the workflows `actionlint`.
 
 Cache `third_party`, with the target and a hash of `scripts/native.sh` and `scripts/native/*` as the key, then run the script in any case: it checks the cache and repairs it. On Windows, run it with `shell: bash`.
 

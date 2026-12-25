@@ -1,21 +1,25 @@
 name: CI
 
 # Tests on Linux, then builds the packages people download, on the systems they
-# are for. Nothing is published here.
+# are for. Nothing is published here; release.yml calls this first and publishes
+# the packages that it made.
 on:
   push: { branches: [main] }
   pull_request:
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      version: { type: string, required: true, description: "such as 0.1.0-beta.1" }
 
 permissions: { contents: read }
 
-concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
+concurrency: { group: "ci-${{ inputs.version || github.ref }}", cancel-in-progress: true }
 
 defaults: { run: { shell: bash } }
 
 env:
   GOTOOLCHAIN: local
-  VERSION: 0.0.0-ci.${{ github.run_number }}
+  VERSION: ${{ inputs.version || format('0.0.0-ci.{0}', github.run_number) }}
 
 jobs:
   test:
@@ -50,6 +54,11 @@ jobs:
           enableCrossOsArchive: true
       - name: Native parts
         run: scripts/native.sh "$TARGET"
+      - name: Release scripts
+        run: |
+          shellcheck build/*.sh build/*/*.sh scripts/*.sh scripts/native/*.sh
+          build/release/test.sh
+          build/release/sources.sh build/out/packages
       - name: Model that comes with the app
         run: go run ./build/starter
 
@@ -87,7 +96,7 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: third_party/test-models
-          key: test-models-${{ hashFiles('e2e/models.ts', 'catalog/kitten.json', 'catalog/kokoro.json', 'catalog/piper.json', 'catalog/pocket.json', 'catalog/supertonic.json') }}
+          key: test-models-${{ hashFiles('e2e/models.ts', 'catalog/kitten.json', 'catalog/kokoro.json', 'catalog/phonon.json', 'catalog/piper.json', 'catalog/pocket.json', 'catalog/supertonic.json') }}
       - name: Whole app with real models
         working-directory: e2e
         env: { TT_AUDIO_LOOPBACK: "1" }
@@ -99,6 +108,8 @@ jobs:
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: failed-tests, path: "build/out/e2e\nfrontend/test-results", if-no-files-found: ignore, retention-days: 7 }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: packages-sources, path: build/out/packages, if-no-files-found: error, compression-level: 0, retention-days: 7 }
 
   build:
     name: Build (${{ matrix.target }})
@@ -138,10 +149,10 @@ jobs:
         if: runner.os == 'Windows'
         env: { STAGE: build/out/stage, RES: build/out/res, OUT: build/out/packages }
         run: scripts/wails.sh && build/windows/resources.sh "$RES" && build/windows/package.sh
-      - name: Install, check, start and uninstall (Windows)
+      - name: Install, update, start and uninstall, and try the zip (Windows)
         if: runner.os == 'Windows'
         shell: pwsh
-        run: build/windows/try.ps1 (Get-Item build\out\packages\*-setup.exe).FullName
+        run: build/windows/try.ps1 (Get-Item build\out\packages\*-setup.exe).FullName (Get-Item build\out\packages\*-portable.zip).FullName
 
       - name: Package and self-test (macOS)
         if: runner.os == 'macOS'

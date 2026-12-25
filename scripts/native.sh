@@ -238,7 +238,7 @@ build_data() {
     say "espeak-ng-data is up to date"
     return
   fi
-  local cc ar=${HOSTAR:-ar} work=$TP/build/data static= lang got
+  local cc ar=${HOSTAR:-ar} work=$TP/build/data static='' lang got
   cc=${HOSTCC:-$(default_cc "$host")}
   say "building espeak-ng-data"
   get_sources
@@ -323,7 +323,7 @@ ort_for_mac() {
 # Visual Studio has a copy that may be shipped. Versions before 14.40 are too old
 # for this build of ONNX Runtime.
 copy_vc_runtime() {
-  local out=$TP/$target/runtime dir newest= f
+  local out=$TP/$target/runtime dir newest='' f
   for dir in /c/Program\ Files*/Microsoft\ Visual\ Studio/*/*/VC/Redist/MSVC/14.[4-9]*/x64/Microsoft.VC14*.CRT; do
     [ -d "$dir" ] && newest=$dir
   done

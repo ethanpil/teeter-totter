@@ -3,6 +3,7 @@
 ; WEBVIEW2. All paths are absolute, with backslashes on Windows.
 Unicode true
 SetCompressor /SOLID lzma
+AllowSkipFiles off
 !include "MUI2.nsh"
 !include "LogicLib.nsh"
 !include "WinVer.nsh"
@@ -18,6 +19,7 @@ Name "${NAME}"
 OutFile "${OUTFILE}"
 RequestExecutionLevel user
 InstallDir "$LOCALAPPDATA\Programs\${NAME}"
+InstallDirRegKey HKCU "${UNKEY}" "InstallLocation" ; an update goes where the old version is
 ManifestDPIAware true
 BrandingText "${NAME} ${VERSION}"
 
@@ -35,6 +37,7 @@ VIAddVersionKey "LegalCopyright" "Teeter Totter contributors, GPL-3.0-or-later"
 !insertmacro MUI_PAGE_LICENSE "${STAGE}\LICENSE.txt"
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
+!define MUI_UNCONFIRMPAGE_TEXT_TOP "This removes ${NAME} from your computer. Your clips, your own voices and your settings are kept."
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
@@ -100,9 +103,20 @@ Function WebView2
   ${EndIf}
 FunctionEnd
 
-Section
+Section "" Program
   SetShellVarContext current
   Call WaitForExit
+  ; Before the old version is removed, so that a full disk leaves it as it was.
+  SectionGetSize ${Program} $0 ; KB
+  IntOp $0 $0 / 1024
+  IntOp $0 $0 + 50
+  ${GetRoot} "$INSTDIR" $1
+  ${DriveSpace} "$1\" "/D=F /S=M" $2
+  ${If} $2 < $0
+    MessageBox MB_OK|MB_ICONSTOP "${NAME} needs $0 MB of free space on drive $1, but only $2 MB are free. Nothing was changed." /SD IDOK
+    SetErrorLevel 4
+    Quit
+  ${EndIf}
   Call WebView2
   !insertmacro RemoveProgramFiles
   SetOutPath "$INSTDIR"
