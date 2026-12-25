@@ -1,0 +1,40 @@
+Chatterbox Nano
+
+Chatterbox Nano by Resemble AI, https://huggingface.co/ResembleAI/chatterbox-nano,
+commit 71ccd1d0081b430592cea481f4307e764e07bc64
+Licence: MIT, Copyright (c) 2025 Resemble AI. The text is below.
+
+ONNX version by KitsuMate, MIT licence,
+https://huggingface.co/KitsuMate/chatterbox-nano-v2-onnx,
+commit 851210533a5bcb4ad78e3ada6d527482dd1a31e7
+
+Parts of the model come from these projects, as the makers say:
+- CosyVoice by Alibaba, Apache License 2.0,
+  https://github.com/FunAudioLLM/CosyVoice
+- S3Tokenizer by Xingchen Song, Apache License 2.0,
+  https://github.com/xingchensong/S3Tokenizer
+- 3D-Speaker by Alibaba, Apache License 2.0,
+  https://github.com/modelscope/3D-Speaker
+- HiFT-GAN (HiFTNet), MIT licence, https://github.com/yl4579/HiFTNet
+- Matcha-TTS, MIT licence, https://github.com/shivammehta25/Matcha-TTS
+- Real-Time-Voice-Cloning, MIT licence,
+  https://github.com/CorentinJ/Real-Time-Voice-Cloning
+- the vocabulary of GPT-2 by OpenAI, MIT licence,
+  https://github.com/openai/gpt-2
+
+Changes: chatterbox-speech-encoder-int8.onnx was made by the Teeter Totter project
+from speech_encoder.onnx of the ONNX version. Its large tables of weights are
+stored as 8-bit or 16-bit numbers. The program that does it is
+tools/convert/chatterbox.py in https://github.com/ethanpil/teeter-totter.
+All other files are unchanged copies.
+
+Voices. They come with the app and are not among these files. Each was computed
+from a recording, or taken from the makers:
+- bill_boerst, caro_davy, peter_yearsley, stuart_bell: Voice-Zero, from LibriVox,
+  CC0, https://huggingface.co/kyutai/tts-voices
+- resemble: the example voice of Chatterbox Nano, MIT, Copyright (c) 2025 Resemble AI
+
+The program of the makers adds an inaudible watermark, PerTh, to its sound. It is
+not part of the model files, and Teeter Totter does not add one.
+
+These copies are not endorsed by Resemble AI or KitsuMate.

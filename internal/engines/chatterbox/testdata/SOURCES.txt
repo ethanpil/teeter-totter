@@ -1,0 +1,7 @@
+tokenizer.json: the parts of the tokenizer of Chatterbox Nano that text.json needs,
+from https://huggingface.co/KitsuMate/chatterbox-nano-v2-onnx, commit
+851210533a5bcb4ad78e3ada6d527482dd1a31e7, MIT licence, Copyright (c) 2025 Resemble AI.
+text.json: made with the function punc_norm of
+https://github.com/resemble-ai/chatterbox and the Hugging Face tokenizers library.
+sampler.json: made with the steps of the Hugging Face transformers library.
+speech.json: see the note in it.

@@ -1,0 +1,302 @@
+[
+{
+"text": "hello world",
+"sent": "Hello world.",
+"ids": [
+15496,
+995,
+13
+]
+},
+{
+"text": "Oh, that's hilarious! [chuckle] Um anyway, we do have a new model in store.",
+"sent": "Oh, that's hilarious! [chuckle] Um anyway, we do have a new model in store.",
+"ids": [
+5812,
+11,
+326,
+338,
+20105,
+0,
+220,
+50274,
+21039,
+6949,
+11,
+356,
+466,
+423,
+257,
+649,
+2746,
+287,
+3650,
+13
+]
+},
+{
+"text": "Hi there, Sarah here from MochaFone calling you back [chuckle], have you got one minute?",
+"sent": "Hi there, Sarah here from MochaFone calling you back [chuckle], have you got one minute?",
+"ids": [
+17250,
+612,
+11,
+10490,
+994,
+422,
+4270,
+11693,
+37,
+505,
+4585,
+345,
+736,
+220,
+50274,
+11,
+423,
+345,
+1392,
+530,
+5664,
+30
+]
+},
+{
+"text": "[clear throat] Good evening, everyone.",
+"sent": "[clear throat] Good evening, everyone.",
+"ids": [
+50267,
+4599,
+6180,
+11,
+2506,
+13
+]
+},
+{
+"text": "Wait…  what?\n\nThat — really — happened: “yes”, he said; ‘no’, I said",
+"sent": "Wait,  what? That - really - happened, \"yes\", he said; 'no', I said.",
+"ids": [
+21321,
+11,
+220,
+644,
+30,
+1320,
+532,
+1107,
+532,
+3022,
+11,
+366,
+8505,
+1600,
+339,
+531,
+26,
+705,
+3919,
+3256,
+314,
+531,
+13
+]
+},
+{
+"text": "I'll say it's 3,000.50, don't you think",
+"sent": "I'll say it's 3,000.50, don't you think.",
+"ids": [
+40,
+1183,
+910,
+340,
+338,
+513,
+11,
+830,
+13,
+1120,
+11,
+836,
+470,
+345,
+892,
+13
+]
+},
+{
+"text": "She'd've gone, but we're late and they've left [sigh]",
+"sent": "She'd've gone, but we're late and they've left [sigh].",
+"ids": [
+3347,
+1549,
+1053,
+3750,
+11,
+475,
+356,
+821,
+2739,
+290,
+484,
+1053,
+1364,
+220,
+50268,
+13
+]
+},
+{
+"text": "[Laugh] is not a tag, [laugh] is",
+"sent": "[Laugh] is not a tag, [laugh] is.",
+"ids": [
+58,
+43,
+1567,
+60,
+318,
+407,
+257,
+7621,
+11,
+220,
+50275,
+318,
+13
+]
+},
+{
+"text": "naïve café Zürich ½ price",
+"sent": "Naïve café Zürich ½ price.",
+"ids": [
+26705,
+38776,
+40304,
+1168,
+9116,
+7527,
+25208,
+2756,
+13
+]
+},
+{
+"text": "日本語 text 😀 here",
+"sent": "日本語 text 😀 here.",
+"ids": [
+33768,
+98,
+17312,
+105,
+45739,
+252,
+2420,
+30325,
+222,
+994,
+13
+]
+},
+{
+"text": "A_b-c... (really)?!  ",
+"sent": "A_b-c... (really)?!",
+"ids": [
+32,
+62,
+65,
+12,
+66,
+986,
+357,
+27485,
+8,
+12248
+]
+},
+{
+"text": "état",
+"sent": "État.",
+"ids": [
+38351,
+83,
+265,
+13
+]
+},
+{
+"text": "ALL CAPS and MixedCase",
+"sent": "ALL CAPS and MixedCase.",
+"ids": [
+7036,
+20176,
+50,
+290,
+35250,
+20448,
+13
+]
+},
+{
+"text": "tab\there nbsp​zero",
+"sent": "Tab here nbsp​zero.",
+"ids": [
+33349,
+994,
+299,
+24145,
+9525,
+22570,
+13
+]
+},
+{
+"text": "[whispering] Be quiet. [shush][gasp]",
+"sent": "[whispering] Be quiet. [shush][gasp].",
+"ids": [
+50260,
+1355,
+5897,
+13,
+220,
+50269,
+50273,
+13
+]
+},
+{
+"text": "x ,y",
+"sent": "X,y.",
+"ids": [
+55,
+11,
+88,
+13
+]
+},
+{
+"text": "ends with comma,",
+"sent": "Ends with comma,",
+"ids": [
+12915,
+82,
+351,
+39650,
+11
+]
+},
+{
+"text": "1234567 and 12:30",
+"sent": "1234567 and 12,30.",
+"ids": [
+10163,
+2231,
+3134,
+290,
+1105,
+11,
+1270,
+13
+]
+}
+]

@@ -1,0 +1,20 @@
+{
+ "repo": "KitsuMate/chatterbox-nano-v2-onnx",
+ "revision": "851210533a5bcb4ad78e3ada6d527482dd1a31e7",
+ "files": [
+  ["LICENSE", 1087, "7d6744b52e52960d42c69b29b55b4b9e0b4656cf52569ab710093f7707f7a067"],
+  ["tokenizer.json", 1758815, "f911e1a1742483aff9b11ce39fe2442dd71739121c2e3b78f245563e3db42882"],
+  ["onnx/embed_tokens.onnx", 174611039, "9dfe3324f04d75a3c1bc302a4049789045ff44f72ea02276f6af12ce214b4949"],
+  ["onnx/language_model_int8_mixed.onnx", 39357, "b696535c92610ae4afa25b0415bbfa1ed5a5657ed480368b467f7f7e0ebb103d"],
+  ["onnx/language_model_int8_mixed.onnx.data", 208307372, "eb77afd17a69bce144bb26edfc6683bf7410f8a8002b1e3430c8a4a4e196e84d"],
+  ["onnx/conditional_decoder_int8.onnx", 4739674, "fcdfe035bdef1ba97b1ed46dbb7342438fba116bfd1ee4cc15074f1b958ca723"],
+  ["onnx/conditional_decoder_int8.onnx.data", 312292224, "ea69e74010def4ffb3be60dbbd3083d48a436b98c7195d2587147cf208bca932"],
+  ["onnx/language_model.onnx", 385957429, "dcb313aee76030e629be5656d55b1e77b3de2d4c1a5a79929221efd828238446"],
+  ["onnx/conditional_decoder.onnx", 1889468, "8c43f3a1d0ddb1a86e226a244d7cda5396c67f5c6412789c23900c646e3ffc50"],
+  ["onnx/conditional_decoder.onnx_data", 768593792, "05f162a519f3e9abaf0b7337ae037f4af8b2b30c4455d39b2c61ed3a9b2b5476"],
+  ["onnx/speech_encoder.onnx", 552215036, "160846baa7c3f05711c36ac8f7a6f289d56bf6a49c1a52d2fae06681e48ae929"]
+ ],
+ "converted": [
+  ["onnx/speech_encoder_int8.onnx", 167159149, "80763876063a2953cbba599f333e5f0c39604285d2f14390ad710a0813bfddf0"]
+ ]
+}

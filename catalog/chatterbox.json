@@ -1,0 +1,311 @@
+{
+  "id": "chatterbox",
+  "name": "Chatterbox Nano",
+  "engine": "chatterbox",
+  "order": 70,
+  "tagline": "Laughs and copies voices",
+  "description": "Lively English speech with sounds such as a laugh or a sigh. It can copy a voice from a short recording. It needs a fast computer.",
+  "homepage": "https://huggingface.co/ResembleAI/chatterbox-nano",
+  "licence": {
+    "name": "MIT",
+    "url": "https://huggingface.co/KitsuMate/chatterbox-nano-v2-onnx/blob/851210533a5bcb4ad78e3ada6d527482dd1a31e7/LICENSE",
+    "nonCommercial": false,
+    "attribution": "Chatterbox Nano by Resemble AI. Converted to ONNX by KitsuMate. Voices: Resemble AI, and Voice-Zero (LibriVox)."
+  },
+  "sampleRate": 24000,
+  "preferMirror": true,
+  "languages": [
+    {"code":"en","name":"English"}
+  ],
+  "defaultLanguage": "en",
+  "capabilities": {
+    "cloning": true,
+    "instructions": false,
+    "voiceDesign": false,
+    "phonemes": false,
+    "blend": false,
+    "seed": true,
+    "fixed": false,
+    "streaming": false
+  },
+  "controls": [
+    {
+      "id": "temperature",
+      "label": "Variety",
+      "help": "Low values sound even, and high values more lively. Very high ones can garble words.",
+      "type": "range",
+      "min": 0.4,
+      "max": 1.2,
+      "step": 0.05,
+      "default": 0.8,
+      "advanced": false
+    },
+    {
+      "id": "section_silence",
+      "label": "Pause between parts",
+      "help": "Silence between the parts that a long text is divided into.",
+      "type": "range",
+      "min": 0,
+      "max": 2,
+      "step": 0.05,
+      "default": 0.25,
+      "unit": "s",
+      "advanced": false
+    },
+    {
+      "id": "faster",
+      "label": "Faster decoding",
+      "help": "Turns speech into sound with a third less work. The voice can be a little less like the original.",
+      "type": "toggle",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 0,
+      "advanced": false
+    },
+    {
+      "id": "top_p",
+      "label": "Choose from the likeliest",
+      "help": "At every step the model only chooses from the likeliest sounds that together have this share. 1 allows all.",
+      "type": "range",
+      "min": 0.5,
+      "max": 1,
+      "step": 0.01,
+      "default": 0.95,
+      "advanced": true
+    },
+    {
+      "id": "top_k",
+      "label": "Number of choices",
+      "help": "At every step the model chooses from at most this many sounds. Fewer sound more even.",
+      "type": "range",
+      "min": 1,
+      "max": 1000,
+      "step": 1,
+      "default": 1000,
+      "advanced": true
+    },
+    {
+      "id": "repetition_penalty",
+      "label": "Avoid repeats",
+      "help": "Makes sounds that were used before less likely. 1 turns it off. Without it the model can get stuck.",
+      "type": "range",
+      "min": 1,
+      "max": 1.5,
+      "step": 0.05,
+      "default": 1.2,
+      "advanced": true
+    },
+    {
+      "id": "unstick",
+      "label": "Get unstuck",
+      "help": "When the model repeats the same sound for more than half a second, it has to choose another one. Without this it can stay silent until the length limit, mostly when Variety is low.",
+      "type": "toggle",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 1,
+      "advanced": true
+    },
+    {
+      "id": "shortest",
+      "label": "Guard against early stops",
+      "help": "The model may not stop before it has made this share of the usual shortest speech. Without it, the rest of a text can go missing after a sound tag. 0 turns it off.",
+      "type": "range",
+      "min": 0,
+      "max": 1.5,
+      "step": 0.05,
+      "default": 1,
+      "unit": "x",
+      "advanced": true
+    },
+    {
+      "id": "length_limit",
+      "label": "Length limit",
+      "help": "The model is stopped if it speaks much longer than the text should take. Raise this if slow speech is cut off.",
+      "type": "range",
+      "min": 0.5,
+      "max": 3,
+      "step": 0.25,
+      "default": 1,
+      "unit": "x",
+      "advanced": true
+    },
+    {
+      "id": "section_length",
+      "label": "Longest part",
+      "help": "Longer text is divided into parts of at most this many letters. Short parts are ready sooner, and long ones flow better.",
+      "type": "range",
+      "min": 50,
+      "max": 300,
+      "step": 10,
+      "default": 300,
+      "unit": "letters",
+      "advanced": true
+    },
+    {
+      "id": "prepare",
+      "label": "Prepare the text",
+      "help": "Writes quotation marks, dashes, colons and the first capital the way the model learned them, and ends with a full stop.",
+      "type": "toggle",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 1,
+      "advanced": true
+    },
+    {
+      "id": "clone_seconds",
+      "label": "Recording to use",
+      "help": "For your own voices: how much of the recording the model listens to, from the start.",
+      "type": "range",
+      "min": 6,
+      "max": 15,
+      "step": 1,
+      "default": 15,
+      "unit": "s",
+      "advanced": true
+    },
+    {
+      "id": "clone_level",
+      "label": "Even out the recording",
+      "help": "For your own voices: brings the recording to the loudness that the makers use.",
+      "type": "toggle",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 1,
+      "advanced": true
+    }
+  ],
+  "tags": [
+    {
+      "id": "laugh",
+      "text": "[laugh]",
+      "label": "Laugh",
+      "tip": "It varies a lot. A sound is always added, but only about 1 of 7 tries was clearly a laugh in our tests. Make the part again if you do not like it.",
+      "tested": true
+    },
+    {
+      "id": "chuckle",
+      "text": "[chuckle]",
+      "label": "Chuckle",
+      "tip": "Unproven. Something short is added, but our tests could not tell that it is a chuckle.",
+      "tested": false
+    },
+    {
+      "id": "sigh",
+      "text": "[sigh]",
+      "label": "Sigh",
+      "tip": "A sigh of about a second. Clearly heard in about half of our tries.",
+      "tested": true
+    },
+    {
+      "id": "gasp",
+      "text": "[gasp]",
+      "label": "Gasp",
+      "tip": "Weak. A short breath, clearly heard in about 2 of 10 tries.",
+      "tested": true
+    },
+    {
+      "id": "groan",
+      "text": "[groan]",
+      "label": "Groan",
+      "tip": "Often an \"ugh\" or \"oh\". Put it after a sentence of normal length.",
+      "tested": true
+    },
+    {
+      "id": "cough",
+      "text": "[cough]",
+      "label": "Cough",
+      "tip": "Weak. Clearly heard in about 1 of 10 tries. Put it after a sentence of normal length.",
+      "tested": true
+    },
+    {
+      "id": "clear_throat",
+      "text": "[clear throat]",
+      "label": "Clear throat",
+      "tip": "Weak. Clearly heard in about 1 of 10 tries.",
+      "tested": true
+    },
+    {
+      "id": "sniff",
+      "text": "[sniff]",
+      "label": "Sniff",
+      "tip": "Unproven. Something short is added, but our tests could not tell that it is a sniff.",
+      "tested": false
+    },
+    {
+      "id": "shush",
+      "text": "[shush]",
+      "label": "Shush",
+      "tip": "A clear \"shh\". It works almost every time.",
+      "tested": true
+    }
+  ],
+  "tips": [
+    "This is the slowest of the models. Test the speed first, and turn on Faster decoding if it is too slow for you.",
+    "Sound tags work best between two sentences of normal length. Another try often gives a better sound.",
+    "To use your own voice, record 10 to 15 seconds in a quiet room. The model needs more than 5 seconds, and does not use more than 15.",
+    "Every result is a little different. If a word sounds wrong, make that part again. The same seed gives the same words at the same pace, but small details of the sound still change.",
+    "There is no speed control. Record a voice that speaks at the pace you want.",
+    "Tags for a style, such as [whispering] or [angry], had no dependable effect in our tests, so they are not offered.",
+    "The makers' own program marks its sound with a watermark that cannot be heard. This app does not add one.",
+    "Copy a voice only when its owner has clearly agreed, and never to deceive anybody with it."
+  ],
+  "variants": [
+    {
+      "id": "int8",
+      "label": "Compressed",
+      "help": "The better choice for most computers. It needs a processor with AVX2, which most have since about 2015. Without it, this version is very slow.",
+      "peakMemoryMB": 1400,
+      "rtf": 1.45,
+      "recommended": true,
+      "needs": [
+        "AVX2",
+        "DOTPROD"
+      ]
+    },
+    {
+      "id": "full",
+      "label": "Full size",
+      "help": "For older processors without AVX2, where it is faster than the compressed version. Twice the download, and it sounds the same.",
+      "peakMemoryMB": 2400,
+      "rtf": 1.8,
+      "recommended": false
+    }
+  ],
+  "voices": [
+    {"id":"caro_davy","name":"Caro Davy","languages":null,"gender":"female","description":"Recorded in English, high pitch","licence":"CC0 1.0","licenceUrl":"https://creativecommons.org/publicdomain/zero/1.0/","nonCommercial":false,"licenceUnsure":false,"default":true,"featured":true},
+    {"id":"bill_boerst","name":"Bill Boerst","languages":null,"gender":"male","description":"Recorded in English, medium pitch","licence":"CC0 1.0","licenceUrl":"https://creativecommons.org/publicdomain/zero/1.0/","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"peter_yearsley","name":"Peter Yearsley","languages":null,"gender":"male","description":"Recorded in English, low pitch","licence":"CC0 1.0","licenceUrl":"https://creativecommons.org/publicdomain/zero/1.0/","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"stuart_bell","name":"Stuart Bell","languages":null,"gender":"male","description":"Recorded in English, medium pitch","licence":"CC0 1.0","licenceUrl":"https://creativecommons.org/publicdomain/zero/1.0/","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"resemble","name":"Resemble","languages":null,"gender":"","description":"The makers' own example. They do not say who speaks","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false}
+  ],
+  "sources": {
+    "hf": {
+      "repo": "KitsuMate/chatterbox-nano-v2-onnx",
+      "revision": "851210533a5bcb4ad78e3ada6d527482dd1a31e7"
+    }
+  },
+  "files": [
+    {"path":"LICENSE","bytes":1087,"sha256":"7d6744b52e52960d42c69b29b55b4b9e0b4656cf52569ab710093f7707f7a067","source":"hf","mirror":"chatterbox-LICENSE"},
+    {"path":"tokenizer.json","bytes":1758815,"sha256":"f911e1a1742483aff9b11ce39fe2442dd71739121c2e3b78f245563e3db42882","source":"hf","mirror":"chatterbox-tokenizer.json"},
+    {"path":"onnx/embed_tokens.onnx","bytes":174611039,"sha256":"9dfe3324f04d75a3c1bc302a4049789045ff44f72ea02276f6af12ce214b4949","source":"hf","mirror":"chatterbox-embed-tokens.onnx"},
+    {"path":"onnx/language_model_int8_mixed.onnx","bytes":39357,"sha256":"b696535c92610ae4afa25b0415bbfa1ed5a5657ed480368b467f7f7e0ebb103d","source":"hf","mirror":"chatterbox-language-model-int8-mixed.onnx","variants":["int8"]},
+    {"path":"onnx/language_model_int8_mixed.onnx.data","bytes":208307372,"sha256":"eb77afd17a69bce144bb26edfc6683bf7410f8a8002b1e3430c8a4a4e196e84d","source":"hf","mirror":"chatterbox-language-model-int8-mixed.onnx.data","variants":["int8"]},
+    {"path":"onnx/conditional_decoder_int8.onnx","bytes":4739674,"sha256":"fcdfe035bdef1ba97b1ed46dbb7342438fba116bfd1ee4cc15074f1b958ca723","source":"hf","mirror":"chatterbox-conditional-decoder-int8.onnx","variants":["int8"]},
+    {"path":"onnx/conditional_decoder_int8.onnx.data","bytes":312292224,"sha256":"ea69e74010def4ffb3be60dbbd3083d48a436b98c7195d2587147cf208bca932","source":"hf","mirror":"chatterbox-conditional-decoder-int8.onnx.data","variants":["int8"]},
+    {"path":"onnx/language_model.onnx","bytes":385957429,"sha256":"dcb313aee76030e629be5656d55b1e77b3de2d4c1a5a79929221efd828238446","source":"hf","mirror":"chatterbox-language-model.onnx","variants":["full"]},
+    {"path":"onnx/conditional_decoder.onnx","bytes":1889468,"sha256":"8c43f3a1d0ddb1a86e226a244d7cda5396c67f5c6412789c23900c646e3ffc50","source":"hf","mirror":"chatterbox-conditional-decoder.onnx","variants":["full"]},
+    {"path":"onnx/conditional_decoder.onnx_data","bytes":768593792,"sha256":"05f162a519f3e9abaf0b7337ae037f4af8b2b30c4455d39b2c61ed3a9b2b5476","source":"hf","mirror":"chatterbox-conditional-decoder.onnx-data","variants":["full"]},
+    {"path":"onnx/speech_encoder.onnx","bytes":552215036,"sha256":"160846baa7c3f05711c36ac8f7a6f289d56bf6a49c1a52d2fae06681e48ae929","source":"hf","mirror":"chatterbox-speech-encoder.onnx","variants":["full"],"cloning":true},
+    {"path":"onnx/speech_encoder_int8.onnx","bytes":167159149,"sha256":"80763876063a2953cbba599f333e5f0c39604285d2f14390ad710a0813bfddf0","mirror":"chatterbox-speech-encoder-int8.onnx","variants":["int8"],"cloning":true}
+  ],
+  "chunk": {
+    "target": 220,
+    "max": 300,
+    "gap": 0.25
+  },
+  "custom": false
+}
