@@ -9,6 +9,7 @@ const calls = vi.hoisted(() => ({
 })) // prettier-ignore
 vi.mock('../../src/lib/api', () => ({ api: { voices: calls } }))
 vi.mock('../../src/state/sampler.svelte', () => ({ sampler: { stop: vi.fn() } }))
+vi.mock('../../src/state/player.svelte', () => ({ player: { pause: vi.fn(), stopLive: vi.fn() } }))
 const { Recorder } = await import('../../src/state/recorder.svelte')
 const { ui } = await import('../../src/state/ui.svelte')
 const { Voices } = await import('../../src/state/voices.svelte')
