@@ -91,7 +91,8 @@
             ...historyKeymap,
             ...defaultKeymap,
           ]),
-          EditorView.contentAttributes.of({ 'aria-label': 'Text to speak', spellcheck: 'true' }),
+          // Checkers and some browsers want the tabindex spelled out before they count long text as reachable.
+          EditorView.contentAttributes.of({ 'aria-label': 'Text to speak', spellcheck: 'true', tabindex: '0' }),
           EditorView.updateListener.of((u) => {
             if (u.docChanged) onchange(u.state.doc.toString())
           }),

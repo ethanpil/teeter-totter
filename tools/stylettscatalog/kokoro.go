@@ -55,7 +55,7 @@ func kokoroSpec(src repository) (core.ModelSpec, error) {
 		},
 		Sources: map[string]core.Source{"hf": {Repo: src.Repo, Revision: src.Revision}},
 		Chunk:   core.Chunk{Target: 200, Max: 300, Gap: 0.25},
-		Notice:  "The model also has Japanese and Chinese voices. Teeter Totter leaves them out, because it cannot yet turn those languages into sounds well enough.",
+		Notice:  "Japanese and Chinese voices are not included yet.",
 	}
 	for _, f := range src.Files {
 		file := convert(f, "kokoro-")

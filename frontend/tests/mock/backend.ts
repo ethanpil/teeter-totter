@@ -23,7 +23,7 @@ const fits: Record<string, core.Fit> = {
     suggestion: 'kokoro', needBytes: 8 * GB, measured: false,
   }, // prettier-ignore
 }
-const fitOf: Record<string, string> = { supertonic: 'slow', 'qwen-custom': 'blocked' }
+const fitOf: Record<string, string> = { supertonic: 'slow', chatterbox: 'slow', 'qwen-custom': 'blocked' }
 
 const matches = (filter: string[] | null | undefined, v: string) => !filter?.length || filter.includes(v)
 
@@ -36,6 +36,8 @@ export class Backend implements Service {
   emit: Service['emit'] = () => {}
   sendLevel: Service['sendLevel'] = () => {}
   calls: { name: string; args: unknown[] }[] = []
+  /** Methods that fail for now, with the message for people. */
+  failing = new Map<string, string>()
 
   models: core.ModelStatus[]
   clips: core.Clip[]
@@ -300,6 +302,7 @@ export class Backend implements Service {
       name,
       (...args: never[]) => {
         this.calls.push({ name, args: structuredClone(args) })
+        if (this.failing.has(name)) throw userError(this.failing.get(name)!, 'refused')
         return run(...args)
       },
     ]

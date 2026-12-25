@@ -178,6 +178,6 @@
     "max": 300,
     "gap": 0.25
   },
-  "notice": "The model also has Japanese and Chinese voices. Teeter Totter leaves them out, because it cannot yet turn those languages into sounds well enough.",
+  "notice": "Japanese and Chinese voices are not included yet.",
   "custom": false
 }

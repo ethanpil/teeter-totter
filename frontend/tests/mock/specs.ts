@@ -119,6 +119,53 @@ const qwen: ModelSpec = {
   files: [{ path: 'model.onnx', bytes: 2_900_000_000, sha256: hash }],
 } // prettier-ignore
 
+const pocket: ModelSpec = {
+  ...common,
+  id: 'pocket', name: 'Pocket TTS', engine: 'pocket', order: 50,
+  tagline: 'Speaks with a voice you record', description: 'Copies a voice from a short recording.',
+  licence: { name: 'CC BY-NC 4.0', url: 'https://example.com/cc', nonCommercial: true },
+  languages: [['en', 'English'], ['fr', 'French'], ['de', 'German']].map(([code, name]) => ({ code, name })),
+  defaultLanguage: 'en',
+  capabilities: { ...none, cloning: true, seed: true },
+  controls: [range('temperature', 'Temperature', 0.1, 1.5, 0.05, 0.7)],
+  tips: ['A quiet room gives the best copy.'],
+  variants: [{ id: 'full', label: 'Full quality', help: 'The only version.', peakMemoryMB: 700, rtf: 0.6, recommended: true }],
+  voices: [voice('alba', 'Alba', 'female', [], { default: true }), voice('marius', 'Marius', 'male', [])],
+  files: ['en', 'fr', 'de'].map((l) => ({ path: `${l}/model.onnx`, bytes: 146_000_000, sha256: hash, languages: [l] })),
+} // prettier-ignore
+
+const phonon: ModelSpec = {
+  ...common,
+  id: 'phonon', name: 'Phonon 31M', engine: 'phonon', order: 60,
+  tagline: 'Starts to speak at once', description: 'A small English model that starts very quickly.',
+  licence: { name: 'MIT', url: 'https://example.com/mit', nonCommercial: false },
+  languages: [{ code: 'en', name: 'English' }],
+  defaultLanguage: 'en',
+  capabilities: { ...none, seed: true },
+  controls: [speed(0.9, 1.1)],
+  tips: ['Good for short announcements.'],
+  variants: [{ id: 'full', label: 'Full quality', help: 'The only version.', peakMemoryMB: 300, rtf: 0.3, recommended: true }],
+  voices: [voice('nova', 'Nova', 'female', [], { default: true })],
+  files: [{ path: 'model.onnx', bytes: 63_000_000, sha256: hash }],
+} // prettier-ignore
+
+const chatterbox: ModelSpec = {
+  ...common,
+  id: 'chatterbox', name: 'Chatterbox Nano', engine: 'chatterbox', order: 70,
+  tagline: 'Laughs, sighs and copies voices', description: 'An English model with sound tags that can copy a voice.',
+  licence: { name: 'MIT', url: 'https://example.com/mit', nonCommercial: false },
+  languages: [{ code: 'en', name: 'English' }],
+  defaultLanguage: 'en',
+  capabilities: { ...none, cloning: true, seed: true },
+  controls: [range('exaggeration', 'Expression', 0, 1, 0.05, 0.5)],
+  tags: [{ id: 'laugh', text: '[laugh]', label: 'Laugh', tip: 'A short laugh', tested: false }],
+  tips: ['Less expression sounds calmer.'],
+  variants: [{ id: 'full', label: 'Full quality', help: 'The only version.', peakMemoryMB: 2400, rtf: 2.1, recommended: true }],
+  voices: [voice('standard', 'Standard', 'female', [], { default: true })],
+  files: [{ path: 'model.onnx', bytes: 573_000_000, sha256: hash }],
+} // prettier-ignore
+
+const planned = [kitten, kokoro, supertonic, pocket, phonon, chatterbox, qwen]
 const real = Object.values(import.meta.glob<ModelSpec>('../../../catalog/*.json', { eager: true, import: 'default' }))
 
-export const specs: ModelSpec[] = [...real, ...[kitten, kokoro, supertonic, qwen].filter((s) => !real.some((r) => r.engine === s.engine || r.id === s.id))]
+export const specs: ModelSpec[] = [...real, ...planned.filter((s) => !real.some((r) => r.engine === s.engine || r.id === s.id))]

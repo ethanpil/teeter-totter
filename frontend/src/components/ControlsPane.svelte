@@ -52,7 +52,7 @@
   {#if workspace.fit && workspace.fit.level !== 'good'}
     <p class="tt-note {workspace.fit.level === 'slow' ? '' : 'bad'}"><Icon name="warning" size={14} /><span>{workspace.fit.message}</span></p>
   {/if}
-  {#if spec.notice}<p class="tt-note"><Icon name="info" size={14} /><span>{spec.notice}</span></p>{/if}
+  {#if spec.notice}<p class="tt-notice"><Icon name="info" size={12} /><span>{spec.notice}</span></p>{/if}
   {#if workspace.notes.length}
     <div class="tt-note kept" role="status">
       <Icon name="info" size={14} />

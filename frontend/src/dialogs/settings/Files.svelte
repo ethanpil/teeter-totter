@@ -12,14 +12,9 @@
   let working = $state(false)
   const moved = $derived(workspace.moving?.total ? ` ${Math.floor((100 * workspace.moving.done) / workspace.moving.total)}%` : '')
 
-  async function chooseHistory() {
-    await workspace.takeSettings('The folder could not be changed', api.settings.chooseHistoryFolder)
-    await history.load()
-  }
-
   async function chooseModels(move: boolean) {
     working = true
-    await workspace.takeSettings('The folder could not be changed', () => api.settings.chooseModelsFolder(move))
+    await workspace.chooseFolder(() => api.settings.chooseModelsFolder(move))
     await workspace.refreshModel('')
     working = false
     workspace.moving = undefined
@@ -33,7 +28,7 @@
     <small>{count(history.info.clips, 'clip')}, {bytes(history.info.bytes)}. {bytes(history.info.freeBytes)} free on this disk.</small>
   {/if}
   <div class="buttons">
-    <button type="button" class="btn btn-soft btn-sm" onclick={chooseHistory}>Choose another folder</button>
+    <button type="button" class="btn btn-soft btn-sm" onclick={() => history.chooseFolder()}>Choose another folder</button>
     <button type="button" class="btn btn-soft btn-sm" onclick={() => ui.try('The folder could not be opened', () => api.history.openFolder())}>Open</button>
   </div>
   <small>Clips you already made stay where they are. Nothing is ever deleted automatically.</small>

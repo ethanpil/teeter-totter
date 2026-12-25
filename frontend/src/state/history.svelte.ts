@@ -1,6 +1,8 @@
 import { api } from '../lib/api'
+import { problem, type Problem } from '../lib/errors'
 import type { Clip, HistoryInfo } from '../lib/types'
 import { ui } from './ui.svelte'
+import { workspace } from './workspace.svelte'
 
 const GB = 1e9
 
@@ -11,9 +13,11 @@ export function spaceLevel(free: number): SpaceLevel {
   return free < 3 * GB ? 'low' : 'fine'
 }
 
-class History {
+export class History {
   clips = $state.raw<Clip[]>([])
   info = $state.raw<HistoryInfo>()
+  /** Why the folder cannot be read right now. */
+  problem = $state.raw<Problem>()
   search = $state('')
   space = $derived(spaceLevel(this.info?.freeBytes ?? Infinity))
   found = $derived.by(() => {
@@ -25,14 +29,34 @@ class History {
     })
   })
 
+  /** Looks at the folder again. This happens unasked all the time, so a failure is shown in the history pane instead of a dialog. */
   async load() {
-    const clips = await ui.try('The history could not be read', () => api.history.list())
-    if (clips) this.clips = newestFirst(clips)
+    try {
+      this.clips = newestFirst(await api.history.list())
+      this.problem = undefined
+    } catch (e) {
+      console.warn('The history could not be read:', e)
+      this.problem = problem(e, 'The history folder cannot be opened.')
+      this.info = undefined
+      return
+    }
     await this.refreshInfo()
   }
 
+  /** The figures are only shown when they are known. */
   async refreshInfo() {
-    this.info = (await ui.try('The history folder could not be read', () => api.history.info())) ?? this.info
+    if (this.problem) return this.load() // perhaps the folder is back
+    try {
+      this.info = await api.history.info()
+    } catch (e) {
+      console.warn('The size of the history is not known:', e)
+      this.info = undefined
+    }
+  }
+
+  async chooseFolder() {
+    await workspace.chooseFolder(api.settings.chooseHistoryFolder)
+    await this.load()
   }
 
   /** A clip was added, changed or removed on the Go side. */

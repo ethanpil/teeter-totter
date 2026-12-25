@@ -19,6 +19,15 @@ const scenes: Record<string, { options?: string; act: (page: Page) => Promise<vo
       await expect(page.getByRole('tabpanel')).toContainText('emoji')
     },
   },
+  long: { act: (page) => write(page, `${text}\n`.repeat(20)) },
+  away: {
+    act: async (page) => {
+      const message = 'The history folder D:\\Speech cannot be opened. If it is on a removable drive, connect the drive, or choose another folder in Settings.'
+      await page.evaluate((m) => window.mock.failing.set('HistoryService.List', m), message)
+      await page.evaluate(() => window.dispatchEvent(new Event('focus')))
+      await expect(page.getByRole('button', { name: 'Choose another folder' })).toBeVisible()
+    },
+  },
   supertonic: {
     act: async (page) => {
       await write(page, text)

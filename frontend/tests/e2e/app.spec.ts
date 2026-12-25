@@ -391,6 +391,98 @@ test('warnings: full disk, blocked model, broken start', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
 })
 
+test('a history folder that is away is shown in its pane, not in a dialog', async ({ page }) => {
+  await open(page)
+  const history = page.getByRole('region', { name: 'History' })
+  const away = 'The history folder E:\\Speech cannot be opened. If it is on a removable drive, connect the drive.'
+  const look = () => page.evaluate(() => window.dispatchEvent(new Event('focus')))
+  await page.evaluate((message) => window.mock.failing.set('HistoryService.List', message), away)
+  await look()
+  await expect(history.getByRole('status')).toHaveText(away)
+  await expect(history.getByRole('listitem')).toHaveCount(0)
+  await expect(page.getByRole('alertdialog')).toHaveCount(0)
+  await history.getByRole('button', { name: 'Try again' }).click()
+  await expect(history.getByRole('status')).toHaveText(away)
+
+  await page.evaluate(() => window.mock.failing.clear())
+  await look()
+  await expect(history).toContainText('Harbour walk.mp3')
+
+  await page.evaluate((message) => window.mock.failing.set('HistoryService.List', message), away)
+  await look()
+  await expect(history.getByRole('status')).toBeVisible()
+  await page.evaluate(() => window.mock.failing.clear())
+  await history.getByRole('button', { name: 'Choose another folder' }).click()
+  await expect(history).toContainText('Harbour walk.mp3')
+  expect(await lastCall(page, 'SettingsService.ChooseHistoryFolder')).toEqual([])
+})
+
+test('says only once that the text cannot be saved', async ({ page }) => {
+  await open(page)
+  const problem = page.getByRole('alertdialog', { name: 'Your text and choices could not be saved' })
+  const fail = () => page.evaluate(() => window.mock.failing.set('SettingsService.SaveUIState', 'The disk is full.'))
+  const type = async (text: string) => {
+    const saves = () => page.evaluate(() => window.mock.calls.filter((c) => c.name === 'SettingsService.SaveUIState').length)
+    const before = await saves()
+    await write(page, text)
+    await expect.poll(saves).toBeGreaterThan(before)
+  }
+  await fail()
+  await type('One')
+  await problem.getByRole('button', { name: 'Close' }).last().click()
+  await type('Two')
+  await expect(problem).toHaveCount(0)
+  await page.evaluate(() => window.mock.failing.clear())
+  await type('Three')
+  await fail()
+  await type('Four')
+  await expect(problem).toBeVisible()
+})
+
+test('a long text can be reached with one Tab', async ({ page }) => {
+  await open(page)
+  await write(page, 'A long line of text.\n'.repeat(80))
+  const scroller = page.locator('.cm-scroller')
+  expect(await scroller.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true)
+  await page.getByRole('button', { name: 'Pronunciation', exact: true }).focus()
+  await page.keyboard.press('Tab')
+  await expect(editor(page)).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(page.getByRole('separator', { name: 'Height of the text check' })).toBeFocused()
+  await page.keyboard.press('Shift+Tab')
+  await expect(editor(page)).toBeFocused()
+})
+
+for (const [width, height] of [[1280, 800], [960, 620]]) { // prettier-ignore
+  test(`eight models leave room for the voices at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await open(page)
+    const models = page.getByRole('radiogroup', { name: 'Models' })
+    await expect(models.getByRole('radio')).toHaveCount(8)
+    const voices = page.getByRole('radiogroup', { name: 'Voices' })
+    expect((await voices.boundingBox())!.height).toBeGreaterThan(110)
+    expect((await models.boundingBox())!.height).toBeGreaterThan(110)
+    if (height === 800) expect(await models.evaluate((el) => el.scrollHeight - el.clientHeight), 'all eight are in sight').toBe(0)
+
+    // A model at the end stays in sight when it is chosen, also after a restart.
+    await choose(model(page, 'Qwen3-TTS'))
+    const row = model(page, 'Qwen3-TTS').locator('..')
+    await expect(row).toBeInViewport({ ratio: 1 })
+    await expect(row).toContainText('Follows written instructions')
+    await page.waitForTimeout(800)
+
+    // It does not pull the list back while the person looks around.
+    if (height === 620) {
+      await models.evaluate((el) => el.scrollTo(0, 0))
+      await page.getByRole('slider').first().press('ArrowRight')
+      await page.waitForTimeout(100)
+      expect(await models.evaluate((el) => el.scrollTop)).toBe(0)
+    }
+    await open(page)
+    await expect(row).toBeInViewport({ ratio: 1 })
+  })
+}
+
 test('everything can be reached and closed with the keyboard', async ({ page }) => {
   await open(page)
   await page.getByRole('button', { name: 'Settings', exact: true }).focus()

@@ -60,7 +60,7 @@ test.describe('with another folder', () => {
     await settings(page).getByRole('button', { name: 'Move to another folder' }).click()
     await expect.poll(() => saved(app)).toMatchObject({ historyDir: folder, modelsDir: folder })
     expect(fs.existsSync(path.join(folder, 'piper', piper.voice, `${piper.voice}.onnx`))).toBe(true)
-    expect(fs.existsSync(path.join(app.models, 'piper'))).toBe(false)
+    await expect.poll(() => fs.existsSync(path.join(app.models, 'piper'))).toBe(false) // deleted once the setting is saved
     expect(fs.existsSync(app.clip('before.wav'))).toBe(true)
     await page.keyboard.press('Escape')
 

@@ -13,6 +13,7 @@
 
   const page = 100
   let limit = $state(page)
+  let trying = $state(false)
 
   const spaceTips = {
     fine: 'Free disk space where your clips are saved',
@@ -35,6 +36,12 @@
     },
     { label: 'Delete', icon: 'trash', danger: true, run: () => ui.open({ kind: 'delete', clip: c }) },
   ]
+
+  async function tryAgain() {
+    trying = true
+    await history.load()
+    trying = false
+  }
 
   function play(c: Clip) {
     if (c.id === jobs.changing) return
@@ -64,44 +71,52 @@
       </span>
     {/if}
   </header>
-  <ul>
-    {#each history.found.slice(0, limit) as c (c.id)}
-      {const current = $derived(c.id === player.clip?.id)}
-      {const playing = $derived(current && player.playing)}
-      {const changing = $derived(c.id === jobs.changing)}
-      {const title = $derived(clipTitle(c))}
-      <li class={{ current, missing: c.missing }} aria-current={current || undefined}>
-        <button
-          type="button"
-          class="btn btn-quiet btn-icon"
-          disabled={c.missing}
-          aria-disabled={changing}
-          aria-label="{playing ? 'Pause' : 'Play'} {c.name}"
-          onclick={() => play(c)}
-          {@attach tip(changing ? 'A part of this clip is being made again.' : '')}><Icon name={playing ? 'pause' : 'play'} size={16} /></button
-        >
-        <div class="what">
-          <strong {@attach tip(c.name)}><span>{title.start}</span>{title.end}</strong>
-          <span>
-            {c.missing ? 'File not found' : [c.modelName, c.voiceName].filter(Boolean).join(', ')}{c.partial ? ', stopped early' : ''}
-          </span>
-        </div>
-        <span class="when">{when(c.created)}</span>
-        <span class="length">{clipLength(c.seconds)}</span>
-        <button
-          type="button"
-          class="btn btn-quiet btn-icon"
-          aria-label="Reuse the text and settings of {c.name}"
-          onclick={() => workspace.reuse(c)}
-          {@attach tip('Use this text and these settings again')}><Icon name="sliders" size={14} /></button
-        >
-        <Menu items={actions(c)} label="More for {c.name}" class="btn btn-quiet btn-icon"><Icon name="dots" size={14} /></Menu>
-      </li>
-    {:else}
-      <li class="tt-empty">{history.clips.length ? 'No clip matches your search.' : 'Every clip you make is saved and listed here.'}</li>
-    {/each}
-    {#if history.found.length > limit}
-      <li class="more"><button type="button" class="btn btn-sm btn-soft" onclick={() => (limit += page)}>Show more</button></li>
-    {/if}
-  </ul>
+  {#if history.problem}
+    <div class="away">
+      <p role="status">{history.problem.message}</p>
+      <button type="button" class="btn btn-sm btn-soft" onclick={tryAgain}>{trying ? 'Trying' : 'Try again'}</button>
+      <button type="button" class="btn btn-sm btn-soft" onclick={() => history.chooseFolder()}>Choose another folder</button>
+    </div>
+  {:else}
+    <ul>
+      {#each history.found.slice(0, limit) as c (c.id)}
+        {const current = $derived(c.id === player.clip?.id)}
+        {const playing = $derived(current && player.playing)}
+        {const changing = $derived(c.id === jobs.changing)}
+        {const title = $derived(clipTitle(c))}
+        <li class={{ current, missing: c.missing }} aria-current={current || undefined}>
+          <button
+            type="button"
+            class="btn btn-quiet btn-icon"
+            disabled={c.missing}
+            aria-disabled={changing}
+            aria-label="{playing ? 'Pause' : 'Play'} {c.name}"
+            onclick={() => play(c)}
+            {@attach tip(changing ? 'A part of this clip is being made again.' : '')}><Icon name={playing ? 'pause' : 'play'} size={16} /></button
+          >
+          <div class="what">
+            <strong {@attach tip(c.name)}><span>{title.start}</span>{title.end}</strong>
+            <span>
+              {c.missing ? 'File not found' : [c.modelName, c.voiceName].filter(Boolean).join(', ')}{c.partial ? ', stopped early' : ''}
+            </span>
+          </div>
+          <span class="when">{when(c.created)}</span>
+          <span class="length">{clipLength(c.seconds)}</span>
+          <button
+            type="button"
+            class="btn btn-quiet btn-icon"
+            aria-label="Reuse the text and settings of {c.name}"
+            onclick={() => workspace.reuse(c)}
+            {@attach tip('Use this text and these settings again')}><Icon name="sliders" size={14} /></button
+          >
+          <Menu items={actions(c)} label="More for {c.name}" class="btn btn-quiet btn-icon"><Icon name="dots" size={14} /></Menu>
+        </li>
+      {:else}
+        <li class="tt-empty">{history.clips.length ? 'No clip matches your search.' : 'Every clip you make is saved and listed here.'}</li>
+      {/each}
+      {#if history.found.length > limit}
+        <li class="more"><button type="button" class="btn btn-sm btn-soft" onclick={() => (limit += page)}>Show more</button></li>
+      {/if}
+    </ul>
+  {/if}
 </section>

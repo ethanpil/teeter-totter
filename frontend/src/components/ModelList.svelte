@@ -22,13 +22,22 @@
     if (m.bundled && m.diskBytes === 0) return { text: 'Included', ready: true }
     return { text: bytes(Math.max(m.diskBytes, neededBytes(m, choice))), ready: true }
   }
+
+  let list: HTMLDivElement
+  const chosenId = $derived(workspace.session.model) // the session changes far more often
+  $effect(() => {
+    void chosenId
+    list.querySelector('input:checked')?.closest('.tt-row')?.scrollIntoView({ block: 'nearest' })
+  })
 </script>
 
-<div class="tt-list" role="radiogroup" aria-label="Models">
+<div bind:this={list} class="tt-list" role="radiogroup" aria-label="Models">
   {#each shown as m (m.spec.id)}
     {const download = $derived(downloads.active[m.spec.id])}
     {const now = $derived(state(m))}
-    <label class={['tt-row tt-model', { chosen: m === workspace.model }]}>
+    {const chosen = $derived(m === workspace.model)}
+    {const fit = $derived(fitOf(m, recommendedVariant(m)))}
+    <label class={['tt-row tt-model', { chosen }]}>
       <input
         type="radio"
         name="model"
@@ -38,12 +47,11 @@
         onchange={() => workspace.chooseModel(m.spec.id)}
       />
       <span class="line">
-        <span class="name">{m.spec.name}</span>
-        {#if m.spec.licence.nonCommercial}<span class="tt-badge warm">Personal use only</span>{/if}
-        <FitBadge fit={fitOf(m, recommendedVariant(m))} />
-      </span>
-      <span class="line">
-        <span class="note">{m.spec.tagline}</span>
+        <span class="name" {@attach tip(chosen ? '' : m.spec.tagline)}>{m.spec.name}</span>
+        {#if m.spec.licence.nonCommercial}
+          <span class="tt-badge warm" {@attach tip('The licence of this model allows personal use only.')}>Personal<span class="visually-hidden"> use only</span></span>
+        {/if}
+        {#if !chosen}<FitBadge {fit} short />{/if}
         {#if download}
           <span class="size">
             <span class="tt-mini-progress" style:--done={download.total ? download.done / download.total : 0}></span>
@@ -56,6 +64,12 @@
           </span>
         {/if}
       </span>
+      {#if chosen}
+        <span class="line">
+          <span class="note">{m.spec.tagline}</span>
+          <FitBadge {fit} />
+        </span>
+      {/if}
     </label>
   {/each}
 </div>

@@ -35,6 +35,7 @@
   let leftHeight = $state(600)
 
   const header = 40
+  const minVoices = 230 // the filters and a few voices
   const maxBottom = $derived(innerHeight - header - 300)
   const maxPanel = $derived(innerHeight - header - Math.min(layout.bottomHeight, maxBottom) - 290)
 
@@ -151,11 +152,11 @@
     </header>
 
     <nav class="tt-side tt-left" aria-label="Models and voices" bind:clientHeight={leftHeight}>
-      <div class="tt-models" style:max-height="{Math.min(layout.modelsHeight, leftHeight - 190)}px">
+      <div class="tt-models" style:max-height="min({layout.modelsHeight}px, 100% - {minVoices}px)">
         <h2>Models</h2>
         <ModelList />
       </div>
-      <Splitter label="Height of the model list" value={layout.modelsHeight} min={90} max={leftHeight - 190} pane="above" onchange={(v) => (ui.layout.modelsHeight = v)} />
+      <Splitter label="Height of the model list" value={layout.modelsHeight} min={90} max={leftHeight - minVoices} pane="above" onchange={(v) => (ui.layout.modelsHeight = v)} />
       {#if model}{#key model.spec.id}<VoiceList {model} />{/key}{/if}
     </nav>
 

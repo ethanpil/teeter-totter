@@ -26,24 +26,27 @@ import {
 } from '../lib/session'
 import { fitOf, languageName, missingBytes } from '../lib/spec'
 import type { AppInfo, Clip, Control, Machine, Model, MoveProgress, Request, Settings, Voice, VoiceMix } from '../lib/types'
-import { theme } from './theme.svelte'
+import { SavedSettings } from './settings.svelte'
 import { defaultLayout, ui, type Layout } from './ui.svelte'
 
 const stateVersion = 1
 
 /** The models, the settings and everything the person has chosen. */
 class Workspace {
+  #settings = new SavedSettings()
+  #stateSaved = true
+
   ready = $state(false)
   info = $state.raw<AppInfo>()
   machine = $state.raw<Machine>()
   models = $state.raw<Model[]>([])
-  settings = $state.raw<Settings>()!
   session = $state.raw<Session>(newSession())
   draft = $state.raw<Draft>({ text: '', filename: '' })
   notes = $state.raw<string[]>([])
   /** Set while the models folder is moved. */
   moving = $state.raw<MoveProgress>()
 
+  settings = $derived(this.#settings.current)
   model = $derived(this.models.find((m) => m.spec.id === this.session.model))
   memory = $derived(memoryOf(this.session, this.session.model))
   selection = $derived(this.model && select(this.session, this.model, this.settings.hideNonCommercial))
@@ -83,7 +86,7 @@ class Workspace {
     ])
     this.info = info
     this.machine = machine
-    this.#applySettings(settings)
+    this.#settings.load(settings)
     this.models = sorted(models)
     this.#restore(saved)
     const first = this.model ?? this.models.find((m) => m.bundled) ?? this.models[0]
@@ -114,8 +117,10 @@ class Workspace {
   async #saveState() {
     try {
       await api.settings.saveUIState(JSON.stringify({ version: stateVersion, session: this.session, draft: this.draft, layout: ui.layout }))
+      this.#stateSaved = true
     } catch (e) {
-      ui.fail(e, 'Your text and choices could not be saved')
+      if (this.#stateSaved) ui.fail(e, 'Your text and choices could not be saved') // once, not after every word
+      this.#stateSaved = false
     }
   }
 
@@ -213,26 +218,14 @@ class Workspace {
 
   // ---- settings ------------------------------------------------------------
 
-  #applySettings(s: Settings) {
-    this.settings = s
-    theme.set(s.theme)
+  saveSettings(change: Partial<Settings>) {
+    return this.#settings.save(change)
   }
 
-  async saveSettings(change: Partial<Settings>) {
-    const before = this.settings
-    this.#applySettings({ ...before, ...change }) // the switch moves at once
-    try {
-      this.#applySettings(await api.settings.save(this.settings))
-    } catch (e) {
-      this.#applySettings(before)
-      ui.fail(e, 'The setting could not be saved')
-    }
-  }
-
-  /** For calls that change settings on the Go side, such as choosing a folder. */
-  async takeSettings(title: string, call: () => Promise<Settings>) {
-    const s = await ui.try(title, call)
-    if (s) this.#applySettings(s)
+  /** Runs a call that lets the person choose a folder on the Go side. */
+  async chooseFolder(call: () => Promise<Settings>) {
+    const s = await ui.try('The folder could not be changed', call)
+    if (s) this.#settings.takeFolders(s)
   }
 }
 

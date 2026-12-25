@@ -18,7 +18,7 @@ export const defaultLayout: Layout = {
   panelTab: 'check',
   panelHeight: 150,
   bottomHeight: 176,
-  modelsHeight: 264,
+  modelsHeight: 272,
   volume: 1,
 }
 

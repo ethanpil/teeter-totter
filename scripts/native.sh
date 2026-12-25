@@ -11,9 +11,10 @@
 #   third_party/espeak-ng-data     pronunciation data, the same for every target
 #
 # Needs bash, curl, tar, a C compiler and ar; unzip to cross-build for Windows. Every download
-# is pinned by sha256. Finished parts are skipped, so running it again is cheap.
-# CC, AR, HOSTCC and HOSTAR override the tools. See docs/BUILDING.md.
-#
+# Needs bash, curl, tar, a C compiler and ar; unzip to cross-build for Windows.
+# Every download is pinned by sha256. Finished parts are skipped, so running it
+# again is cheap. CC, AR, HOSTCC and HOSTAR override the tools. See
+# docs/BUILDING.md.
 # Must work with bash 3.2 (macOS) and Git Bash. All paths are relative to the
 # repository, because Git Bash and gcc.exe disagree about absolute ones.
 set -euo pipefail
