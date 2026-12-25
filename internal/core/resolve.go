@@ -53,8 +53,31 @@ func (m *ModelSpec) Control(id string) *Control {
 	return nil
 }
 
+// Default is the value of a control that nobody has touched. A voice may have its
+// own, and so may a variant.
+func (m *ModelSpec) Default(c *Control, variant, voice string) float64 {
+	if v := m.Voice(voice); v != nil {
+		if d, ok := v.Defaults[c.ID]; ok {
+			return d
+		}
+	}
+	if v := m.Variant(variant); v != nil {
+		if d, ok := v.Defaults[c.ID]; ok {
+			return d
+		}
+	}
+	return c.Default
+}
+
 // Speaks reports whether a variant exists for a language.
 func (v *Variant) Speaks(language string) bool { return matches(v.Languages, language) }
+
+// DesignsVoice reports whether the instruction describes the voice itself. There is
+// no ready-made voice to choose then.
+func (m *ModelSpec) DesignsVoice(variant string) bool {
+	v := m.Variant(variant)
+	return m.Capabilities.VoiceDesign || v != nil && v.VoiceDesign
+}
 
 // Suits reports whether a processor with these features runs a variant well.
 func (v *Variant) Suits(features []string) bool {

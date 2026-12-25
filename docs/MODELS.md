@@ -28,6 +28,7 @@ Put a catalog file into the folder `catalog` inside the app's data folder. It is
    | `pocket.json` | `go run ./tools/pocketcatalog` | `tools/pocketcatalog/files.json` |
    | `phonon.json` | `go run ./tools/phononcatalog` | `tools/phononcatalog/files.json` |
    | `chatterbox.json` | `go run ./tools/chatterboxcatalog` | `tools/chatterboxcatalog/files.json` |
+   | `qwen.json` | `go run ./tools/qwencatalog` | `tools/qwencatalog/files.json` |
 
    A new model gets a folder of its own in `tools`, named after the model.
 2. Add the file with its size and sha256. Hugging Face shows both on the page of a file. Pin the commit, never a branch.

@@ -144,6 +144,16 @@ func TestPlanShorterForOneLanguage(t *testing.T) {
 	}
 }
 
+func TestPlanKeepsParagraphsTogether(t *testing.T) {
+	src := strings.TrimSpace(strings.Repeat("This paragraph has forty characters now.\n\n", 4))
+	o := testOptions()
+	apart := len(Plan(src, o))
+	o.FewSections = true
+	if got := len(Plan(src, o)); apart != 4 || got != 2 {
+		t.Errorf("%d sections, and %d with paragraphs together", apart, got)
+	}
+}
+
 func TestPlanCutsAtClauses(t *testing.T) {
 	src := strings.Repeat("the first part goes on for a while without a stop, ", 6) + "and that was it."
 	for _, s := range Plan(src, testOptions()) {

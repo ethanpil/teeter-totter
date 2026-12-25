@@ -115,15 +115,10 @@ func Input(spec *core.ModelSpec, choice core.Choice, text string) core.Input {
 		Settings: map[string]float64{},
 	}
 	for _, c := range spec.Controls {
-		in.Settings[c.ID] = c.Default
+		in.Settings[c.ID] = spec.Default(&c, choice.Variant, choice.Voice)
 	}
-	if v := spec.Voice(choice.Voice); v != nil {
-		if len(v.Speakers) > 0 {
-			in.Speaker = v.Speakers[0].ID
-		}
-		for id, value := range v.Defaults {
-			in.Settings[id] = value
-		}
+	if v := spec.Voice(choice.Voice); v != nil && len(v.Speakers) > 0 {
+		in.Speaker = v.Speakers[0].ID
 	}
 	return in
 }

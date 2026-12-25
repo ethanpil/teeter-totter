@@ -114,13 +114,13 @@ func (c *checker) tag(it Item) {
 	switch {
 	case exact:
 	case c.o.KeepTags:
-		c.add("tag:"+it.Tag, it.from, it.to, core.Issue{Kind: kindTag, Severity: warning,
+		c.add("tag:"+it.Tag, it.from, it.to, core.Issue{Kind: kindTag, Severity: warning, OfModel: true,
 			Message: fmt.Sprintf("%s has no “%s” sound, so it may read the tag aloud.", c.model, it.Tag), Fix: "Remove it"})
 	case tag != nil:
-		c.add("tag:"+it.Tag, it.from, it.to, core.Issue{Kind: kindTag, Severity: info,
+		c.add("tag:"+it.Tag, it.from, it.to, core.Issue{Kind: kindTag, Severity: info, OfModel: true,
 			Message: fmt.Sprintf("%s has no “%s” sound, so it uses “%s” instead.", c.model, it.Tag, tagKey(tag.ID))})
 	default:
-		c.add("tag:"+it.Tag, it.from, it.to, core.Issue{Kind: kindTag, Severity: warning,
+		c.add("tag:"+it.Tag, it.from, it.to, core.Issue{Kind: kindTag, Severity: warning, OfModel: true,
 			Message: fmt.Sprintf("%s has no “%s” sound, so it is left out.", c.model, it.Tag), Fix: "Remove it"})
 	}
 }
@@ -140,7 +140,7 @@ func (c *checker) phonetic(it Item) {
 	if c.phonemes {
 		return
 	}
-	c.add("phonetic", it.from, it.to, core.Issue{Kind: kindPronunciation, Severity: info,
+	c.add("phonetic", it.from, it.to, core.Issue{Kind: kindPronunciation, Severity: info, OfModel: true,
 		Message: c.model + " does not use phonetic spelling, so the plain word is read.",
 		Fix:     "Use the plain word", Replace: it.Word})
 }
@@ -384,7 +384,7 @@ func (c *checker) unreadable(sections []Section) {
 		if !bad[r] || isEmoji(r) || isHidden(r) {
 			continue
 		}
-		is := core.Issue{Kind: kindCharacter, Severity: warning, Fix: "Remove it",
+		is := core.Issue{Kind: kindCharacter, Severity: warning, OfModel: true, Fix: "Remove it",
 			Message: fmt.Sprintf("%s cannot read “%c” and will probably skip it.", c.model, r)}
 		key := "char:" + string(r)
 		if len(bad) > maxUnreadable {
@@ -431,7 +431,7 @@ func (c *checker) language() (wrong string, sameLetters bool) {
 			name = l.Name
 		}
 	}
-	is := core.Issue{Kind: kindLanguage, Severity: warning,
+	is := core.Issue{Kind: kindLanguage, Severity: warning, OfModel: true,
 		Message: fmt.Sprintf("The text looks like %s, but the voice speaks %s.", wrong, name)}
 	c.add("language", 0, 0, is)
 	return wrong, sameLetters

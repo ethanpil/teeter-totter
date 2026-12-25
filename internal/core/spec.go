@@ -126,6 +126,11 @@ type Variant struct {
 	// without any of them can use the variant, but much more slowly than RTF says.
 	// Empty = every processor will do.
 	Needs []string `json:"needs,omitempty"`
+	// VoiceDesign is Capabilities.VoiceDesign for one variant only. It has no
+	// ready-made voices then, whatever the others have.
+	VoiceDesign bool `json:"voiceDesign,omitempty"`
+	// Defaults replaces the defaults of controls for this variant.
+	Defaults map[string]float64 `json:"defaults,omitempty"`
 }
 
 type Voice struct {

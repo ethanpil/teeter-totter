@@ -85,9 +85,6 @@ func TestSound(t *testing.T) {
 	g := readJSON[golden](t, "testdata/sound.json")
 	for _, r := range g.Runs {
 		t.Run(r.Variant+"/"+r.Voice, func(t *testing.T) {
-			if spec.Variant(r.Variant) == nil {
-				t.Skip("this version is not published yet")
-			}
 			choice := choose(r.Variant, "en-US", "af_heart")
 			e := enginetest.Load(t, spec, choice)
 			in := enginetest.Input(spec, choice, "")

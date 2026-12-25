@@ -1,0 +1,27 @@
+Qwen3-TTS 1.7B
+
+Qwen3-TTS by the Qwen team of Alibaba Cloud, https://github.com/QwenLM/Qwen3-TTS
+Licence: Apache License 2.0, Copyright 2026 Alibaba Cloud. The text is below.
+- CustomVoice: https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice,
+  commit 0c0e3051f131929182e2c023b9537f8b1c68adfe
+- VoiceDesign: https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign,
+  commit 5ecdb67327fd37bb2e042aab12ff7391903235d3
+- the decoder: https://huggingface.co/Qwen/Qwen3-TTS-Tokenizer-12Hz,
+  commit 7dd38ad4e9bad454aae9cd937d0cd577604fe229
+
+ONNX version with 8-bit weights by iNdioNicarao (QWEN TTS Studio), Apache License 2.0
+- https://huggingface.co/iNdioNicarao/Qwen3-TTS-12Hz-1.7B-CustomVoice-ONNX,
+  commit 4d432a4c8608f2a3fff83e4f4e8484fd630dcb41
+- https://huggingface.co/iNdioNicarao/Qwen3-TTS-12Hz-1.7B-VoiceDesign-ONNX,
+  commit 44cb5db2711ea88fc64bc3eabba0fbd84a6453fd
+
+Changes. These files were made by the Teeter Totter project from talker_q8.onnx of
+the ONNX version:
+- qwen-customvoice-talker-q8.onnx and qwen-customvoice-talker-q8.data
+- qwen-voicedesign-talker-q8.onnx and qwen-voicedesign-talker-q8.data
+Each pair is one network. Its weights were moved to a file of their own, so that a
+computer needs less memory to load them. No number was changed. The program that
+does it is tools/convert/qwen.py in https://github.com/ethanpil/teeter-totter.
+All other files are unchanged copies with new names.
+
+These copies are not endorsed by Alibaba Cloud or iNdioNicarao.

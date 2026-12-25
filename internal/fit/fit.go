@@ -128,6 +128,9 @@ func (c *Checker) best(spec *core.ModelSpec, fits map[string]core.Fit) string {
 		if now.rtf <= 0 || other.rtf <= 0 || now.rtfMeasured != other.rtfMeasured {
 			continue // not comparable
 		}
+		if spec.DesignsVoice(v.ID) != spec.DesignsVoice(pick.ID) {
+			continue // they do different things
+		}
 		if recommended >= 0 && !now.rtfMeasured {
 			continue // published figures are no reason to leave the recommendation
 		}

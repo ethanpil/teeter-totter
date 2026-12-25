@@ -125,6 +125,7 @@ func (c *checker) variants() {
 		c.want(v.RTF >= 0, "variant %q: rtf is below 0", v.ID)
 		c.known(fmt.Sprintf("variant %q", v.ID), "language", v.Languages, func(id string) bool { return s.Language(id) != nil })
 		c.known(fmt.Sprintf("variant %q: needs", v.ID), "processor feature", v.Needs, func(id string) bool { return slices.Contains(features, id) })
+		c.defaults(fmt.Sprintf("variant %q", v.ID), v.Defaults)
 		if v.Recommended {
 			recommended++
 		}
@@ -177,7 +178,8 @@ func (c *checker) tags() {
 
 func (c *checker) voices() {
 	s := c.spec
-	c.want(len(s.Voices) > 0 || s.Capabilities.Cloning || s.Capabilities.VoiceDesign, "voices: at least one is needed, because the model cannot clone or design voices")
+	needed := slices.ContainsFunc(s.Variants, func(v core.Variant) bool { return !s.DesignsVoice(v.ID) })
+	c.want(len(s.Voices) > 0 || s.Capabilities.Cloning || !needed, "voices: at least one is needed, because the model cannot clone or design voices")
 	unique(c, "voices", s.Voices, func(v core.Voice) string { return v.ID }, partID)
 	defaults := map[string]string{}
 	for i := range s.Voices {
@@ -204,15 +206,19 @@ func (c *checker) voices() {
 }
 
 func (c *checker) voiceSettings(where string, v *core.Voice) {
-	for id, value := range v.Defaults {
-		x := c.spec.Control(id)
-		c.want(x != nil, "%s: defaults name the control %q, which does not exist", where, id)
-		c.want(x == nil || allowed(x, value), "%s: default %v is not possible for %q", where, value, id)
-	}
+	c.defaults(where, v.Defaults)
 	seen := map[int]bool{}
 	for _, sp := range v.Speakers {
 		c.want(sp.ID >= 0 && !seen[sp.ID], "%s: speaker %d is below 0 or listed twice", where, sp.ID)
 		seen[sp.ID] = true
+	}
+}
+
+func (c *checker) defaults(where string, values map[string]float64) {
+	for id, value := range values {
+		x := c.spec.Control(id)
+		c.want(x != nil, "%s: defaults name the control %q, which does not exist", where, id)
+		c.want(x == nil || allowed(x, value), "%s: default %v is not possible for %q", where, value, id)
 	}
 }
 

@@ -1,0 +1,7 @@
+All of this comes from Qwen3-TTS 1.7B by the Qwen team of Alibaba Cloud, Apache License 2.0,
+https://github.com/QwenLM/Qwen3-TTS, in the ONNX version
+https://huggingface.co/iNdioNicarao/Qwen3-TTS-12Hz-1.7B-CustomVoice-ONNX, commit
+4d432a4c8608f2a3fff83e4f4e8484fd630dcb41.
+tokenizer.json: the parts of its tokenizer that the other files need.
+tokens.json: made with the Hugging Face tokenizers library, without special pieces.
+prompts.json: made with the steps of the makers' own program. row_l2 is the length of each row.

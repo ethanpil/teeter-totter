@@ -1,0 +1,305 @@
+{
+  "id": "qwen",
+  "name": "Qwen3-TTS 1.7B",
+  "engine": "qwen",
+  "order": 80,
+  "tagline": "Follows written instructions",
+  "description": "Tell it in your own words how to speak, or describe a voice that it then invents. It speaks ten languages. It is large, and even on a fast computer it takes longer than the speech lasts.",
+  "homepage": "https://github.com/QwenLM/Qwen3-TTS",
+  "licence": {
+    "name": "Apache 2.0",
+    "url": "https://www.apache.org/licenses/LICENSE-2.0",
+    "nonCommercial": false,
+    "attribution": "Qwen3-TTS by the Qwen team of Alibaba Cloud. Converted to ONNX by QWEN TTS Studio (iNdioNicarao)."
+  },
+  "sampleRate": 24000,
+  "preferMirror": true,
+  "languages": [
+    {"code":"en","name":"English","voice":"ryan"},
+    {"code":"zh","name":"Chinese","chunkMax":300,"voice":"vivian"},
+    {"code":"ja","name":"Japanese","chunkMax":300,"voice":"ono_anna"},
+    {"code":"ko","name":"Korean","chunkMax":300,"voice":"sohee"},
+    {"code":"de","name":"German"},
+    {"code":"fr","name":"French"},
+    {"code":"ru","name":"Russian"},
+    {"code":"pt","name":"Portuguese"},
+    {"code":"es","name":"Spanish"},
+    {"code":"it","name":"Italian"},
+    {"code":"und","name":"Auto (the model finds out)","chunkMax":400}
+  ],
+  "defaultLanguage": "en",
+  "capabilities": {
+    "cloning": false,
+    "instructions": true,
+    "voiceDesign": false,
+    "phonemes": false,
+    "blend": false,
+    "seed": true,
+    "fixed": false,
+    "streaming": false
+  },
+  "controls": [
+    {
+      "id": "temperature",
+      "label": "Variety",
+      "help": "How freely the model chooses its sounds. Low values sound more even, high values differ more from clip to clip.",
+      "type": "range",
+      "min": 0.1,
+      "max": 1.5,
+      "step": 0.05,
+      "default": 0.9,
+      "advanced": false
+    },
+    {
+      "id": "section_silence",
+      "label": "Pause between parts",
+      "help": "Silence between the parts that a long text is divided into.",
+      "type": "range",
+      "min": 0,
+      "max": 2,
+      "step": 0.05,
+      "default": 0.25,
+      "unit": "s",
+      "advanced": false
+    },
+    {
+      "id": "top_k",
+      "label": "Number of choices",
+      "help": "At every step the model chooses from at most this many sounds. Fewer sound more even.",
+      "type": "range",
+      "min": 1,
+      "max": 100,
+      "step": 1,
+      "default": 50,
+      "advanced": true
+    },
+    {
+      "id": "top_p",
+      "label": "Choose from the likeliest",
+      "help": "At every step the model only chooses from the likeliest sounds that together have this share. 1 allows all.",
+      "type": "range",
+      "min": 0.1,
+      "max": 1,
+      "step": 0.05,
+      "default": 1,
+      "advanced": true
+    },
+    {
+      "id": "repetition_penalty",
+      "label": "Avoid repeats",
+      "help": "Makes sounds that were used before less likely. 1 turns it off.",
+      "type": "range",
+      "min": 1,
+      "max": 1.5,
+      "step": 0.01,
+      "default": 1.05,
+      "advanced": true
+    },
+    {
+      "id": "detail_temperature",
+      "label": "Detail: variety",
+      "help": "Like Variety, but for the fine detail of the voice. A small second network makes it after every step.",
+      "type": "range",
+      "min": 0.1,
+      "max": 1.5,
+      "step": 0.05,
+      "default": 0.9,
+      "advanced": true
+    },
+    {
+      "id": "detail_top_k",
+      "label": "Detail: number of choices",
+      "help": "Like Number of choices, but for the fine detail.",
+      "type": "range",
+      "min": 1,
+      "max": 100,
+      "step": 1,
+      "default": 50,
+      "advanced": true
+    },
+    {
+      "id": "detail_top_p",
+      "label": "Detail: choose from the likeliest",
+      "help": "Like Choose from the likeliest, but for the fine detail.",
+      "type": "range",
+      "min": 0.1,
+      "max": 1,
+      "step": 0.05,
+      "default": 1,
+      "advanced": true
+    },
+    {
+      "id": "length_limit",
+      "label": "Length limit",
+      "help": "The model is stopped if it speaks much longer than the text should take. Raise this if slow speech is cut off.",
+      "type": "range",
+      "min": 0.5,
+      "max": 3,
+      "step": 0.25,
+      "default": 1,
+      "unit": "x",
+      "advanced": true
+    },
+    {
+      "id": "section_length",
+      "label": "Longest part",
+      "help": "Longer text is divided into parts of at most this many letters. Short parts are ready sooner. Long ones flow better, and VoiceDesign keeps one voice within a part.",
+      "type": "range",
+      "min": 50,
+      "max": 800,
+      "step": 10,
+      "default": 400,
+      "unit": "letters",
+      "advanced": true
+    },
+    {
+      "id": "prepare",
+      "label": "Prepare the text",
+      "help": "Makes one ellipsis of several in a row. The model likes to add an “uh” or a laugh there. One alone can cause it too, but does so less often.",
+      "type": "toggle",
+      "min": 0,
+      "max": 1,
+      "step": 1,
+      "default": 1,
+      "advanced": true
+    },
+    {
+      "id": "decode_block",
+      "label": "Frames to decode at once",
+      "help": "The speech becomes sound in blocks of this many frames of 80 ms. More need more memory. The difference in sound is very small.",
+      "type": "range",
+      "min": 25,
+      "max": 300,
+      "step": 25,
+      "default": 150,
+      "unit": "frames",
+      "advanced": true
+    },
+    {
+      "id": "decode_before",
+      "label": "Frames to hear again",
+      "help": "How much of the block before is decoded again, so that the blocks fit together. 0 can be heard as a click.",
+      "type": "range",
+      "min": 0,
+      "max": 100,
+      "step": 5,
+      "default": 25,
+      "unit": "frames",
+      "advanced": true
+    }
+  ],
+  "tags": null,
+  "tips": [
+    "Say in plain words how it should sound. In our tests, “Speak extremely slowly and sadly, with long pauses.” made speech about 40 % longer, and “Speak very fast, excited and cheerful.” about 15 % shorter.",
+    "“Shout in a furious, very angry voice.” raised the voice in three of four tries. If an instruction has no effect, generate again. Do not count on whispering, or on laughter on request.",
+    "For VoiceDesign, describe age, pitch and mood: “A gravelly, very deep voice of an old sea captain.”, “A bright, high-pitched voice of a young girl, excited.” or “A calm British woman in her forties, reading an audiobook.”",
+    "VoiceDesign invents the voice again for every part, and it may not be the same one. A part has up to 800 letters, fewer in Chinese, Japanese, Korean and with Auto. A pause that you type begins a new one. CustomVoice keeps its voices.",
+    "Every voice speaks every language. The makers recommend the one that the list shows beside the voice.",
+    "Leave out words in round brackets, such as (sighs). They garbled a clip in our tests."
+  ],
+  "variants": [
+    {
+      "id": "customvoice",
+      "label": "CustomVoice",
+      "help": "Nine ready-made voices that follow your instructions.",
+      "peakMemoryMB": 2700,
+      "rtf": 3,
+      "recommended": true,
+      "needs": [
+        "AVX2",
+        "DOTPROD"
+      ]
+    },
+    {
+      "id": "voicedesign",
+      "label": "VoiceDesign",
+      "help": "Invents a voice from your description. Every part of a long text may get a different voice, so this version is best for short texts.",
+      "peakMemoryMB": 2700,
+      "rtf": 3,
+      "recommended": false,
+      "needs": [
+        "AVX2",
+        "DOTPROD"
+      ],
+      "voiceDesign": true,
+      "defaults": {
+        "section_length": 800
+      }
+    }
+  ],
+  "voices": [
+    {"id":"ryan","name":"Ryan","languages":null,"gender":"male","description":"Dynamic, with a strong rhythm. His own language is English.","quality":"English","nonCommercial":false,"licenceUnsure":false,"default":true,"featured":false},
+    {"id":"aiden","name":"Aiden","languages":null,"gender":"male","description":"A sunny American voice with a clear middle range. His own language is English.","quality":"English","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"vivian","name":"Vivian","languages":null,"gender":"female","description":"Young, bright and slightly edgy. Her own language is Chinese.","quality":"Chinese","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"serena","name":"Serena","languages":null,"gender":"female","description":"Young, warm and gentle. Her own language is Chinese.","quality":"Chinese","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"uncle_fu","name":"Uncle Fu","languages":null,"gender":"male","description":"Seasoned, low and mellow. His own language is Chinese.","quality":"Chinese","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"dylan","name":"Dylan","languages":null,"gender":"male","description":"Young, clear and natural. His own language is Chinese, which he speaks in the Beijing dialect.","quality":"Chinese, Beijing","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"eric","name":"Eric","languages":null,"gender":"male","description":"Lively and slightly husky. His own language is Chinese, which he speaks in the Sichuan dialect.","quality":"Chinese, Sichuan","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"ono_anna","name":"Ono Anna","languages":null,"gender":"female","description":"Playful and light. Her own language is Japanese.","quality":"Japanese","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"sohee","name":"Sohee","languages":null,"gender":"female","description":"Warm, with rich emotion. Her own language is Korean.","quality":"Korean","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false}
+  ],
+  "sources": {
+    "customvoice": {
+      "repo": "iNdioNicarao/Qwen3-TTS-12Hz-1.7B-CustomVoice-ONNX",
+      "revision": "4d432a4c8608f2a3fff83e4f4e8484fd630dcb41"
+    },
+    "voicedesign": {
+      "repo": "iNdioNicarao/Qwen3-TTS-12Hz-1.7B-VoiceDesign-ONNX",
+      "revision": "44cb5db2711ea88fc64bc3eabba0fbd84a6453fd"
+    }
+  },
+  "files": [
+    {"path":"tokenizer.json","bytes":11423986,"sha256":"09267689b8362020b9763b65dd5be7e086b31e28d72e02837a9e781de9a91bc7","source":"customvoice","mirror":"qwen-tokenizer.json"},
+    {"path":"decoder_12hz_fp32.onnx","bytes":456395708,"sha256":"cc0442bf8d8b2a1d8c7adb7d6d8a64e59d87ae9528cb8b57e77c416e0a833b85","source":"customvoice","mirror":"qwen-decoder-12hz-fp32.onnx"},
+    {"path":"customvoice/text_embed_bf16.npy","bytes":622329984,"sha256":"e0e6638d3f58527b3d8e37f67b0cc7fa4a61b8a4cdc1045446ad8c93d9e6bc4c","source":"customvoice","remote":"text_embed_bf16.npy","mirror":"qwen-customvoice-text-embed-bf16.npy","variants":["customvoice"]},
+    {"path":"customvoice/text_projection.npz","bytes":33571806,"sha256":"442a047cf36a70cc59244118ba78c3f0b290c593e5532512c090a1619198cf5d","source":"customvoice","remote":"text_projection.npz","mirror":"qwen-customvoice-text-projection.npz","variants":["customvoice"]},
+    {"path":"customvoice/talker_codec_embed.npy","bytes":25165952,"sha256":"aafef0d0a6cc648db71b0e387bc39ed1341c96fb82426471833cc7349f214d48","source":"customvoice","remote":"talker_codec_embed.npy","mirror":"qwen-customvoice-talker-codec-embed.npy","variants":["customvoice"]},
+    {"path":"customvoice/cp_codec_embeds.npy","bytes":125829248,"sha256":"5b89de32dcc22f0f11aacc3ebca8db25d7a47c171540c340264e813252bc6729","source":"customvoice","remote":"cp_codec_embeds.npy","mirror":"qwen-customvoice-cp-codec-embeds.npy","variants":["customvoice"]},
+    {"path":"customvoice/cp_backbone_q8.onnx","bytes":83451979,"sha256":"53b9de03b5788937c40c85236a0ce0a174e686384612571c7878876f408b7781","source":"customvoice","remote":"cp_backbone_q8.onnx","mirror":"qwen-customvoice-cp-backbone-q8.onnx","variants":["customvoice"]},
+    {"path":"customvoice/cp_heads/head_0_q8.onnx","bytes":2163071,"sha256":"4f6fb68f4f47aa996c4f27253625968ffee29e719b9bbe65ced94a032d648c56","source":"customvoice","remote":"cp_heads/head_0_q8.onnx","mirror":"qwen-customvoice-head-0-q8.onnx","variants":["customvoice"]},
+    {"path":"customvoice/cp_heads/head_1_q8.onnx","bytes":2163071,"sha256":"ea63de72e4192787236616dc7024fbdf817e7137808bf08cd15933e5a9119e86","source":"customvoice","remote":"cp_heads/head_1_q8.onnx","mirror":"qwen-customvoice-head-1-q8.onnx","variants":["customvoice"]},
+    {"path":"customvoice/cp_heads/head_2_q8.onnx","bytes":2163071,"sha256":"9963016ded88f2940e52240ac6fc6998c931bce179a81833a26e4e8f72130e35","source":"customvoice","remote":"cp_heads/head_2_q8.onnx","mirror":"qwen-customvoice-head-2-q8.onnx","variants":["customvoice"]},
+    {"path":"customvoice/cp_heads/head_3_q8.onnx","bytes":2163071,"sha256":"2bff4a6af92a0358fa5d3145e40bb59615a2c8e967e48be2d2caeeceee18e4df","source":"customvoice","remote":"cp_heads/head_3_q8.onnx","mirror":"qwen-customvoice-head-3-q8.onnx","variants":["customvoice"]},
+    {"path":"customvoice/cp_heads/head_4_q8.onnx","bytes":2163071,"sha256":"f80324eef05104d4dc9cd496052f39c21bf21ebcf206c588bf1f85f9b33d513b","source":"customvoice","remote":"cp_heads/head_4_q8.onnx","mirror":"qwen-customvoice-head-4-q8.onnx","variants":["customvoice"]},
+    {"path":"customvoice/cp_heads/head_5_q8.onnx","bytes":2163071,"sha256":"7bc4602b13a61392c1f21889f00259af67059fcb57ab8724e802b455321731d5","source":"customvoice","remote":"cp_heads/head_5_q8.onnx","mirror":"qwen-customvoice-head-5-q8.onnx","variants":["customvoice"]},
+    {"path":"customvoice/cp_heads/head_6_q8.onnx","bytes":2163071,"sha256":"69536d42470a57ccd797443fe371a75f11d0adef46ba67f1074e432666a08030","source":"customvoice","remote":"cp_heads/head_6_q8.onnx","mirror":"qwen-customvoice-head-6-q8.onnx","variants":["customvoice"]},
+    {"path":"customvoice/cp_heads/head_7_q8.onnx","bytes":2163071,"sha256":"7971e6cca684e3d4d83163b69c1358f91093cbdd4b7f4cc035142777f2edc5b4","source":"customvoice","remote":"cp_heads/head_7_q8.onnx","mirror":"qwen-customvoice-head-7-q8.onnx","variants":["customvoice"]},
+    {"path":"customvoice/cp_heads/head_8_q8.onnx","bytes":2163071,"sha256":"a65b9bf117197b66322d65261fe3d48d25b657b31b387d8c9a1f38bb6187034e","source":"customvoice","remote":"cp_heads/head_8_q8.onnx","mirror":"qwen-customvoice-head-8-q8.onnx","variants":["customvoice"]},
+    {"path":"customvoice/cp_heads/head_9_q8.onnx","bytes":2163071,"sha256":"7c90a06ffc770e70164dd40c47c547a7168bd3fc27298fba7e26791442582ea6","source":"customvoice","remote":"cp_heads/head_9_q8.onnx","mirror":"qwen-customvoice-head-9-q8.onnx","variants":["customvoice"]},
+    {"path":"customvoice/cp_heads/head_10_q8.onnx","bytes":2163077,"sha256":"52bab0d8873212352ba4a7e7cbbd32cc187d0811adbb184d6fa6dc607ad3295d","source":"customvoice","remote":"cp_heads/head_10_q8.onnx","mirror":"qwen-customvoice-head-10-q8.onnx","variants":["customvoice"]},
+    {"path":"customvoice/cp_heads/head_11_q8.onnx","bytes":2163077,"sha256":"7bb3396209ca5cdcfd64796a9679521a3a18f4609f94ddcd504691df693444b0","source":"customvoice","remote":"cp_heads/head_11_q8.onnx","mirror":"qwen-customvoice-head-11-q8.onnx","variants":["customvoice"]},
+    {"path":"customvoice/cp_heads/head_12_q8.onnx","bytes":2163077,"sha256":"6655ab365482cf1054e27c1cfcab52d30769e8662f381dd31686e92ae4e7a5ed","source":"customvoice","remote":"cp_heads/head_12_q8.onnx","mirror":"qwen-customvoice-head-12-q8.onnx","variants":["customvoice"]},
+    {"path":"customvoice/cp_heads/head_13_q8.onnx","bytes":2163077,"sha256":"23ccdff25cd5e09502c0c8b72c55999eaa5037f5f23d43878b6661bb57b54cc4","source":"customvoice","remote":"cp_heads/head_13_q8.onnx","mirror":"qwen-customvoice-head-13-q8.onnx","variants":["customvoice"]},
+    {"path":"customvoice/cp_heads/head_14_q8.onnx","bytes":2163077,"sha256":"998d6abfafb29f6e8406729be2837e3df59df775880f9a49c332919950f66811","source":"customvoice","remote":"cp_heads/head_14_q8.onnx","mirror":"qwen-customvoice-head-14-q8.onnx","variants":["customvoice"]},
+    {"path":"customvoice/talker_q8.onnx","bytes":862511,"sha256":"d6bf11c225d7383c44f65910ec654950c43f8ee202dd8b3bbc5e6c9f5dce1e7b","mirror":"qwen-customvoice-talker-q8.onnx","variants":["customvoice"]},
+    {"path":"customvoice/talker_q8.data","bytes":1478959104,"sha256":"b9bd08a05a27ed6f611079cca2156ea772df0ff937d1030939f51b2e22f547ed","mirror":"qwen-customvoice-talker-q8.data","variants":["customvoice"]},
+    {"path":"voicedesign/text_embed_bf16.npy","bytes":622329984,"sha256":"c09c8440b037cd596ef2209486fc1b943dcae4c35024998440903e428838fc52","source":"voicedesign","remote":"text_embed_bf16.npy","mirror":"qwen-voicedesign-text-embed-bf16.npy","variants":["voicedesign"]},
+    {"path":"voicedesign/text_projection.npz","bytes":33571806,"sha256":"f1de9458257cda5137d1aef2a40380959cd531ed1645447482ea91ab91ae6952","source":"voicedesign","remote":"text_projection.npz","mirror":"qwen-voicedesign-text-projection.npz","variants":["voicedesign"]},
+    {"path":"voicedesign/talker_codec_embed.npy","bytes":25165952,"sha256":"1140e81db3203d0e9118569f264271174588115d29b257a6a857be5fd4692a2f","source":"voicedesign","remote":"talker_codec_embed.npy","mirror":"qwen-voicedesign-talker-codec-embed.npy","variants":["voicedesign"]},
+    {"path":"voicedesign/cp_codec_embeds.npy","bytes":125829248,"sha256":"9d8a0f18936423163db3726192957381ce86e257702ab18496844bf4f81a6343","source":"voicedesign","remote":"cp_codec_embeds.npy","mirror":"qwen-voicedesign-cp-codec-embeds.npy","variants":["voicedesign"]},
+    {"path":"voicedesign/cp_backbone_q8.onnx","bytes":83451979,"sha256":"dd2f7ecc0831758ad24567a3b2781444c8487f35082c26f16dda4d8b6ddad9dd","source":"voicedesign","remote":"cp_backbone_q8.onnx","mirror":"qwen-voicedesign-cp-backbone-q8.onnx","variants":["voicedesign"]},
+    {"path":"voicedesign/cp_heads/head_0_q8.onnx","bytes":2163071,"sha256":"aa944f012be7f3ddc7c86ec37ec0bcc96cbf16ef8512a3be17d837723afa7bc6","source":"voicedesign","remote":"cp_heads/head_0_q8.onnx","mirror":"qwen-voicedesign-head-0-q8.onnx","variants":["voicedesign"]},
+    {"path":"voicedesign/cp_heads/head_1_q8.onnx","bytes":2163071,"sha256":"87f9c5e91f5f568e89d21590895c668ccc369c8925c294b312ef7fd8d8be324c","source":"voicedesign","remote":"cp_heads/head_1_q8.onnx","mirror":"qwen-voicedesign-head-1-q8.onnx","variants":["voicedesign"]},
+    {"path":"voicedesign/cp_heads/head_2_q8.onnx","bytes":2163071,"sha256":"57100efa74e819e4df935df1e2a6c1e11bcb24f569a91f074ef85cb97cd51cb7","source":"voicedesign","remote":"cp_heads/head_2_q8.onnx","mirror":"qwen-voicedesign-head-2-q8.onnx","variants":["voicedesign"]},
+    {"path":"voicedesign/cp_heads/head_3_q8.onnx","bytes":2163071,"sha256":"1c68cd9ee8d164f16cff65a82adbe7dfa0a707c518d20446d4f7a6127af0c63c","source":"voicedesign","remote":"cp_heads/head_3_q8.onnx","mirror":"qwen-voicedesign-head-3-q8.onnx","variants":["voicedesign"]},
+    {"path":"voicedesign/cp_heads/head_4_q8.onnx","bytes":2163071,"sha256":"882a959a1ce5b6680cb28981a7ec1610dcad578f63d491f5712395c7293283e5","source":"voicedesign","remote":"cp_heads/head_4_q8.onnx","mirror":"qwen-voicedesign-head-4-q8.onnx","variants":["voicedesign"]},
+    {"path":"voicedesign/cp_heads/head_5_q8.onnx","bytes":2163071,"sha256":"c0c293a4cad7cd60ee8601b396bb2d49ea75ffc43c4440b2a936f3772644cbba","source":"voicedesign","remote":"cp_heads/head_5_q8.onnx","mirror":"qwen-voicedesign-head-5-q8.onnx","variants":["voicedesign"]},
+    {"path":"voicedesign/cp_heads/head_6_q8.onnx","bytes":2163071,"sha256":"da1713e56beef9a08350c450e53d411682ebfa7fa824c3ef5fa5990f73f0b41a","source":"voicedesign","remote":"cp_heads/head_6_q8.onnx","mirror":"qwen-voicedesign-head-6-q8.onnx","variants":["voicedesign"]},
+    {"path":"voicedesign/cp_heads/head_7_q8.onnx","bytes":2163071,"sha256":"80d0154ce3ddb2e560e9e01a85d3e616bd036c16658c2faa33597f83124db853","source":"voicedesign","remote":"cp_heads/head_7_q8.onnx","mirror":"qwen-voicedesign-head-7-q8.onnx","variants":["voicedesign"]},
+    {"path":"voicedesign/cp_heads/head_8_q8.onnx","bytes":2163071,"sha256":"c108ae887cfc19cd87d0d87d21668875696e043a56f34240298da9b32d852625","source":"voicedesign","remote":"cp_heads/head_8_q8.onnx","mirror":"qwen-voicedesign-head-8-q8.onnx","variants":["voicedesign"]},
+    {"path":"voicedesign/cp_heads/head_9_q8.onnx","bytes":2163071,"sha256":"b9590c8d16d7b98d9eb38777fda5885071b3923f3839e4357c338b7b3a8ad8d6","source":"voicedesign","remote":"cp_heads/head_9_q8.onnx","mirror":"qwen-voicedesign-head-9-q8.onnx","variants":["voicedesign"]},
+    {"path":"voicedesign/cp_heads/head_10_q8.onnx","bytes":2163077,"sha256":"cf11399cd627403cd08ae5296affc0d9bdd2b322fc013e2511768668c00a71d6","source":"voicedesign","remote":"cp_heads/head_10_q8.onnx","mirror":"qwen-voicedesign-head-10-q8.onnx","variants":["voicedesign"]},
+    {"path":"voicedesign/cp_heads/head_11_q8.onnx","bytes":2163077,"sha256":"4dc33473d372d11d445bc179291dba9d496ba16c11adb060aefce02dcd4e30ff","source":"voicedesign","remote":"cp_heads/head_11_q8.onnx","mirror":"qwen-voicedesign-head-11-q8.onnx","variants":["voicedesign"]},
+    {"path":"voicedesign/cp_heads/head_12_q8.onnx","bytes":2163077,"sha256":"f0821eb77b277f028edd2e8e9ec0c6d915d5b40decce1183f21430306fed0d38","source":"voicedesign","remote":"cp_heads/head_12_q8.onnx","mirror":"qwen-voicedesign-head-12-q8.onnx","variants":["voicedesign"]},
+    {"path":"voicedesign/cp_heads/head_13_q8.onnx","bytes":2163077,"sha256":"06ef076a0a5088c3d46f3f3a74221b37a0d5b52a8cd82b60beee8093c4216b22","source":"voicedesign","remote":"cp_heads/head_13_q8.onnx","mirror":"qwen-voicedesign-head-13-q8.onnx","variants":["voicedesign"]},
+    {"path":"voicedesign/cp_heads/head_14_q8.onnx","bytes":2163077,"sha256":"de7b9a0a12a16e1ef1179f02daa3695e7ca904d1ecddbd092d6941e403574529","source":"voicedesign","remote":"cp_heads/head_14_q8.onnx","mirror":"qwen-voicedesign-head-14-q8.onnx","variants":["voicedesign"]},
+    {"path":"voicedesign/talker_q8.onnx","bytes":862511,"sha256":"9df930ab5a93b8a6a75d109a96040566b35cc7609375b1d64b606abdb5d26de3","mirror":"qwen-voicedesign-talker-q8.onnx","variants":["voicedesign"]},
+    {"path":"voicedesign/talker_q8.data","bytes":1478959104,"sha256":"869fcbe5e77b6dadeb64e09d08464f4e3a1c0c4bd7a68e30d9db1e5b86c56509","mirror":"qwen-voicedesign-talker-q8.data","variants":["voicedesign"]}
+  ],
+  "chunk": {
+    "target": 800,
+    "max": 800,
+    "gap": 0.25
+  },
+  "custom": false
+}

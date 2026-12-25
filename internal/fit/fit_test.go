@@ -200,6 +200,8 @@ func TestBestVariant(t *testing.T) {
 	spec.Variants = append(spec.Variants, core.Variant{ID: "small", Label: "Small", PeakMemoryMB: 200, RTF: 0.2}, core.Variant{ID: "mid", PeakMemoryMB: 300, RTF: 0.4})
 	heavy := model("m", 500, 0.5)
 	heavy.Variants = []core.Variant{{ID: "full", PeakMemoryMB: 9000, RTF: 1, Recommended: true}, {ID: "mid", PeakMemoryMB: 1000, RTF: 0.9}, {ID: "small", PeakMemoryMB: 500, RTF: 0.5}}
+	other := model("m", 500, 0.5)
+	other.Variants = append(other.Variants, core.Variant{ID: "small", PeakMemoryMB: 200, RTF: 0.2, VoiceDesign: true})
 	for _, c := range []struct {
 		name     string
 		spec     *core.ModelSpec
@@ -211,6 +213,7 @@ func TestBestVariant(t *testing.T) {
 		{"faster on this computer", spec, map[string]float64{"full": 0.8, "small": 0.4}, "small"},
 		{"slightly faster is not enough", spec, map[string]float64{"full": 0.5, "small": 0.45}, "full"},
 		{"compressed is slower here", spec, map[string]float64{"full": 0.5, "small": 0.9}, "full"},
+		{"faster, but it does something else", other, map[string]float64{"full": 0.8, "small": 0.1}, "full"},
 		{"recommended one does not fit", heavy, nil, "small"},
 	} {
 		b := newBench(t, computer(8, 8))

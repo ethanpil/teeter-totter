@@ -327,7 +327,7 @@ func (g *grouper) close(pc piece) {
 	switch {
 	case pc.pause > 0:
 		g.silence(pc.pause)
-	case g.started && g.end == endParagraph && g.current.chars >= g.p.target/3:
+	case g.started && g.end == endParagraph && !g.p.o.FewSections && g.current.chars >= g.p.target/3:
 		g.flush(g.gap(), false)
 	}
 }

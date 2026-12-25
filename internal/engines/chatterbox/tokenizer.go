@@ -4,22 +4,20 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"math"
 	"os"
 	"strings"
 	"unicode"
+
+	"github.com/ethanpil/teeter-totter/internal/engines/enginekit"
 )
 
 // endOfText stands at the end of every text.
 const endOfText = 50256
 
-// tokenizer splits text into the pieces of GPT-2. It works on bytes, so there is
-// no text that it cannot take.
+// tokenizer splits text into the pieces of GPT-2.
 type tokenizer struct {
-	ids   map[string]int64
-	ranks map[[2]string]int // of two pieces that become one; the lowest goes first
-	tags  map[string]int64  // "[laugh]" and others, which are one piece each
-	bytes [256]string       // how a byte is written in the pieces
+	pieces *enginekit.BytePairs
+	tags   map[string]int64 // "[laugh]" and others, which are one piece each
 }
 
 const maxTokenizerBytes = 16 << 20
@@ -57,40 +55,17 @@ func parseTokenizer(b []byte) (*tokenizer, error) {
 	if err := json.Unmarshal(b, &file); err != nil {
 		return nil, err
 	}
-	t := &tokenizer{ids: file.Model.Vocab, ranks: map[[2]string]int{}, tags: map[string]int64{}, bytes: byteLetters()}
-	for i, pair := range file.Model.Merges {
-		if _, ok := t.ids[pair[0]+pair[1]]; !ok {
-			return nil, fmt.Errorf("%q has no number", pair[0]+pair[1])
-		}
-		t.ranks[pair] = i
+	pieces, err := enginekit.NewBytePairs(file.Model.Vocab, file.Model.Merges)
+	if err != nil {
+		return nil, err
 	}
-	for _, letter := range t.bytes {
-		if _, ok := t.ids[letter]; !ok {
-			return nil, fmt.Errorf("%q has no number", letter)
-		}
-	}
+	t := &tokenizer{pieces: pieces, tags: map[string]int64{}}
 	for _, a := range file.Added {
 		if strings.HasPrefix(a.Content, "[") && strings.HasSuffix(a.Content, "]") {
 			t.tags[a.Content] = a.ID
 		}
 	}
 	return t, nil
-}
-
-// byteLetters gives every byte a letter that can be seen, as GPT-2 does: bytes
-// that are printable in Latin-1 stay as they are, and the others follow after 255.
-func byteLetters() [256]string {
-	var out [256]string
-	next := rune(256)
-	for b := range out {
-		if r := rune(b); r > ' ' && r < 0x7f || r > 0xa0 && r != 0xad {
-			out[b] = string(r)
-		} else {
-			out[b] = string(next)
-			next++
-		}
-	}
-	return out
 }
 
 // split cuts text before and after every tag.
@@ -171,45 +146,4 @@ func kindOf(r rune) int {
 		return numbers
 	}
 	return signs
-}
-
-// encode appends the numbers of a word to ids. It joins the two neighbours that
-// come first in the list, again and again.
-func (t *tokenizer) encode(ids []int64, word string) []int64 {
-	pieces := make([]string, len(word))
-	for i := range len(word) {
-		pieces[i] = t.bytes[word[i]]
-	}
-	for {
-		var pair [2]string
-		best := math.MaxInt
-		for i := range len(pieces) - 1 {
-			next := [2]string{pieces[i], pieces[i+1]}
-			if rank, ok := t.ranks[next]; ok && rank < best {
-				pair, best = next, rank
-			}
-		}
-		if best == math.MaxInt {
-			break
-		}
-		pieces = join(pieces, pair)
-	}
-	for _, p := range pieces {
-		ids = append(ids, t.ids[p])
-	}
-	return ids
-}
-
-// join replaces every occurrence of a pair by one piece.
-func join(pieces []string, pair [2]string) []string {
-	out := pieces[:0]
-	for i := 0; i < len(pieces); i++ {
-		if i+1 < len(pieces) && pieces[i] == pair[0] && pieces[i+1] == pair[1] {
-			out = append(out, pair[0]+pair[1])
-			i++
-			continue
-		}
-		out = append(out, pieces[i])
-	}
-	return out
 }

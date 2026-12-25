@@ -27,7 +27,7 @@ func (t *tokenizer) read(words string, tidy bool) text {
 			continue
 		}
 		for _, w := range pretokenize(p) {
-			out.ids = t.encode(out.ids, w)
+			out.ids = t.pieces.Append(out.ids, w)
 		}
 		for _, r := range p {
 			if unicode.IsLetter(r) || unicode.IsNumber(r) || r == ' ' {

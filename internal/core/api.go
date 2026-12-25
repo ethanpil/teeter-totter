@@ -39,6 +39,7 @@ const (
 type JobUpdate struct {
 	ID         string    `json:"id"`
 	Group      string    `json:"group"` // compare run id, or ""
+	Place      int       `json:"place"` // in the comparison, from 1
 	Model      string    `json:"model"`
 	Redo       bool      `json:"redo"` // replaces one part of a clip instead of making a new one
 	State      JobState  `json:"state"`
@@ -87,8 +88,10 @@ type Clip struct {
 	PeakMemory int64        `json:"peakMemory"`
 	ModelName  string       `json:"modelName"`
 	VoiceName  string       `json:"voiceName"`
-	Partial    bool         `json:"partial"` // cancelled before the end
-	Missing    bool         `json:"missing"` // the file was moved or deleted outside the app
+	Group      string       `json:"group,omitempty"` // the comparison it belongs to
+	Place      int          `json:"place,omitempty"` // in the comparison, from 1
+	Partial    bool         `json:"partial"`         // cancelled before the end
+	Missing    bool         `json:"missing"`         // the file was moved or deleted outside the app
 	Request    SynthRequest `json:"request"`
 	Sections   []Section    `json:"sections"`
 	Trace      *JobTrace    `json:"trace,omitempty"`
@@ -116,6 +119,7 @@ type Issue struct {
 	Replace  string `json:"replace"` // what the fix puts there
 	Count    int    `json:"count"`   // same finding this many times; Start/End is the first
 	More     []Edit `json:"more"`    // the other places (a limited number), so a fix can cover them all
+	OfModel  bool   `json:"-"`       // it is about what this model or voice can do, not about the text alone
 }
 
 // Edit is another place where an Issue occurs, with what its fix puts there.

@@ -23,7 +23,10 @@ type Options struct {
 	// KeepTags hands typed tags over as text instead of converting them.
 	KeepTags bool
 	// NoGaps leaves out the silence between sections, apart from typed pauses.
-	NoGaps         bool
+	NoGaps bool
+	// FewSections keeps paragraphs together as long as a section has room, for
+	// models that may take another voice for every section.
+	FewSections    bool
 	Pronunciations []core.Pronunciation
 }
 

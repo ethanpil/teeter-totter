@@ -255,6 +255,7 @@ func TestCloningFiles(t *testing.T) {
 
 func TestRemove(t *testing.T) {
 	clone := func(s *core.ModelSpec) { s.Capabilities.Cloning = true }
+	design := func(s *core.ModelSpec) { s.Variants[1].VoiceDesign = true }
 	oneFile := func(s *core.ModelSpec) { s.Files = s.Files[:1] }
 	all := []string{"full.onnx", "small.onnx", "voices/ann.bin", "voices/bea.bin"}
 	for _, c := range []struct {
@@ -273,6 +274,8 @@ func TestRemove(t *testing.T) {
 		{"last voice, encoder still there", withCloning, []string{"encoder.onnx", "full.onnx", "voices/ann.bin"}, ann, "full.onnx encoder.onnx"},
 		{"variant for one language", withCloning, all, core.Choice{Variant: "small"}, "full.onnx voices/ann.bin voices/bea.bin"},
 		{"whole variant keeps voices", nil, all, core.Choice{Variant: "small"}, "full.onnx voices/ann.bin voices/bea.bin"},
+		{"voice that the other variant does not use", design, all, ann, "full.onnx small.onnx voices/bea.bin"},
+		{"variant that designs voices", design, all, core.Choice{Variant: "small"}, "full.onnx voices/ann.bin voices/bea.bin"},
 		{"any variant of one voice", nil, all, core.Choice{Voice: "bea"}, "full.onnx small.onnx voices/ann.bin"},
 		{"voices share one file", oneFile, []string{"full.onnx"}, ann, ""},
 		{"language", nil, all, core.Choice{Language: "fr"}, "full.onnx small.onnx voices/ann.bin"},

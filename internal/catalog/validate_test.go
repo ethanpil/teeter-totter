@@ -79,6 +79,7 @@ func TestValidate(t *testing.T) {
 		`there is no language "de"`:        func(s *core.ModelSpec) { s.Voices[0].Languages = []string{"de"} },
 		`control "pitch", which does not`:  func(s *core.ModelSpec) { s.Voices[0].Defaults = map[string]float64{"pitch": 1} },
 		`default 3 is not possible`:        func(s *core.ModelSpec) { s.Voices[0].Defaults["speed"] = 3 },
+		`variant "small": default 3`:       func(s *core.ModelSpec) { s.Variants[1].Defaults = map[string]float64{"speed": 3} },
 		`already the default voice for fr`: func(s *core.ModelSpec) { s.Voices[0].Languages = nil },
 		"speaker 0 is below 0 or listed":   func(s *core.ModelSpec) { s.Voices[1].Speakers[1].ID = 0 },
 		`gender "f"`:                       func(s *core.ModelSpec) { s.Voices[0].Gender = "f" },
@@ -109,6 +110,19 @@ func TestValidate(t *testing.T) {
 		if err := Validate(s); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("want %q, got %v", want, err)
 		}
+	}
+}
+
+func TestVoicesAreNotNeededToDesignThem(t *testing.T) {
+	s := sample()
+	s.Voices, s.Files = nil, s.Files[:2]
+	s.Variants[0].VoiceDesign = true
+	if err := Validate(s); err == nil {
+		t.Error("the other variant has no voice at all")
+	}
+	s.Variants[1].VoiceDesign = true
+	if err := Validate(s); err != nil {
+		t.Error(err)
 	}
 }
 

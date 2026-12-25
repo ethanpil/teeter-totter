@@ -107,13 +107,14 @@ func choices(spec *core.ModelSpec) []core.Choice {
 			if !v.Speaks(l.Code) {
 				continue
 			}
+			designs := spec.DesignsVoice(v.ID)
+			if designs {
+				out = append(out, core.Choice{Variant: v.ID, Language: l.Code})
+			}
 			for i := range spec.Voices {
-				if spec.Voices[i].Speaks(l.Code) {
+				if !designs && spec.Voices[i].Speaks(l.Code) {
 					out = append(out, core.Choice{Variant: v.ID, Language: l.Code, Voice: spec.Voices[i].ID})
 				}
-			}
-			if spec.Capabilities.VoiceDesign {
-				out = append(out, core.Choice{Variant: v.ID, Language: l.Code})
 			}
 			if spec.Capabilities.Cloning {
 				out = append(out, core.Choice{Variant: v.ID, Language: l.Code, Cloning: true})
