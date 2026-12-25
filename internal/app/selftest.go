@@ -1,0 +1,157 @@
+package app
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"math"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/ethanpil/teeter-totter/internal/core"
+	"github.com/ethanpil/teeter-totter/internal/lame"
+	"github.com/ethanpil/teeter-totter/internal/sound"
+	"github.com/ethanpil/teeter-totter/internal/store"
+	"github.com/ethanpil/teeter-totter/licences"
+)
+
+// SelfTest checks that everything shipped with this copy of the app is there
+// and works: it speaks a sentence with the bundled model and saves it as MP3.
+// The report tells how far it came.
+func SelfTest() (report string, err error) {
+	var out strings.Builder
+	dir, err := os.MkdirTemp("", "teeter-totter-*")
+	if err != nil {
+		return "", err
+	}
+	defer func() { err = errors.Join(err, os.RemoveAll(dir)) }()
+	for _, step := range []struct {
+		name string
+		run  func(dir string) (string, error)
+	}{
+		{"native libraries", func(string) (string, error) { return "", prepareNative() }},
+		{"MP3 encoder", testMP3},
+		{"licences", func(string) (string, error) { _, err := licences.Text(); return "", err }},
+		{"speech", testSpeech},
+	} {
+		detail, err := step.run(dir)
+		if err != nil {
+			fmt.Fprintf(&out, "%s: failed\n", step.name)
+			return out.String(), fmt.Errorf("%s: %w", step.name, err)
+		}
+		fmt.Fprintf(&out, "%s: ok %s\n", step.name, detail)
+	}
+	return out.String(), nil
+}
+
+func testMP3(string) (string, error) {
+	const rate = 24000
+	tone := make([]float32, rate)
+	for i := range tone {
+		tone[i] = float32(0.5 * math.Sin(2*math.Pi*440*float64(i)/rate))
+	}
+	var b bytes.Buffer
+	w, err := lame.NewWriter(&b, lame.Options{SampleRate: rate, Bitrate: 64})
+	if err != nil {
+		return "", err
+	}
+	if err := errors.Join(w.WriteFloat32(tone), w.Close()); err != nil {
+		return "", err
+	}
+	if b.Len() < 4000 {
+		return "", fmt.Errorf("one second became only %d bytes", b.Len())
+	}
+	return "", nil
+}
+
+// testShell has no window and no person: it only waits for the end of a job.
+type testShell struct{ ended chan core.JobUpdate }
+
+func (s testShell) Emit(_ string, data any) {
+	if u, ok := data.(core.JobUpdate); ok && (u.State == core.JobDone || u.State == core.JobFailed || u.State == core.JobCancelled) {
+		s.ended <- u
+	}
+}
+func (testShell) OpenFile(_, _, _ string) (string, error)    { return "", nil }
+func (testShell) SaveFile(_, _, _, _ string) (string, error) { return "", nil }
+func (testShell) PickFolder(_, _ string) (string, error)     { return "", nil }
+func (testShell) ShowInFolder(string) error                  { return nil }
+func (testShell) OpenFolder(string) error                    { return nil }
+func (testShell) OpenURL(string) error                       { return nil }
+func (testShell) Dark() bool                                 { return false }
+func (testShell) Server() bool                               { return false }
+
+func testSpeech(dir string) (string, error) {
+	data, _, err := store.Open(filepath.Join(dir, "data"))
+	if err != nil {
+		return "", err
+	}
+	if _, err := data.UpdateSettings(func(s *core.Settings) {
+		s.HistoryDir, s.ModelsDir = filepath.Join(dir, "history"), filepath.Join(dir, "models")
+		s.Autoplay = false
+	}); err != nil {
+		return "", err
+	}
+	shell := testShell{ended: make(chan core.JobUpdate, 1)}
+	a, err := New(Options{Store: data, Shell: shell, Version: "dev"})
+	if err != nil {
+		return "", err
+	}
+	defer a.Close()
+	req, err := a.bundledRequest()
+	if err != nil {
+		return "", err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	defer cancel()
+	if _, err := a.Synth.Generate(req); err != nil {
+		return "", err
+	}
+	var end core.JobUpdate
+	select {
+	case end = <-shell.ended:
+	case <-ctx.Done():
+		return "", errors.New("the speech was not ready after 3 minutes")
+	}
+	if end.State != core.JobDone {
+		return "", fmt.Errorf("%s %s", end.Error, end.Trace.ErrorDetail)
+	}
+	clip, err := sound.Load(end.Clip.Path, time.Minute)
+	if err != nil {
+		return "", err
+	}
+	if level := sound.RMS(clip.PCM); clip.Seconds() < 1 || level < 0.005 {
+		return "", fmt.Errorf("%.2f s of sound at level %.4f is not speech", clip.Seconds(), level)
+	}
+	return fmt.Sprintf("%s, %.1f s of sound in %.1f s", end.Clip.ModelName, end.Clip.Seconds, end.Clip.SpentSecs), nil
+}
+
+// bundledRequest asks the model that ships with the app for a sentence.
+func (a *App) bundledRequest() (core.SynthRequest, error) {
+	for _, spec := range a.catalog.Models() {
+		state, err := a.catalog.State(spec.ID)
+		if err != nil {
+			return core.SynthRequest{}, err
+		}
+		if !state.Bundled {
+			continue
+		}
+		for _, variant := range spec.Variants {
+			c := core.Choice{Variant: variant.ID, Language: spec.DefaultLanguage, Voice: spec.Voices[0].ID}
+			missing, err := a.catalog.Missing(a.ctx, spec.ID, c)
+			if err != nil {
+				return core.SynthRequest{}, err
+			}
+			if len(missing) == 0 {
+				return core.SynthRequest{
+					Model: spec.ID, Variant: c.Variant, Language: c.Language, Voice: c.Voice, Format: "mp3", Seed: 1,
+					Text: "Teeter Totter is ready to speak.",
+				}, nil
+			}
+		}
+	}
+	return core.SynthRequest{}, errors.New("no model ships with this copy")
+}
