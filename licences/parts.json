@@ -59,6 +59,13 @@
         "note": "Arabic vowels. Its tables are in the app; its model is downloaded with the Arabic voices. https://github.com/mush42/libtashkeel"
       },
       {
+        "name": "xn-ptts",
+        "version": "commit 1102157",
+        "licence": "MIT or Apache-2.0",
+        "file": "native/xn-ptts.txt",
+        "note": "Its rules for numbers and symbols, which Phonon needs, were rewritten in Go. https://github.com/gradium-ai/xn-ptts"
+      },
+      {
         "name": "Go",
         "version": "1.26",
         "licence": "BSD-3-Clause",
@@ -82,21 +89,28 @@
     ]
   },
   {
-    "title": "Word lists",
+    "title": "Word lists and voices",
     "parts": [
       {
         "name": "Pronunciation dictionaries",
         "version": "misaki commit fba1236595f2d2bf21d414ba6e57d25256afada3",
         "licence": "Apache-2.0 and BSD-2-Clause",
-        "file": "words/pronunciation-dictionaries.txt",
+        "file": "data/pronunciation-dictionaries.txt",
         "note": "Made from misaki, Kitten TTS 2 and the CMU Pronouncing Dictionary. https://github.com/hexgrad/misaki"
       },
       {
         "name": "Word list of the text check",
         "version": "SCOWL as packaged by Debian",
         "licence": "Free for any use, see the text; BSD-2-Clause",
-        "file": "words/word-list-of-the-text-check.txt",
+        "file": "data/word-list-of-the-text-check.txt",
         "note": "Made from SCOWL and the CMU Pronouncing Dictionary. http://wordlist.aspell.net"
+      },
+      {
+        "name": "Voices of Chatterbox Nano",
+        "version": "Voice-Zero, and chatterbox-nano commit 71ccd1d0081b430592cea481f4307e764e07bc64",
+        "licence": "CC0-1.0 and MIT",
+        "file": "data/voices-of-chatterbox-nano.txt",
+        "note": "Made from recordings of LibriVox and from the example of Resemble AI. https://huggingface.co/ResembleAI/chatterbox-nano"
       }
     ]
   },

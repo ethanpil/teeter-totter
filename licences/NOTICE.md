@@ -4,8 +4,8 @@ Teeter Totter is free software under the GNU General Public License, version 3
 (see LICENSE). It contains the work of others, listed here. The full licence
 texts are in this folder.
 
-Voices and models are not part of the app. Each has its own licence, which the
-app shows before the download.
+Models, and the voices that are downloaded, are not part of the app. Each has its
+own licence, which the app shows before the download.
 
 The source code of espeak-ng and LAME, and the script that builds them, are
 published with every release of Teeter Totter.
@@ -22,16 +22,18 @@ published with every release of Teeter Totter.
 | Piper<br>Its text handling was rewritten in Go. https://github.com/OHF-Voice/piper1-gpl | commit d38c23a6bfcd8f35341a01f44136883a622402bd | GPL-3.0-or-later | [piper.txt](native/piper.txt) |
 | Nakdimon<br>Hebrew vowels. Its tables are in the app; its model is downloaded with the Hebrew voice. https://github.com/elazarg/nakdimon | copy in Piper | MIT | [nakdimon.txt](native/nakdimon.txt) |
 | libtashkeel<br>Arabic vowels. Its tables are in the app; its model is downloaded with the Arabic voices. https://github.com/mush42/libtashkeel | copy in Piper | MIT | [libtashkeel.txt](native/libtashkeel.txt) |
+| xn-ptts<br>Its rules for numbers and symbols, which Phonon needs, were rewritten in Go. https://github.com/gradium-ai/xn-ptts | commit 1102157 | MIT or Apache-2.0 | [xn-ptts.txt](native/xn-ptts.txt) |
 | Go<br>Runtime and standard library. https://go.dev | 1.26 | BSD-3-Clause | [go.txt](native/go.txt) |
 | mingw-w64 and libgcc<br>Windows only. https://www.mingw-w64.org | of the compiler | ZPL-2.1 and others; GPL-3.0-or-later with exception | [mingw-w64.txt](native/mingw-w64.txt) |
 | Microsoft Visual C++ runtime<br>Windows only | 14.40 or later | Microsoft, distributable | [microsoft-visual-cpp-runtime.txt](native/microsoft-visual-cpp-runtime.txt) |
 
-## Word lists
+## Word lists and voices
 
 | Name | Version | Licence | Text |
 |---|---|---|---|
-| Pronunciation dictionaries<br>Made from misaki, Kitten TTS 2 and the CMU Pronouncing Dictionary. https://github.com/hexgrad/misaki | misaki commit fba1236595f2d2bf21d414ba6e57d25256afada3 | Apache-2.0 and BSD-2-Clause | [pronunciation-dictionaries.txt](words/pronunciation-dictionaries.txt) |
-| Word list of the text check<br>Made from SCOWL and the CMU Pronouncing Dictionary. http://wordlist.aspell.net | SCOWL as packaged by Debian | Free for any use, see the text; BSD-2-Clause | [word-list-of-the-text-check.txt](words/word-list-of-the-text-check.txt) |
+| Pronunciation dictionaries<br>Made from misaki, Kitten TTS 2 and the CMU Pronouncing Dictionary. https://github.com/hexgrad/misaki | misaki commit fba1236595f2d2bf21d414ba6e57d25256afada3 | Apache-2.0 and BSD-2-Clause | [pronunciation-dictionaries.txt](data/pronunciation-dictionaries.txt) |
+| Word list of the text check<br>Made from SCOWL and the CMU Pronouncing Dictionary. http://wordlist.aspell.net | SCOWL as packaged by Debian | Free for any use, see the text; BSD-2-Clause | [word-list-of-the-text-check.txt](data/word-list-of-the-text-check.txt) |
+| Voices of Chatterbox Nano<br>Made from recordings of LibriVox and from the example of Resemble AI. https://huggingface.co/ResembleAI/chatterbox-nano | Voice-Zero, and chatterbox-nano commit 71ccd1d0081b430592cea481f4307e764e07bc64 | CC0-1.0 and MIT | [voices-of-chatterbox-nano.txt](data/voices-of-chatterbox-nano.txt) |
 
 ## Go modules
 

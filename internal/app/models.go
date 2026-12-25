@@ -9,6 +9,7 @@ import (
 	"github.com/ethanpil/teeter-totter/internal/download"
 	"github.com/ethanpil/teeter-totter/internal/store"
 	"github.com/ethanpil/teeter-totter/internal/sysinfo"
+	"github.com/ethanpil/teeter-totter/internal/text"
 )
 
 // downloadSpare is disk space that a download leaves alone.
@@ -53,7 +54,7 @@ func (s *ModelService) status(spec *core.ModelSpec, all []*core.ModelSpec) (core
 	return core.ModelStatus{
 		Spec: *spec, Fit: fits, BestVariant: best, Measured: s.a.fit.Measured(spec),
 		Installed: files.Installed, DiskBytes: files.DiskBytes, Bundled: files.Bundled, Problem: files.Problem,
-		TermsAccepted: s.termsAccepted(spec), Loaded: loaded == spec.ID,
+		TermsAccepted: s.termsAccepted(spec), Loaded: loaded == spec.ID, TagNames: text.TagNames(spec),
 	}, nil
 }
 

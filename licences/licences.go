@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-//go:embed parts.json native words go web
+//go:embed parts.json native data go web
 var files embed.FS
 
 // Group is one table of the overview.
@@ -29,7 +29,7 @@ type Part struct {
 
 const intro = `Teeter Totter is free software under the GNU General Public License, version 3. It contains the work of others. This is the list, and the full licence texts follow below it.
 
-Voices and models are not part of the app. Each has its own licence, which the app shows before the download.
+Models, and the voices that are downloaded, are not part of the app. Each has its own licence, which the app shows before the download.
 
 The source code of espeak-ng and LAME, and the script that builds them, are published with every release of Teeter Totter.
 `

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -56,6 +57,8 @@ func TestRealSpeech(t *testing.T) {
 		{"kokoro", "mp3", core.Choice{Variant: "full", Language: "en-US", Voice: "af_heart"}, two},
 		{"supertonic", "wav", core.Choice{Variant: "small", Language: "en", Voice: "F1"}, two},
 		{"pocket", "wav", core.Choice{Variant: "light", Language: "en", Voice: "vera"}, three},
+		{"phonon", "wav", core.Choice{Variant: "full", Language: "en", Voice: "marlowe"}, three},
+		{"chatterbox", "mp3", core.Choice{Variant: "int8", Language: "en", Voice: "caro_davy"}, two},
 	} {
 		t.Run(c.model, func(t *testing.T) {
 			a, shell := newTestApp(t)
@@ -68,6 +71,9 @@ func TestRealSpeech(t *testing.T) {
 				t.Fatalf("%+v %v", m, err)
 			}
 			t.Logf("measured %+v", m)
+			if st, err := a.Models.Status(spec.ID); err != nil || st.Measured[c.choice.Variant].RTF != m.RTF {
+				t.Errorf("the result of the test is not shown: %+v %v", st.Measured, err)
+			}
 
 			req := core.SynthRequest{
 				Model: c.model, Variant: c.choice.Variant, Language: c.choice.Language, Voice: c.choice.Voice, Format: c.format, Seed: 5,
@@ -88,8 +94,13 @@ func TestRealSpeech(t *testing.T) {
 			t.Logf("%d sections, %.1f s of sound in %.1f s (estimate %.1f in %.1f), first sound %.2f s, peak %s",
 				len(clip.Sections), clip.Seconds, clip.SpentSecs, check.AudioSecs, check.SpentSecs, end.Trace.FirstSound, core.Size(end.Trace.PeakMemory))
 			hear(t, a, clip, c.parts)
-			if st, err := a.Models.Status(spec.ID); err != nil || !st.Loaded || len(st.Installed) == 0 || st.Measured[c.choice.Variant].RTF != m.RTF {
+			st, err := a.Models.Status(spec.ID)
+			if err != nil || !st.Loaded || len(st.Installed) == 0 {
 				t.Errorf("%+v %v", st, err)
+			}
+			// The clip has taught the app a better figure, and every place shows the same one.
+			if check, err = a.Synth.Check(req); err != nil || math.Abs(st.Measured[c.choice.Variant].RTF-check.SpentSecs/check.AudioSecs) > 1e-6 {
+				t.Errorf("speed %+v, estimate %.2f s for %.2f s of sound, %v", st.Measured, check.SpentSecs, check.AudioSecs, err)
 			}
 
 			last := len(clip.Sections) - 1

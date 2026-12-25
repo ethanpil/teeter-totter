@@ -71,7 +71,8 @@ type Shell interface {
 type Options struct {
 	Store   *store.Store
 	Shell   Shell
-	Version string // "0.1.0-beta.1", or "dev"
+	Version string                       // "0.1.0-beta.1", or "dev"
+	Machine func() (core.Machine, error) // reads this computer; sysinfo.Machine, except in tests
 }
 
 // App ties the parts together.
@@ -123,7 +124,7 @@ func New(o Options) (*App, error) {
 
 	settings := o.Store.Settings()
 	var err error
-	if a.fit, err = fit.Open(o.Store.Path("computer.json"), sysinfo.Machine); err != nil {
+	if a.fit, err = fit.Open(o.Store.Path("computer.json"), o.Machine); err != nil {
 		return nil, err
 	}
 	var refused []string

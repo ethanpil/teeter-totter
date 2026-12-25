@@ -14,6 +14,7 @@ import (
 	"github.com/ethanpil/teeter-totter/internal/core"
 	"github.com/ethanpil/teeter-totter/internal/download"
 	"github.com/ethanpil/teeter-totter/internal/store"
+	"github.com/ethanpil/teeter-totter/internal/sysinfo"
 )
 
 // fakeShell remembers events and answers dialogs with a fixed path.
@@ -78,7 +79,7 @@ func newTestApp(t *testing.T) (*App, *fakeShell) {
 		t.Fatal(err)
 	}
 	shell := &fakeShell{jobs: make(chan core.JobUpdate, 10)}
-	a, err := New(Options{Store: data, Shell: shell, Version: "0.1.0-beta.1"})
+	a, err := New(Options{Store: data, Shell: shell, Version: "0.1.0-beta.1", Machine: sysinfo.Machine})
 	if err != nil {
 		t.Fatal(err)
 	}

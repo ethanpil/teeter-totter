@@ -15,6 +15,7 @@ import (
 	"github.com/ethanpil/teeter-totter/internal/lame"
 	"github.com/ethanpil/teeter-totter/internal/sound"
 	"github.com/ethanpil/teeter-totter/internal/store"
+	"github.com/ethanpil/teeter-totter/internal/sysinfo"
 	"github.com/ethanpil/teeter-totter/internal/voices"
 	"github.com/ethanpil/teeter-totter/licences"
 )
@@ -102,7 +103,7 @@ func testSpeech(dir string) (string, error) {
 		return "", err
 	}
 	shell := testShell{ended: make(chan core.JobUpdate, 1)}
-	a, err := New(Options{Store: data, Shell: shell, Version: "dev"})
+	a, err := New(Options{Store: data, Shell: shell, Version: "dev", Machine: sysinfo.Machine})
 	if err != nil {
 		return "", err
 	}

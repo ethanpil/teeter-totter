@@ -10,7 +10,10 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 
 	"github.com/ethanpil/teeter-totter/internal/core"
+	"github.com/ethanpil/teeter-totter/internal/sysinfo"
 )
+
+func computer() (core.Machine, error) { return sysinfo.Machine() }
 
 type dialogs struct{ app *application.App }
 

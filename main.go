@@ -144,7 +144,7 @@ func run(dataDir string) error {
 			slog.Info("closed")
 		},
 	})
-	services, err = app.New(app.Options{Store: data, Shell: newShell(wails), Version: version})
+	services, err = app.New(app.Options{Store: data, Shell: newShell(wails), Version: version, Machine: computer})
 	if err != nil {
 		return err
 	}

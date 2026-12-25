@@ -63,6 +63,10 @@ var native = []part{
 		File: "native/libtashkeel.txt", Note: "Arabic vowels. Its tables are in the app; its model is downloaded with the Arabic voices. https://github.com/mush42/libtashkeel",
 	},
 	{
+		Name: "xn-ptts", Version: "commit 1102157", Licence: "MIT or Apache-2.0",
+		File: "native/xn-ptts.txt", Note: "Its rules for numbers and symbols, which Phonon needs, were rewritten in Go. https://github.com/gradium-ai/xn-ptts",
+	},
+	{
 		Name: "Go", Version: "1.26", Licence: "BSD-3-Clause",
 		File: "native/go.txt", Note: "Runtime and standard library. https://go.dev",
 	},
@@ -76,8 +80,9 @@ var native = []part{
 	},
 }
 
-// Word lists in the app. Here file is where the text is kept in the source.
-var words = []part{
+// Word lists and voices in the app. Here file is where the text is kept in the
+// source.
+var data = []part{
 	{
 		Name: "Pronunciation dictionaries", Version: "misaki commit fba1236595f2d2bf21d414ba6e57d25256afada3", Licence: "Apache-2.0 and BSD-2-Clause",
 		File: "internal/engines/enginekit/misaki/data/LICENCE.txt", Note: "Made from misaki, Kitten TTS 2 and the CMU Pronouncing Dictionary. https://github.com/hexgrad/misaki",
@@ -85,6 +90,10 @@ var words = []part{
 	{
 		Name: "Word list of the text check", Version: "SCOWL as packaged by Debian", Licence: "Free for any use, see the text; BSD-2-Clause",
 		File: "internal/text/data/LICENCE.txt", Note: "Made from SCOWL and the CMU Pronouncing Dictionary. http://wordlist.aspell.net",
+	},
+	{
+		Name: "Voices of Chatterbox Nano", Version: "Voice-Zero, and chatterbox-nano commit 71ccd1d0081b430592cea481f4307e764e07bc64", Licence: "CC0-1.0 and MIT",
+		File: "internal/engines/chatterbox/voices/LICENCE.txt", Note: "Made from recordings of LibriVox and from the example of Resemble AI. https://huggingface.co/ResembleAI/chatterbox-nano",
 	},
 }
 
@@ -116,13 +125,13 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	wordParts, err := wordLists()
+	dataParts, err := dataTexts()
 	if err != nil {
 		return err
 	}
 	groups := []licences.Group{
 		{Title: "Native parts", Parts: native},
-		{Title: "Word lists", Parts: wordParts},
+		{Title: "Word lists and voices", Parts: dataParts},
 		{Title: "Go modules", Parts: goParts},
 		{Title: "Interface", Parts: webParts},
 	}
@@ -144,8 +153,8 @@ Teeter Totter is free software under the GNU General Public License, version 3
 (see LICENSE). It contains the work of others, listed here. The full licence
 texts are in this folder.
 
-Voices and models are not part of the app. Each has its own licence, which the
-app shows before the download.
+Models, and the voices that are downloaded, are not part of the app. Each has its
+own licence, which the app shows before the download.
 
 The source code of espeak-ng and LAME, and the script that builds them, are
 published with every release of Teeter Totter.
@@ -167,18 +176,18 @@ func table(b *bytes.Buffer, title string, parts []part) {
 	}
 }
 
-// wordLists copies the texts of the word lists into licences/words.
-func wordLists() ([]part, error) {
-	if err := emptyFolder("licences/words"); err != nil {
+// dataTexts copies the texts of the word lists and voices into licences/data.
+func dataTexts() ([]part, error) {
+	if err := emptyFolder("licences/data"); err != nil {
 		return nil, err
 	}
-	parts := slices.Clone(words)
+	parts := slices.Clone(data)
 	for i, p := range parts {
 		text, err := os.ReadFile(p.File)
 		if err != nil {
 			return nil, err
 		}
-		parts[i].File = "words/" + strings.ReplaceAll(strings.ToLower(p.Name), " ", "-") + ".txt"
+		parts[i].File = "data/" + strings.ReplaceAll(strings.ToLower(p.Name), " ", "-") + ".txt"
 		if err := os.WriteFile("licences/"+parts[i].File, text, 0o644); err != nil {
 			return nil, err
 		}
