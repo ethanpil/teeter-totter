@@ -90,6 +90,9 @@ export function OpenRecording(): $CancellablePromise<core$0.Take | null> {
  * Preview speaks a short text and returns its address; nothing is saved in the
  * history. Besides the id of a voice, r.Clone can be "take:<id>" for a take as
  * it was recorded, and "take:<id>:level" for one with its loudness evened out.
+ * 
+ * When the page cancels the call, the address is "" and there is no error: Wails
+ * throws an error that comes after a cancel at the page, where nothing can catch it.
  */
 export function Preview(r: core$0.SynthRequest): $CancellablePromise<string> {
     return $Call.ByID(3635982155, r);

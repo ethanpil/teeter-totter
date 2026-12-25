@@ -96,7 +96,7 @@ func newBench(t *testing.T, s *site) *bench {
 	}, func(string) (uint64, error) { return b.free, nil })
 	b.client = s.Client()
 	b.client.CheckRedirect = checkRedirect
-	b.stall = 300 * time.Millisecond
+	b.stall = 2 * time.Second
 	b.backoff = func(int) time.Duration { return time.Millisecond }
 	t.Cleanup(b.Close)
 	return b

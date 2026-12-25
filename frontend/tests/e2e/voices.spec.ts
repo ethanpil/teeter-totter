@@ -226,6 +226,61 @@ test('closing while recording asks first', async ({ page }) => {
   await expect(dialog(page).getByRole('radio')).toHaveCount(1)
 })
 
+test('a clip stops playing when the microphone opens', async ({ page }) => {
+  await pocket(page)
+  await page.evaluate(() => {
+    const play = HTMLMediaElement.prototype.play
+    HTMLMediaElement.prototype.play = function () {
+      this.loop = true // it must not end by itself
+      ;(window as unknown as { sound: HTMLMediaElement }).sound = this
+      return play.call(this)
+    }
+  })
+  const silent = () => page.evaluate(() => (window as unknown as { sound: HTMLMediaElement }).sound.paused)
+  await page.getByRole('region', { name: 'History' }).getByRole('button', { name: /^Play / }).first().click()
+  await expect(page.getByRole('region', { name: 'Player' }).getByRole('button', { name: 'Pause' })).toBeVisible()
+  expect(await silent()).toBe(false)
+  await addVoice(page)
+  await dialog(page).getByRole('button', { name: /^Record/ }).click()
+  await dialog(page).getByRole('button', { name: 'Record', exact: true }).click()
+  await expect(dialog(page).getByRole('button', { name: 'Stop' })).toBeVisible()
+  expect(await silent()).toBe(true)
+})
+
+test('the question about a recording does not outlive it', async ({ page }) => {
+  await pocket(page)
+  await addVoice(page)
+  await dialog(page).getByRole('button', { name: /^Record/ }).click()
+  await dialog(page).getByRole('button', { name: 'Record', exact: true }).click()
+  await expect(page.getByRole('timer')).toHaveText(/0:(0[1-9]|[1-5]\d)/)
+  await page.keyboard.press('Escape')
+  const question = page.getByRole('alertdialog', { name: 'You are still recording' })
+  await expect(question).toBeVisible()
+  await page.evaluate(() => window.mock.unplug())
+  await expect(question).toBeHidden()
+  await dialog(page).getByRole('button', { name: /^Record/ }).click()
+  await dialog(page).getByRole('button', { name: 'Record', exact: true }).click()
+  await expect(dialog(page).getByRole('button', { name: 'Stop' })).toBeVisible()
+  await expect(question).toBeHidden()
+})
+
+test('the language of an opened file is asked for when the model gives no hint', async ({ page }) => {
+  await open(page, 'ready=supertonic')
+  await choose(model(page, 'Supertonic 3'))
+  await page.getByLabel('Language', { exact: true }).selectOption('Japanese')
+  await drop(page, ['/a/voice.wav'])
+  await dialog(page).getByRole('button', { name: 'Next' }).click()
+  const language = dialog(page).getByLabel('Language of the recording')
+  await expect(language).toHaveValue('')
+  await dialog(page).getByLabel(/^This is my voice/).check()
+  await expect(dialog(page)).toContainText('Choose the language of the recording.')
+  await expect(dialog(page).getByRole('button', { name: 'Save the voice' })).toBeDisabled()
+  await language.selectOption('Dutch')
+  await dialog(page).getByRole('button', { name: 'Save the voice' }).click()
+  await expect(dialog(page)).toBeHidden()
+  expect((await lastCall(page, 'VoiceService.Create'))[0]).toMatchObject({ language: 'nl' })
+})
+
 test('a recording that ends by itself is kept and says why', async ({ page }) => {
   await pocket(page)
   await addVoice(page)

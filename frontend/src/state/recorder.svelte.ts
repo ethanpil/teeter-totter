@@ -1,6 +1,7 @@
 import { api } from '../lib/api'
 import { maxTakes } from '../lib/takes'
 import type { ClonedVoice, Microphones, NewVoice, ReadingScript, RecordingUpdate, Take } from '../lib/types'
+import { player } from './player.svelte'
 import { sampler } from './sampler.svelte'
 import { ui } from './ui.svelte'
 import { voices } from './voices.svelte'
@@ -55,7 +56,10 @@ export class Recorder {
 
   async start(microphone: string, language: string): Promise<boolean> {
     if (this.state !== 'off') return false
-    sampler.stop() // or the microphone would hear it
+    // or the microphone would hear it
+    sampler.stop()
+    player.pause()
+    player.stopLive()
     this.state = 'starting'
     this.#heard = false
     this.level = this.silence = this.#soundAt = 0

@@ -25,7 +25,11 @@
 
   const name = $derived(form.name ?? suggestName(take.source))
   const words = $derived(form.words ?? trialText(spoken))
-  const language = $derived(form.languages[take.id] ?? baseLanguage(take.language || spoken))
+  /** "" when nothing tells: the model may be set to a language that no voice can be copied in. */
+  const language = $derived.by(() => {
+    const guess = form.languages[take.id] ?? baseLanguage(take.language || spoken)
+    return languages.some((l) => l.code === guess) ? guess : ''
+  })
   const agreed = $derived(form.agreed[take.id] ?? false)
   let working = $state(false)
 
@@ -36,7 +40,7 @@
     return cannotHear || `${spec.name} says these words in ${languageName(spec, spoken)}.`
   })
   const sound = $derived(`trial ${take.id}`)
-  const todo = $derived(!name.trim() ? 'Give the voice a name.' : !agreed ? 'Tick the box about the permission.' : '')
+  const todo = $derived(!name.trim() ? 'Give the voice a name.' : !language ? 'Choose the language of the recording.' : !agreed ? 'Tick the box about the permission.' : '')
 
   const listen = () => sampler.preview(sound, workspace.trial(`take:${take.id}${form.level ? ':level' : ''}`, words.trim()))
 
@@ -69,6 +73,7 @@
     <div>
       <label class="form-label" for="{id}-language">Language of the recording</label>
       <select id="{id}-language" class="form-select" bind:value={() => language, (v) => (form.languages[take.id] = v)}>
+        {#if !language}<option value="">Choose one</option>{/if}
         {#each languages as l (l.code)}<option value={l.code}>{l.name}</option>{/each}
       </select>
     </div>

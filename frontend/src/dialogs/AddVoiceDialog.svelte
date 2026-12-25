@@ -35,6 +35,11 @@
     if (recordingFrom !== undefined && page !== 'record') recordingFrom = undefined
   })
 
+  // A recording can end by itself while the question is open. It must not come back with the next one.
+  $effect(() => {
+    if (recorder.state !== 'on') asking = false
+  })
+
   const record = () => (recordingFrom = recorder.takes.length)
 
   function close() {
@@ -64,7 +69,7 @@
   {/if}
 </Dialog>
 
-{#if asking && recorder.state === 'on'}
+{#if asking}
   <Dialog title="You are still recording" onclose={() => (asking = false)} size="small" alert>
     <p>Keep what you have said so far, or forget it? A take that is kept waits here until you come back.</p>
     {#snippet footer()}
