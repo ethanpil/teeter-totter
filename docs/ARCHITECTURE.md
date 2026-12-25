@@ -1,0 +1,58 @@
+# Architecture
+
+Read `DESIGN.md` for what the app does. This file says how the code is divided, and the rules every part follows.
+
+## Layers
+
+```
+frontend/ (Svelte 5)  ──Wails bindings──▶  internal/app   (services: thin, no logic worth testing twice)
+                                             │
+      internal/synth  jobs, sections, one loaded model, joining, progress
+      internal/library  history folder, clips, redo data
+      internal/voices  cloned voices            internal/fit  memory rule, measurements, time estimates
+      internal/catalog  specs → ModelStatus      internal/download  mirrors, resume, sha256
+      internal/text  markup, tidying, splitting, text check
+                                             │
+      internal/engines/<name>   one package per model family, implements core.Engine
+      internal/ort  espeak  lame  sound  sysinfo   (native code lives only here)
+                                             │
+      internal/core   shared types; imports nothing from the app
+catalog/*.json   model descriptions, embedded
+```
+
+Imports go downwards only. Engines never import `synth`, `app`, `download` or each other; shared engine helpers live in `internal/engines/enginekit`.
+
+## Text markup (one form for every model)
+
+| Typed | Meaning |
+|---|---|
+| `[laugh]` | a sound tag; `<laugh>` is accepted too. `internal/text` turns it into the model's own form, or leaves it out if the model has none |
+| `[pause 1s]`, `[pause 500ms]` | silence added by the app, any model, 0.05 to 60 s |
+| `[word](/ipa/)` | exact pronunciation; models without phonemes get the plain word |
+| `[anything else]` | ordinary text; the text check warns that it is read aloud |
+
+The text in the editor is never changed by switching models.
+
+## From click to clip
+
+1. The screen sends a `core.SynthRequest`.
+2. `text.Plan` parses markup, applies the pronunciation list, tidies English, and splits at sentences into sections sized by `spec.chunk`.
+3. `synth` checks fit and disk space, loads the engine if needed (one model at a time), and calls `Speak` for each section.
+4. Audio is played as it arrives and written to section files. Sections are joined, encoded and saved to the history folder.
+5. `job` events carry progress. The clip keeps the request, the section times and seeds, so one section can be made again.
+
+## Rules
+
+- **Paths:** nothing is written outside the data folder, the models folder and the history folder. History files are never deleted unless the user asks. Writes are atomic (temporary file, then rename).
+- **Files from outside** (model specs, downloads, recordings) are untrusted: validate sizes, reject paths that leave the folder, verify sha256 before use.
+- **Errors for people** are `core.UserError` with a plain sentence that says what to do. Everything else is wrapped and shown on the Debug tab.
+- **Cancel** must take effect within about a second, even inside an ONNX run (`RunOptions.Terminate`).
+- **Memory:** destroy every tensor; do not keep two models loaded.
+- **Privacy:** ONNX Runtime telemetry is disabled at start. The only network use is `internal/download` and the update check.
+- **No guessing in the UI:** a figure that was not measured on this computer is labelled an estimate.
+- **Tests:** pure logic has table tests. Engines have golden tests that run without model files, and a real-speech test that is skipped when the model is not in `$TT_MODELS`.
+- Windows, macOS (Intel and Apple Silicon) and Linux must all compile. Linux is for development and CI only.
+
+## Building
+
+`scripts/native.sh` builds or downloads the native libraries into `third_party/<goos>_<goarch>/` (not committed). See `docs/BUILDING.md`.
