@@ -1,0 +1,62 @@
+{
+ "model": {
+  "repo": "onnx-community/phonon-31m-en-ONNX",
+  "revision": "4f0cda7c60dddb4862d0e68ff9ff60c32ffdc9f4",
+  "files": [
+   ["tokenizer.json", 303009, "401de2690406fccc33f139921ba2d4fc22784b5c32f52c7b6db33ff0f635bf4a"]
+  ]
+ },
+ "voices": {
+  "repo": "onnx-community/phonon-31m-en-ONNX",
+  "revision": "56191e76bdb2564dc2e3eef862504172abf748a4",
+  "files": [
+   ["voices/NbpkqMVS3CJeq2j8.bin", 256000, "2023c0fddede488a609b911803345ebc333b406fbfb39d3444fae5c7459000db"],
+   ["voices/NIWIOv5vTi5eRMj8.bin", 256000, "762de2a472be583d3e358ad1c1e3fca0e16e7d0be7c96c70ff5116ce7437e633"],
+   ["voices/vjFyp2BcCyTlUmYb.bin", 256000, "a2bbd50a8587c0236c0d84ed81e10d91bce89ff92bb6604f830c4dcc0fc294e2"],
+   ["voices/4SZHfMpw-p46Ywgs.bin", 256000, "331b969dbe31746edfdff9937fa8c27029d21c1fb3f41a6aa3dee6def0d17ce2"],
+   ["voices/bXwrkHhURL1VFJdG.bin", 256000, "6c0812d2a2da1659202b46b8e08c68708a6ba30cf684ffc05737a1e7eda01383"],
+   ["voices/nGzMHMPAWGaJFHOo.bin", 256000, "a5e6eadb0436a229373833fe0cb790d3317e04ab227d4c8fbd2e3e68411dd329"],
+   ["voices/LMDIYE0Oa377Qh6Z.bin", 256000, "6467e69cb22525b9a2784f661a543c0b018cba655ccc30be2e153ed2ac0f30ef"],
+   ["voices/40QrMVgAxFiUnP9f.bin", 256000, "186b193668d0e53f7570d24aa0f68609b6111208740eede15c15d52861c0457a"],
+   ["voices/0zLApsZfVLLNaEGl.bin", 256000, "fc996d45cca76d38aa33f9cbedf5ac9c70bd692029287c8d4c49bc2a06b90206"],
+   ["voices/_6Aslh2DxfmnRLmP.bin", 256000, "c1d99829cddde28781e82aa81f020fb33a529b79c980406e0e03fb57f3dc1e08"],
+   ["voices/qIxlZ7Ei8KvWlyQH.bin", 256000, "1b81d1228569972a7abeb81a854d34f18f37c1f6f7243a02b31c184308ebbae7"],
+   ["voices/d9XCyhjo4JhkHF1d.bin", 256000, "ab542932f553e16be04d530ea2cddf1fbfc655d13074343d416bb76efaee86ae"],
+   ["voices/6MFfc37kq0sBjBjy.bin", 256000, "2b1dc37cd8c74517000d582788e6dce1fc04ec8deccc21badf6438349d98cf05"],
+   ["voices/Bla6SbVMczYnOhfK.bin", 256000, "d9291d795d2b3b3ca5aaf0d61c44b378918c840824e7c0bc41cfb63e5b0c560b"],
+   ["voices/D6COLz20Hw7uh3UK.bin", 256000, "4e119d030b3b57af65846c41097ffa5a61359d338a95867e5179542a800d38a7"],
+   ["voices/6PWnV0Nq4wu7RVBT.bin", 256000, "f00756d86bcd873c0ab3c240a52a7470ac7f02e8cb12718e86d7563ecd9fa932"],
+   ["voices/GgfEkEJtxZR7gnpy.bin", 256000, "ad1c36dc0e9a601ee13c75a418314263b7555ab44ee4428490c27c36d9b0ffa6"],
+   ["voices/uem82D50GRv2Dwma.bin", 256000, "d6f8b84bd21462f3adf3b9a1b867ed01cfb57f7bc07ec000e7745d792f6be6d3"],
+   ["voices/y9bQqIDnyxwqK01t.bin", 256000, "67398bd736ee16da7c4311f7810b5e4c31f7470780e36538f1a9ad5574f857ea"],
+   ["voices/gDT1nz7Ie36ZhL-C.bin", 256000, "3158772a170e412789815f86182f953c8b55abf1d657817b7d0c4fa80498a06c"],
+   ["voices/m9MxpY6IUGXtWp76.bin", 256000, "4a5e5aa843c7f0435301924a168b02578a532b4bd9e174af8036738214383625"],
+   ["voices/X6NceqF285Gr04gb.bin", 256000, "58792454eab6b4f10235bec6f37c50794965ad60e24af349acaf784cdae3539b"],
+   ["voices/YyKcxPG7iIgS3jsK.bin", 256000, "f73e14157996adc0b4269acbe3d5b6d7d069e814452edd811686aaa913090af4"],
+   ["voices/zUCxzrOrugTSis03.bin", 256000, "4c24cb5301e5a0412d4db3161f76b710f6674b25226c9ea6851c900873c7c0fb"],
+   ["voices/JOW0vchyswkQUMDS.bin", 256000, "40de871900a04e3ba8ca5c4cb2cbff899d2c1f0e763584758fb775f0a641c99d"],
+   ["voices/dME3IWyZBvmh1n1q.bin", 256000, "235d93042993b414466b634d85a819525962f4eabd49f6b72bc04dcc452b493b"],
+   ["voices/Zn7g6NxLqXlJb7Qi.bin", 256000, "b9e3ac95e09b85eea9bf92b79ac498bea93ab8c3c6e1402e14af5968bdcc0f14"],
+   ["voices/gfP44RlHwr2kEwk7.bin", 256000, "03e842cf581b6ca3071706e8314c5536dc9b0b649aef602477100e6c22406bd2"],
+   ["voices/CF0NgaMwHMMrHZn0.bin", 256000, "953fe339dde46fdf955c778ade54305648c1b73c1ebbe93fd7ad068efabc0f27"],
+   ["voices/4rdlkbxRv4m3UQTW.bin", 256000, "482b029ec4158c4eb6276d502b034dae7696cc5315e4355e05626c79509bd121"],
+   ["voices/xPDpsV3F592srkjA.bin", 256000, "912924e4e01b22611359e2410242a97b8144dc7b7303f848e7bfce766f720d01"],
+   ["voices/nOykTmcH9ydsGGIc.bin", 256000, "a722d2c1add8deb449126e573cd07a09d5412df62fc171f71ec9121a46819323"],
+   ["voices/lX3LavMNdlIbgEHH.bin", 256000, "7a283d9b61198604ad9b63109b60286988dc89b4f5bf449a3dea673f7f98eff5"],
+   ["voices/dGyGDKo2osj7h3s7.bin", 256000, "500fcf0eac0af082f35da94cd5ddd52908ca1ec81f9e57ac3445fa864f0bea63"],
+   ["voices/cXoIXJ2llS8S0WOW.bin", 256000, "1c29ad1330431a1e575abe8f8e4202e424219ec359a166743f69f2167d8ecb1f"],
+   ["voices/GXaSqMEmOg12OIYb.bin", 256000, "dec73768fcc4d11c6d41b4abe59eb297e0c033c9b7a039ae26729e049a069387"],
+   ["voices/xO8xQo3BrB8FuI6J.bin", 256000, "83a6971ff65e789a539f06fe6e70b65a0376ceb89bfb4c5c45b5f776a2c47556"],
+   ["voices/cYtsRSxV5q9IMehn.bin", 256000, "1b7bad4d3a81d7ad1dd3117166df6fd5a94a75db2f1e3431451bda3aaedef89b"],
+   ["voices/gSgG5Tor0GPEnqzC.bin", 256000, "7d092280b59854b57ca6bd8775203dd9bd54b09983bcc9975cc4bdfb2488ded7"],
+   ["voices/NIWoEurJHMJjyUTe.bin", 256000, "9a1eab420fa3bc69962fe9db70a256eeb0ebad7f37a90acb6eb001e106227038"],
+   ["voices/y2eiKxtQo2B67deU.bin", 256000, "1b2d2326e4d9de2bbcf9d15a7aa4f1959636c455c048f3d529482b14a9d4d5c8"],
+   ["voices/QXNr0SvkukLB4wPq.bin", 256000, "216361b1ee1bf207a54d6f69e2ca7006856bef7f479ef3b76ea904a1069e9da8"]
+  ]
+ },
+ "converted": [
+  ["flow_lm_w16.onnx", 60087541, "88d206d10741cea6eed65c7666b2782772ba285a191b29a37507168fa1371967"],
+  ["flow_lm_int8rr.onnx", 36877728, "aa8e64697672f1bbf0cfd46d1ba62226b9398de4532249685fad109bd2cdf105"],
+  ["mimi_decoder_w16.onnx", 20663007, "7bbd4dcca4bb8d75478bb5ee331d519b5c96f8adc437729e4bdd6b305ea876dc"]
+ ]
+}

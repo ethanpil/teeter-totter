@@ -1,0 +1,25 @@
+Phonon 31M
+
+Phonon 31M (English) by Gradium, https://huggingface.co/gradium/phonon-31m-en
+Voices by Gradium, https://huggingface.co/gradium/phonon-voices
+Licence of the model, the tokenizer and all voices: Apache License 2.0. The text
+is below.
+
+ONNX version by onnx-community,
+https://huggingface.co/onnx-community/phonon-31m-en-ONNX
+
+Phonon builds on Pocket TTS and Mimi by Kyutai,
+https://github.com/kyutai-labs/pocket-tts
+
+Changes. These files were made by the Teeter Totter project from the ONNX version:
+- phonon-flow_lm_w16.onnx and phonon-mimi_decoder_w16.onnx: the weights are
+  stored as 16-bit numbers and turned back into 32-bit numbers when the model is
+  loaded.
+- phonon-flow_lm_int8rr.onnx: the weights of the large layers are 8-bit numbers,
+  and the model calculates with them.
+The program that does it is tools/convert/phonon.py in
+https://github.com/ethanpil/teeter-totter.
+All other files are unchanged copies. The voices got the names of their speakers
+in place of their numbers.
+
+These copies are not endorsed by Gradium, onnx-community or Kyutai.
