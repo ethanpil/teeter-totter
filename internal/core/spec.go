@@ -63,6 +63,7 @@ type Capabilities struct {
 	Phonemes     bool `json:"phonemes"`     // accepts [word](/ipa/)
 	Blend        bool `json:"blend"`        // several voices with weights
 	Seed         bool `json:"seed"`         // output varies, and a seed fixes it
+	Fixed        bool `json:"fixed"`        // the same text and settings always give the same sound
 	Streaming    bool `json:"streaming"`    // emits audio before a section is finished
 }
 
@@ -124,10 +125,14 @@ type Voice struct {
 	Default       bool               `json:"default"`       // first choice for its language
 	Featured      bool               `json:"featured"`
 	SampleRate    int                `json:"sampleRate,omitempty"`
-	Speakers      []Speaker          `json:"speakers,omitempty"`
+	Speakers      []Speaker          `json:"speakers,omitempty"` // the first one is the default
 	Defaults      map[string]float64 `json:"defaults,omitempty"` // control defaults for this voice
-	SampleURL     string             `json:"sampleUrl,omitempty"`
-	Options       map[string]any     `json:"options,omitempty"`
+	// PeakMemoryMB and RTF replace the variant's figures for a voice that is
+	// much heavier or lighter than the others; 0 = same as the variant.
+	PeakMemoryMB int            `json:"peakMemoryMB,omitempty"`
+	RTF          float64        `json:"rtf,omitempty"`
+	SampleURL    string         `json:"sampleUrl,omitempty"`
+	Options      map[string]any `json:"options,omitempty"`
 }
 
 type Speaker struct {

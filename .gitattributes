@@ -1,0 +1,3 @@
+# Same line ends everywhere: Git for Windows would otherwise break the shell
+# scripts and the test files.
+* text=auto eol=lf

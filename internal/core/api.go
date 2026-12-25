@@ -18,6 +18,7 @@ type SynthRequest struct {
 	Settings    map[string]float64 `json:"settings"`
 	Seed        int64              `json:"seed"` // below 0 = pick one
 	Tidy        bool               `json:"tidy"`
+	KeepTags    bool               `json:"keepTags"` // hand typed tags over as text instead of converting them
 	Filename    string             `json:"filename"` // blank = automatic
 	Format      string             `json:"format"`   // "mp3" or "wav"
 	Autoplay    bool               `json:"autoplay"`
@@ -39,6 +40,7 @@ type JobUpdate struct {
 	ID         string    `json:"id"`
 	Group      string    `json:"group"` // compare run id, or ""
 	Model      string    `json:"model"`
+	Redo       bool      `json:"redo"` // replaces one part of a clip instead of making a new one
 	State      JobState  `json:"state"`
 	Section    int       `json:"section"` // sections finished
 	Sections   int       `json:"sections"`
@@ -61,6 +63,7 @@ type JobTrace struct {
 	Threads     int            `json:"threads"`
 	Settings    string         `json:"settings"` // readable list of what was passed
 	ErrorDetail string         `json:"errorDetail"`
+	Unchanged   bool           `json:"unchanged,omitempty"` // a part made again sounds exactly as before
 }
 
 type SectionTrace struct {
@@ -110,6 +113,15 @@ type Issue struct {
 	Fix      string `json:"fix"`     // button text, or ""
 	Replace  string `json:"replace"` // what the fix puts there
 	Count    int    `json:"count"`   // same finding this many times; Start/End is the first
+	More     []Edit `json:"more"`    // the other places (a limited number), so a fix can cover them all
+}
+
+// Edit is another place where an Issue occurs, with what its fix puts there.
+// Apply edits from the last to the first, so positions stay right.
+type Edit struct {
+	Start   int    `json:"start"`
+	End     int    `json:"end"`
+	Replace string `json:"replace"`
 }
 
 type CheckResult struct {
@@ -160,7 +172,7 @@ type ModelStatus struct {
 	Fit           map[string]Fit         `json:"fit"`         // by variant
 	Measured      map[string]Measurement `json:"measured"`    // by variant
 	BestVariant   string                 `json:"bestVariant"` // recommended here
-	Installed     []string               `json:"installed"`   // local paths of verified files
+	Installed     []string               `json:"installed"`   // File.Path of every verified file
 	DiskBytes     int64                  `json:"diskBytes"`   // used by downloads
 	Bundled       bool                   `json:"bundled"`     // comes with the app
 	TermsAccepted bool                   `json:"termsAccepted"`
@@ -187,11 +199,14 @@ type Settings struct {
 	Format            string          `json:"format"`
 	MP3Bitrate        int             `json:"mp3Bitrate"`
 	Tidy              bool            `json:"tidy"`
+	KeepTags          bool            `json:"keepTags"`
 	Autoplay          bool            `json:"autoplay"`
 	Threads           int             `json:"threads"` // 0 = automatic
 	CheckUpdates      bool            `json:"checkUpdates"`
 	HideNonCommercial bool            `json:"hideNonCommercial"`
 	KeepSections      bool            `json:"keepSections"` // needed to redo one section later
+	KeepSilence       bool            `json:"keepSilence"`  // do not shorten the silence around each section
+	NoGaps            bool            `json:"noGaps"`       // no silence between sections, apart from typed pauses
 	Pronunciations    []Pronunciation `json:"pronunciations"`
 	AcceptedTerms     []string        `json:"acceptedTerms"`
 	FirstRunDone      bool            `json:"firstRunDone"`

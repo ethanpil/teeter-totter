@@ -33,6 +33,7 @@ type Input struct {
 	Instruction string
 	Settings    map[string]float64 // every control of the spec is present
 	Seed        int64
+	KeepSilence bool // leave the silence before and after the speech
 }
 
 // Span has exactly one field set.
