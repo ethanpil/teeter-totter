@@ -1,0 +1,4 @@
+go test fuzz v1
+string("a\x00̌")
+string("en \x00\x00\x00N")
+bool(false)
