@@ -43,21 +43,21 @@ export function tip(text: string): Attachment {
       if (owner === el) hide()
     }
     // Only the keyboard shows a tip on focus; a click already did its work.
-    const focus = () => el.matches(':focus-visible') && later()
+    const focus = (e: Event) => (e.target as Element).matches(':focus-visible') && later()
     const escape = (e: Event) => (e as KeyboardEvent).key === 'Escape' && stop()
     el.addEventListener('pointerenter', later)
     el.addEventListener('pointerleave', stop)
     el.addEventListener('pointerdown', stop)
-    el.addEventListener('focus', focus)
-    el.addEventListener('blur', stop)
+    el.addEventListener('focusin', focus)
+    el.addEventListener('focusout', stop)
     el.addEventListener('keydown', escape)
     return () => {
       stop()
       el.removeEventListener('pointerenter', later)
       el.removeEventListener('pointerleave', stop)
       el.removeEventListener('pointerdown', stop)
-      el.removeEventListener('focus', focus)
-      el.removeEventListener('blur', stop)
+      el.removeEventListener('focusin', focus)
+      el.removeEventListener('focusout', stop)
       el.removeEventListener('keydown', escape)
     }
   }

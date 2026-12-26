@@ -56,16 +56,16 @@ func (c *Catalog) MoveTo(ctx context.Context, dir string, progress func(done, to
 
 func (m *move) checkFolders() error {
 	if !filepath.IsAbs(m.to) {
-		return core.Userf(nil, "Choose a complete folder path for the models.")
+		return core.Userf(nil, "Choose another folder")
 	}
 	if m.to == m.from || store.SameFile(m.to, m.from) {
-		return core.Userf(nil, "The models are already in this folder.")
+		return core.Userf(nil, "The models are already in this folder")
 	}
 	if inside(m.from, m.to) || inside(m.to, m.from) {
-		return core.Userf(nil, "The new folder and the old one cannot be inside each other. Choose another folder.")
+		return core.Userf(nil, "One folder can't be inside the other. Choose another folder.")
 	}
 	if err := os.MkdirAll(m.to, 0o755); err != nil {
-		return store.SaveError(err, "the models", m.to)
+		return store.SaveError(err, m.to)
 	}
 	return nil
 }
@@ -86,7 +86,7 @@ func (m *move) run(ctx context.Context) error {
 			continue
 		}
 		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
-			return store.SaveError(err, "the models", m.to)
+			return store.SaveError(err, m.to)
 		}
 		if canRename && os.Rename(f.path, target) == nil {
 			m.renamed = append(m.renamed, f)
@@ -103,7 +103,7 @@ func (m *move) run(ctx context.Context) error {
 			if ctx.Err() != nil {
 				return ctx.Err()
 			}
-			return store.SaveError(err, "the models", m.to)
+			return store.SaveError(err, m.to)
 		}
 		m.copied = append(m.copied, f)
 	}
@@ -135,7 +135,7 @@ func (m *move) checkExisting(ctx context.Context, f diskFile, target string) err
 		return ctx.Err()
 	}
 	if err != nil || got != want {
-		return core.Userf(err, "The new folder already has a different file at %s. Choose an empty folder.", f.rel)
+		return core.Userf(err, "The folder has a different %s. Choose an empty folder.", f.rel)
 	}
 	return nil
 }
@@ -143,10 +143,10 @@ func (m *move) checkExisting(ctx context.Context, f diskFile, target string) err
 func (m *move) checkSpace() error {
 	free, err := m.c.opt.FreeDisk(m.to)
 	if err != nil {
-		return core.Userf(err, "The drive with %s cannot be read.", m.to)
+		return core.Userf(err, "Can't open %s. Check that its drive is connected.", m.to)
 	}
 	if need := m.total - m.done; uint64(need) > free {
-		return core.Userf(nil, "The models need %s, but only %s is free on that drive.", core.Size(need), core.Size(int64(free)))
+		return core.Userf(nil, "%s is needed, but only %s is free. Choose another folder.", core.Size(need), core.Size(int64(free)))
 	}
 	return nil
 }

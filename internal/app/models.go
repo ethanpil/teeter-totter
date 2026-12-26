@@ -53,7 +53,7 @@ func (s *ModelService) status(spec *core.ModelSpec, all []*core.ModelSpec) (core
 	}
 	return core.ModelStatus{
 		Spec: *spec, Fit: fits, BestVariant: best, Measured: s.a.fit.Measured(spec),
-		Installed: files.Installed, DiskBytes: files.DiskBytes, Bundled: files.Bundled, Problem: files.Problem,
+		Installed: files.Installed, Partial: files.Partial, DiskBytes: files.DiskBytes, Bundled: files.Bundled, Problem: files.Problem,
 		TermsAccepted: s.termsAccepted(spec), Loaded: loaded == spec.ID, TagNames: text.TagNames(spec),
 	}, nil
 }
@@ -80,7 +80,7 @@ func (s *ModelService) Plan(model string, c core.Choice) (DownloadPlan, error) {
 	dir := s.a.catalog.ModelsDir()
 	free, err := sysinfo.FreeDisk(dir)
 	if err != nil {
-		return DownloadPlan{}, core.Userf(err, "The models folder %s cannot be reached. If it is on a removable drive, connect the drive and try again.", dir)
+		return DownloadPlan{}, core.Userf(err, "Can't open %s. Check that its drive is connected.", dir)
 	}
 	return DownloadPlan{
 		Bytes: need.Bytes, Files: need.Files, Ready: need.Files == 0,
@@ -95,7 +95,7 @@ func (s *ModelService) Download(model string, c core.Choice) error {
 		return err
 	}
 	if !s.termsAccepted(spec) {
-		return core.Userf(nil, "Read and accept the terms of %s before downloading it.", spec.Name)
+		return core.Userf(nil, "Accept the terms of %s first", spec.Name)
 	}
 	job, err := s.a.catalog.Job(model, c)
 	if err != nil {
@@ -105,8 +105,8 @@ func (s *ModelService) Download(model string, c core.Choice) error {
 }
 
 var (
-	errMoving      = core.Userf(nil, "The models folder is being changed. Try again in a moment.")
-	errDownloading = core.Userf(nil, "A model is being downloaded. Wait until it is finished, or cancel it, and try again.")
+	errMoving      = core.Userf(nil, "The Models folder is being changed. Try again in a moment.")
+	errDownloading = core.Userf(nil, "Wait for the download to finish, or stop it first")
 )
 
 func (a *App) startDownload(job download.Job) error {
@@ -188,7 +188,7 @@ func (s *ModelService) Reload() ([]string, error) {
 func (s *ModelService) OpenCatalogFolder() error {
 	dir := s.a.store.CatalogDir()
 	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return store.SaveError(err, "model descriptions", dir)
+		return store.SaveError(err, dir)
 	}
 	return s.a.shell.OpenFolder(dir)
 }

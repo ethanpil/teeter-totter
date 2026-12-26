@@ -96,7 +96,7 @@ func (l *live) step(player Player) (more bool, err error) {
 	}
 	st := player.State()
 	if st.Lost {
-		return false, core.Userf(nil, "The speakers or headphones were disconnected.")
+		return false, core.Userf(nil, "Speakers or headphones disconnected")
 	}
 	if running && !st.Playing { // it stops by itself only at the end
 		return false, nil

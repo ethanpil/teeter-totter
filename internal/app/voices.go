@@ -71,7 +71,7 @@ func (s *VoiceService) AskMicrophone(ctx context.Context) (core.Microphones, err
 // the microphone is allowed.
 func (s *VoiceService) OpenMicrophoneSettings() error {
 	if sound.MicrophoneSettings == "" {
-		return core.Userf(nil, "Open the sound settings of your computer to choose or switch on a microphone.")
+		return core.Userf(nil, "Turn on a microphone in your computer's sound settings")
 	}
 	return s.a.shell.OpenURL(sound.MicrophoneSettings)
 }
@@ -81,7 +81,7 @@ func (s *VoiceService) OpenMicrophoneSettings() error {
 // not recorded.
 func (s *VoiceService) Record(microphone, language string) error {
 	if sound.RequestMicrophone(s.a.ctx) == sound.PermissionDenied {
-		return core.Userf(nil, "Teeter Totter may not use the microphone. Allow it in the settings of your computer and try again.")
+		return core.Userf(nil, "Allow Teeter Totter to use the microphone in your computer's settings")
 	}
 	return s.a.booth.Start(microphone, language)
 }
@@ -95,7 +95,7 @@ func (s *VoiceService) CancelRecording() error { return s.a.booth.Cancel() }
 
 // OpenRecording shows the open dialog; nil means it was closed.
 func (s *VoiceService) OpenRecording() (*core.Take, error) {
-	path, err := s.a.shell.OpenFile("Open a recording", "Recordings", "*.wav;*.mp3")
+	path, err := s.a.shell.OpenFile("Open recording", "Recordings", "*.wav;*.mp3")
 	if err != nil || path == "" {
 		return nil, err
 	}
@@ -142,6 +142,7 @@ func (s *VoiceService) Rename(id, name string) (core.ClonedVoice, error) {
 	if err != nil {
 		return core.ClonedVoice{}, err
 	}
+	s.a.renameInPresets(v)
 	s.a.shell.Emit(EventVoices, id)
 	return voiceURL(v), nil
 }
@@ -173,7 +174,7 @@ func (s *VoiceService) Preview(ctx context.Context, r core.SynthRequest) (string
 // meanwhile from being played into the recording.
 func (a *App) openMicrophone(id string) (voices.Recorder, error) {
 	if a.ctx.Err() != nil {
-		return nil, core.Userf(nil, "Teeter Totter is closing.")
+		return nil, core.Userf(nil, "Teeter Totter is closing")
 	}
 	system, err := a.soundSystem()
 	if err != nil {

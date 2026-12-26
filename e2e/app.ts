@@ -109,8 +109,8 @@ interface Before {
   machine?: Pretended
 }
 
-/** Settings for a quiet, repeatable run. */
-export const quiet = { firstRunDone: true, autoplay: false, checkUpdates: false, format: 'wav', threads: 2 }
+/** Settings for a quiet, repeatable run that tells how each clip was made. */
+export const quiet = { firstRunDone: true, autoplay: false, checkUpdates: false, format: 'wav', threads: 2, debugTab: true }
 
 export const test = base.extend<{ before: Before; expectedProblems: string[]; app: App }>({
   before: [{}, { option: true }],
@@ -162,7 +162,7 @@ export async function restart(page: Page, app: App) {
 
 /** Chooses a seed, so that the same settings make the same speech. */
 export async function fixSeed(page: Page, seed: string) {
-  const fixed = page.getByLabel('Same result every time')
+  const fixed = page.getByLabel('Fixed seed')
   if (!(await fixed.isVisible())) await page.getByRole('button', { name: 'Advanced' }).click()
   await fixed.check()
   await page.getByRole('spinbutton', { name: 'Seed' }).fill(seed)
@@ -172,12 +172,12 @@ export async function fixSeed(page: Page, seed: string) {
 /** Makes a clip and waits until it is in the history. */
 export async function generate(page: Page, filename: string) {
   await page.getByLabel('File name').fill(filename)
-  await page.getByRole('button', { name: 'Generate' }).click()
+  await page.getByRole('button', { name: 'Generate', exact: true }).click()
   await finished(page, filename)
 }
 
 export async function finished(page: Page, filename: string) {
   const player = page.getByRole('region', { name: 'Player' })
   await expect(player.getByRole('strong').first()).toContainText(filename, { timeout: 4 * 60_000 })
-  await expect(page.getByRole('button', { name: 'Generate' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Generate', exact: true })).toBeVisible()
 }

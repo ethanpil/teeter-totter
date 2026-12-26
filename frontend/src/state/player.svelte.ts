@@ -113,8 +113,8 @@ class Player {
     const { error } = this.#audio
     if (!version || !error) return
     if (this.#blob || error.code !== MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED) {
-      ui.showProblem('The clip cannot be played', {
-        message: 'The file may be damaged, moved or deleted.',
+      ui.showProblem("Couldn't play the clip", {
+        message: 'The file may be damaged. Generate the clip again.',
         details: `${error.message} (media error ${error.code})`,
       })
       return
@@ -127,7 +127,7 @@ class Player {
       this.#audio.src = this.#blob
       if (resume) await this.#audio.play()
     } catch (e) {
-      ui.fail(e, 'The clip cannot be played')
+      ui.fail(e, "Couldn't play the clip")
     }
   }
 
@@ -141,7 +141,7 @@ class Player {
       const paused = !this.live.paused
       this.live = { ...this.live, paused }
       if (!paused) this.#watchLive()
-      void ui.try('The sound could not be paused', () => api.synth.pauseLive(paused))
+      void ui.try(`Couldn't ${paused ? 'pause' : 'play'} the clip`, () => api.synth.pauseLive(paused))
       return
     }
     if (this.playing) this.#audio.pause()
@@ -160,7 +160,7 @@ class Player {
     } catch (e) {
       // Another clip was chosen, or the error event above deals with it.
       const expected = version !== this.#version || (e instanceof DOMException && (e.name === 'AbortError' || e.name === 'NotSupportedError'))
-      if (!expected) ui.fail(e, 'The clip cannot be played')
+      if (!expected) ui.fail(e, "Couldn't play the clip")
     }
   }
 
@@ -225,7 +225,7 @@ class Player {
     this.#silenceLive()
   }
   #silenceLive() {
-    void ui.try('The sound could not be stopped', () => api.synth.stopLive())
+    void ui.try("Couldn't stop the clip", () => api.synth.stopLive())
   }
 }
 

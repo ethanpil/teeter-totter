@@ -6,7 +6,7 @@ import { root } from './paths.ts'
 // Takes the picture for the README: TT_SCREENSHOT=1 npm test -- screenshot
 test.skip(!process.env.TT_SCREENSHOT || !have(...choices), 'takes the picture for the README, with all models')
 
-test.use({ before: { models: choices.filter((c) => c !== german), settings: { ...quiet, theme: 'light' } } })
+test.use({ before: { models: choices.filter((c) => c !== german), settings: { ...quiet, theme: 'light', debugTab: false } } })
 
 test('the picture for the README', async ({ browser, app }) => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 })

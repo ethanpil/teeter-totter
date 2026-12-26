@@ -22,10 +22,10 @@ export const hearsNothing = (silence: number) => silence >= tooQuietFor
 
 /** What to do next, judged by the seconds recorded so far and the silence at their end. */
 export function recordingAdvice(seconds: number, silence = 0): string {
-  if (hearsNothing(silence)) return 'No sound arrives. Is the right microphone chosen, and is it switched on?'
-  if (seconds < 10) return 'Read the text aloud. The copy needs at least 10 seconds.'
-  if (seconds < 35) return 'Long enough. Finish the text if you can, more helps.'
-  return 'More than enough. Stop after this sentence.'
+  if (hearsNothing(silence)) return 'No sound. Check your microphone.'
+  if (seconds < 10) return 'Record at least 10 seconds'
+  if (seconds < 35) return 'Long enough'
+  return 'You can stop now'
 }
 
 /** The longest name a voice can have, in characters. */

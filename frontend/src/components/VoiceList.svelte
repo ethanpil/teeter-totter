@@ -1,6 +1,6 @@
 <script lang="ts">
   import { bytes, capital, count } from '../lib/format'
-  import { filterVoices, languageName, ownName, personalUseOnly, voiceDownloads } from '../lib/spec'
+  import { filterVoices, personalUseOnly, voiceDownloads, voiceFacts } from '../lib/spec'
   import { memoryOf } from '../lib/session'
   import { tip } from '../lib/tip'
   import type { Model, Voice } from '../lib/types'
@@ -44,30 +44,15 @@
   const mine = $derived(spec.capabilities.cloning ? voices.list.filter((v) => v.name.toLowerCase().includes(search.trim().toLowerCase())) : [])
 
   const searching = $derived(search.trim() !== '')
-  /** What may bring a voice back when none matches. */
-  const wayOut = $derived(
-    [filter.language && 'another language', gender && 'any gender', searching && 'a shorter search'].filter(Boolean).join(' or '),
-  )
 
   /** Voices are picked for a blend, so each row is a switch instead of a choice. */
   const mixing = $derived(workspace.mixing)
   const inUse = (v: Voice) => (mixing ? mem.blend.some((b) => b.voice === v.id) : v.id === selection.choice.voice)
-  /** The name of the voice in use when the filters hide it, or "". */
-  const outOfSight = $derived.by(() => {
-    if (!selection.clone) return !mixing && selection.voice && !found.some(inUse) ? selection.voice.name : ''
-    const own = voices.find(selection.clone)
-    return own && !mine.includes(own) ? ownName(spec, own.name) : ''
-  })
 
   function choose(v: Voice) {
     if (!mixing) workspace.chooseVoice(v)
     else if (inUse(v)) workspace.setBlend(mem.blend.filter((b) => b.voice !== v.id))
     else workspace.setBlend([...mem.blend, { voice: v.id, weight: 0.5 }])
-  }
-
-  function clearFilters() {
-    search = gender = ''
-    showLanguage(selection.choice.language)
   }
 
   let list: HTMLDivElement
@@ -81,7 +66,7 @@
   <div class="tt-filters">
     <h2>Voices {#if !designing}<small>{found.length + mine.length}</small>{/if}</h2>
     {#if spec.capabilities.cloning}
-      <button type="button" class="btn btn-sm btn-soft" onclick={openVoiceDialog}><Icon name="plus" size={12} />Add a voice</button>
+      <button type="button" class="btn btn-sm btn-soft" onclick={openVoiceDialog}><Icon name="plus" size={12} />Add voice</button>
     {/if}
     {#if !designing}
       <label class={['tt-search', { wide: spec.capabilities.cloning }]}>
@@ -111,17 +96,10 @@
 
   {#if spec.capabilities.blend}<BlendEditor {spec} {mem} />{/if}
 
-  {#if outOfSight}
-    <p class="tt-in-use">
-      <strong>{outOfSight}</strong> is still the voice in use. The filters only change this list.
-      <button type="button" class="btn btn-link" onclick={clearFilters}>Show the voice</button>
-    </p>
-  {/if}
-
   <div bind:this={list} class="tt-list grow" role={mixing ? 'group' : 'radiogroup'} aria-label="Voices">
     {#if spec.capabilities.cloning}
       <MyVoices {model} shown={mine} />
-      {#if found.length || (spec.voices.length && !searching)}<h3 class="tt-group">Ready-made voices</h3>{/if}
+      {#if (mine.length || voices.problem) && (found.length || (spec.voices.length && !searching))}<h3 class="tt-group">Ready-made voices</h3>{/if}
     {/if}
     {#each found as v (v.id)}
       {const chosen = $derived(inUse(v))}
@@ -145,36 +123,26 @@
             {#if personalUseOnly(v)}
               <span
                 class="tt-badge warm"
-                {@attach tip(
-                  v.nonCommercial
-                    ? 'The licence of this voice does not allow commercial use.'
-                    : 'The licence of this voice is not clear. Treat it as personal use only.',
-                )}>{v.nonCommercial ? 'Personal use only' : 'Licence unclear'}</span
+                {@attach tip(v.nonCommercial ? '' : 'Treat as personal use only')}>{v.nonCommercial ? 'Personal use only' : 'Licence unclear'}</span
               >
             {/if}
-            <span class="note">
-              {[language === everyLanguage && v.languages.length ? languageName(spec, v.languages[0]) : '', v.gender, v.quality]
-                .filter(Boolean)
-                .join(', ')}
-            </span>
+            <span class="note">{voiceFacts(spec, v, selection.choice.variant, language === everyLanguage)}</span>
             {#if size > 0}<span class="size"><Icon name="download" size={11} />{bytes(size)}</span>{/if}
             {#if mixing}<span class="mix"><Icon name={chosen ? 'check' : 'plus'} size={13} /></span>{/if}
           </span>
         </label>
-        {#if chosen && !mixing}<VoiceDetails {spec} voice={v} speaker={selection.speaker} />{/if}
+        {#if chosen && !mixing}<VoiceDetails voice={v} speaker={selection.speaker} />{/if}
       </div>
     {:else}
       {#if designing}
-        <p class="tt-empty">
-          {spec.voices.length ? 'This version' : 'This model'} has no ready-made voices. It makes one from your description, on the right.
-        </p>
+        <p class="tt-empty">No ready-made voices</p>
       {:else if !searching || !mine.length}
-        <p class="tt-empty">No voice matches.{wayOut ? ` Try ${wayOut}.` : ''}</p>
+        <p class="tt-empty">No matches</p>
       {/if}
     {/each}
     {#if hidden > 0}
       <p class="tt-empty">
-        {count(hidden, 'voice')} for personal use only {hidden === 1 ? 'is' : 'are'} hidden.
+        {count(hidden, 'voice')} hidden by licence
         <button type="button" class="btn btn-link" onclick={() => workspace.saveSettings({ hideNonCommercial: false })}>Show</button>
       </p>
     {/if}

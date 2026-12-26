@@ -84,7 +84,7 @@ python3 -m venv /tmp/convert && /tmp/convert/bin/pip install --require-hashes -r
 TT_MODELS=<folder> TT_PYTHON=/tmp/convert/bin/python go test -run Conversions -v ./tools/mirror
 ```
 
-Until the workflow has run, the app offers the new version but cannot download it. It then says that the file is not available at the moment and suggests another version or model.
+Until the workflow has run, the app offers the new version but cannot download it. It then says that the file is not available right now and suggests another model.
 
 ## The program behind the workflow
 

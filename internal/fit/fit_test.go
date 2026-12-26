@@ -61,10 +61,10 @@ func TestLevels(t *testing.T) {
 	}{
 		{"small model on a 4 GB computer", computer(3.8, 1.5), 350, 0.2, 0, Good, ""},
 		{"2 GB model on a 4 GB computer that reports 3.8", computer(3.8, 2.5), 2048, 0.5, 0, Good, ""},
-		{"2 GB model when 3.5 is reported", computer(3.5, 3), 2048, 0.5, 0, Blocked, "Needs a computer with about 4 GB of memory. This one has 3.5 GB."},
-		{"6 GB model on 8 GB", computer(7.8, 7), 6000, 2.4, 0, Slow, "estimated 2.5 minutes"},
+		{"2 GB model when 3.5 is reported", computer(3.5, 3), 2048, 0.5, 0, Blocked, "Needs about 4 GB of memory, but this computer has 3.5 GB."},
+		{"6 GB model on 8 GB", computer(7.8, 7), 6000, 2.4, 0, Slow, "speech takes about 2.5 min"},
 		{"6 GB model on 4 GB, free memory does not matter", computer(3.9, 3.9), 6000, 1, 1 << 40, Blocked, "7.9 GB"},
-		{"little free memory", computer(8, 0.5), 1024, 0.5, 0, Busy, "Needs 1 GB of free memory, but only 512 MB is free"},
+		{"little free memory", computer(8, 0.5), 1024, 0.5, 0, Busy, "Needs 1 GB of free memory, but 512 MB is free. Close some apps."},
 		{"memory of the loaded model comes back", computer(8, 0.5), 1024, 0.5, 600 * mb, Good, ""},
 		{"exactly real time", computer(8, 8), 300, 1, 0, Good, ""},
 		{"unknown speed is no warning", computer(8, 8), 300, 0, 0, Good, ""},
@@ -96,7 +96,7 @@ func TestMeasurementsReplacePublishedFigures(t *testing.T) {
 	}
 	b.reopen()
 	got, _ := b.Check(spec, "full", "ann", 0)
-	if got.Level != Slow || !got.Measured || got.NeedBytes != 700*mb+2*gb || !strings.Contains(got.Message, "takes about 90 seconds") && !strings.Contains(got.Message, "takes about 1.5 minutes") {
+	if got.Level != Slow || !got.Measured || got.NeedBytes != 700*mb+2*gb || got.Message != "1 min of speech takes about 1.5 min" {
 		t.Errorf("%+v", got)
 	}
 	if m := b.Measured(spec)["full"]; m.RTF != 1.5 || m.When == 0 {
@@ -241,9 +241,9 @@ func TestProcessor(t *testing.T) {
 	}{
 		{"new processor", []string{"AVX", "AVX2"}, spec, 0, "full", ""},
 		{"Apple Silicon", []string{"DOTPROD"}, spec, 0, "full", ""},
-		{"old processor", []string{"AVX"}, spec, 0, "plain", `made for newer processors. The version "Plain" is faster here.`},
-		{"no other version", []string{"AVX"}, &alone, 0, "full", "made for newer processors."},
-		{"the test tells more", []string{"AVX"}, spec, 3, "plain", "one minute of speech takes about 3 minutes"},
+		{"old processor", []string{"AVX"}, spec, 0, "plain", "Made for newer processors. The Plain size is faster."},
+		{"no other version", []string{"AVX"}, &alone, 0, "full", "Made for newer processors."},
+		{"the test tells more", []string{"AVX"}, spec, 3, "plain", "1 min of speech takes about 3 min"},
 		{"faster than expected", []string{"AVX"}, spec, 0.8, "plain", ""},
 	} {
 		m := computer(8, 8)
@@ -254,7 +254,7 @@ func TestProcessor(t *testing.T) {
 		}
 		fits, best, err := b.Model(c.spec, nil, 0)
 		got := fits["full"]
-		if err != nil || best != c.best || !strings.HasSuffix(strings.TrimSuffix(got.Message, " to make."), c.message) || (c.message == "") != (got.Level == Good) {
+		if err != nil || best != c.best || !strings.HasSuffix(got.Message, c.message) || (c.message == "") != (got.Level == Good) {
 			t.Errorf("%s: %q %+v %v", c.name, best, got, err)
 		}
 		secs, _ := b.Estimate(c.spec, full(""), 10, false)
@@ -270,7 +270,7 @@ func TestSuggestions(t *testing.T) {
 	small.Languages = []core.Language{{Code: "en"}}
 	b := newBench(t, computer(3.8, 3))
 	fits, _, err := b.Model(big, []*core.ModelSpec{big, french, small}, 0)
-	if err != nil || fits["full"].Suggestion != "small" || !strings.Contains(fits["full"].Message, "SMALL fits.") {
+	if err != nil || fits["full"].Suggestion != "small" || !strings.Contains(fits["full"].Message, "Try SMALL.") {
 		t.Errorf("%+v %v", fits, err)
 	}
 	if fits, _, _ := b.Model(big, []*core.ModelSpec{big, french}, 0); fits["full"].Suggestion != "french" {
@@ -280,7 +280,7 @@ func TestSuggestions(t *testing.T) {
 		t.Errorf("%+v", fits)
 	}
 	big.Variants = append(big.Variants, core.Variant{ID: "lite", Label: "Compressed", PeakMemoryMB: 1000})
-	if fits, best, _ := b.Model(big, []*core.ModelSpec{big, small}, 0); fits["full"].Suggestion != "big" || best != "lite" || !strings.Contains(fits["full"].Message, `"Compressed" fits`) {
+	if fits, best, _ := b.Model(big, []*core.ModelSpec{big, small}, 0); fits["full"].Suggestion != "big" || best != "lite" || !strings.Contains(fits["full"].Message, "Try the Compressed size.") {
 		t.Errorf("%+v %s", fits, best)
 	}
 }

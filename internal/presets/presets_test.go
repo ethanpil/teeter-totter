@@ -103,7 +103,9 @@ func TestChange(t *testing.T) {
 	}
 	_, err := s.Save(other)
 	wantMessage(t, err, "no longer there")
-	wantMessage(t, s.Delete(other.ID), "no longer there")
+	if err := s.Delete(other.ID); err != nil {
+		t.Error("deleted already:", err)
+	}
 	if got := names(list(t, s)); !slices.Equal(got, []string{"ONE"}) {
 		t.Error(got)
 	}

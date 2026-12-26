@@ -3,25 +3,25 @@
   "name": "Supertonic 3",
   "engine": "supertonic",
   "order": 40,
-  "tagline": "31 languages, and it can laugh",
-  "description": "Clear speech in 31 languages with ten voices, each of which speaks every language. Mix two or more voices to make a new one.",
+  "tagline": "31 languages · Sound tags · Voice blending",
+  "description": "31 languages · Sound tags · Voice blending",
   "homepage": "https://huggingface.co/Supertone/supertonic-3",
   "licence": {
     "name": "BigScience Open RAIL-M",
     "url": "https://huggingface.co/Supertone/supertonic-3/blob/3cadd1ee6394adea1bd021217a0e650ede09a323/LICENSE",
     "nonCommercial": false,
-    "attribution": "Supertonic 3, Copyright (c) 2026 Supertone Inc., https://huggingface.co/Supertone/supertonic-3. The small version was compressed to 4 bits by nadare, https://huggingface.co/nadare/supertonic-3-onnx-q4. This app is not affiliated with or endorsed by Supertone Inc.",
+    "attribution": "Supertonic 3, Copyright (c) 2026 Supertone Inc., https://huggingface.co/Supertone/supertonic-3. Small size compressed to 4 bits by nadare, https://huggingface.co/nadare/supertonic-3-onnx-q4. This app is not affiliated with or endorsed by Supertone Inc.",
     "terms": "Supertonic 3 is licensed under the BigScience Open RAIL-M licence. By accepting, you agree to that licence, including the use restrictions below. If you pass the model on, you must pass on the licence and these restrictions too.\n\nThe whole licence is saved with the model as LICENSE. You can also read it here:\nhttps://huggingface.co/Supertone/supertonic-3/blob/3cadd1ee6394adea1bd021217a0e650ede09a323/LICENSE\n\nUse restrictions (Attachment A of the licence)\n\nYou agree not to use the Model or Derivatives of the Model:\n\n(a) In any way that violates any applicable national, federal, state, local or international law or regulation;\n\n(b) For the purpose of exploiting, harming or attempting to exploit or harm minors in any way;\n\n(c) To generate or disseminate verifiably false information and/or content with the purpose of harming others;\n\n(d) To generate or disseminate personal identifiable information that can be used to harm an individual;\n\n(e) To generate or disseminate information and/or content (e.g. images, code, posts, articles), and place the information and/or content in any context (e.g. bot generating tweets) without expressly and intelligibly disclaiming that the information and/or content is machine generated;\n\n(f) To defame, disparage or otherwise harass others;\n\n(g) To impersonate or attempt to impersonate (e.g. deepfakes) others without their consent;\n\n(h) For fully automated decision making that adversely impacts an individual’s legal rights or otherwise creates or modifies a binding, enforceable obligation;\n\n(i) For any use intended to or which has the effect of discriminating against or harming individuals or groups based on online or offline social behavior or known or predicted personal or personality characteristics;\n\n(j) To exploit any of the vulnerabilities of a specific group of persons based on their age, social, physical or mental characteristics, in order to materially distort the behavior of a person pertaining to that group in a manner that causes or is likely to cause that person or another person physical or psychological harm;\n\n(k) For any use intended to or which has the effect of discriminating against individuals or groups based on legally protected characteristics or categories;\n\n(l) To provide medical advice and medical results interpretation;\n\n(m) To generate or disseminate information for the purpose to be used for administration of justice, law enforcement, immigration or asylum processes, such as predicting an individual will commit fraud/crime commitment (e.g. by text profiling, drawing causal relationships between assertions made in documents, indiscriminate and arbitrarily-targeted use).",
     "summary": [
-      "You may use the model for free, also for paid work.",
-      "Wherever you share the speech, say clearly that a computer made it.",
-      "Do not use it to break the law, or to exploit or harm children.",
-      "Do not use it to hurt people with false information or with their personal details.",
-      "Do not use it to defame, insult or harass anyone, or to imitate a person who has not agreed.",
-      "Do not use it to discriminate, or to take advantage of vulnerable people.",
-      "Do not use it for medical advice, for automatic decisions about people's rights, or for the work of courts, police, immigration or asylum offices.",
-      "If you pass the model on, pass on these rules with it.",
-      "You are responsible for what you make."
+      "Free to use, also for paid work.",
+      "Say clearly that shared speech is computer-made.",
+      "Don't break the law, or exploit or harm children.",
+      "Don't hurt people with false information or personal details.",
+      "Don't defame, insult or harass anyone, or imitate anyone without permission.",
+      "Don't discriminate or take advantage of vulnerable people.",
+      "No medical advice, automatic decisions about people's rights, or court, police, immigration or asylum work.",
+      "If you share the model, include these terms.",
+      "You're responsible for what you generate."
     ]
   },
   "sampleRate": 44100,
@@ -58,7 +58,7 @@
     {"code":"tr","name":"Turkish"},
     {"code":"uk","name":"Ukrainian"},
     {"code":"vi","name":"Vietnamese"},
-    {"code":"und","name":"Not sure, or mixed","native":"na"}
+    {"code":"und","name":"Mixed or unknown","native":"na"}
   ],
   "defaultLanguage": "en",
   "capabilities": {
@@ -75,7 +75,7 @@
     {
       "id": "speed",
       "label": "Speed",
-      "help": "1 is the voice's normal pace, and 2 is twice as fast. Words go missing above about 1.3. At 2, nearly half of them did in our test.",
+      "help": "Above about 1.3x, words may go missing",
       "type": "range",
       "min": 0.7,
       "max": 2,
@@ -87,8 +87,8 @@
     },
     {
       "id": "steps",
-      "label": "Quality steps",
-      "help": "How often the model improves the sound. The time to make it grows with every step, and above 6 the difference is small.",
+      "label": "Steps",
+      "help": "More steps take longer",
       "type": "range",
       "min": 5,
       "max": 12,
@@ -99,7 +99,7 @@
     {
       "id": "section_silence",
       "label": "Pause between parts",
-      "help": "Silence between the parts of a long text. New paragraphs get twice as much.",
+      "help": "",
       "type": "range",
       "min": 0,
       "max": 2,
@@ -111,19 +111,19 @@
     {
       "id": "section_length",
       "label": "Longest part",
-      "help": "Longer text is divided into parts of at most this many letters, or 120 in Japanese and Korean. Short parts are ready sooner, and long ones flow better.",
+      "help": "",
       "type": "range",
       "min": 50,
       "max": 300,
       "step": 10,
       "default": 300,
-      "unit": "letters",
+      "unit": "characters",
       "advanced": true
     },
     {
       "id": "prepare",
-      "label": "Prepare the text",
-      "help": "Changes symbols that the model cannot read, such as # and @, ends the text with a full stop, and starts anew after a sound tag so that it is heard. Off hands your text over as it is.",
+      "label": "Prepare text",
+      "help": "Adapts punctuation to the model",
       "type": "toggle",
       "min": 0,
       "max": 1,
@@ -137,62 +137,54 @@
       "id": "laugh",
       "text": "<laugh>",
       "label": "Laugh",
-      "tip": "A short laugh between two sentences. A program that recognises sounds found it in about 8 of 10 tries. It is weakest with voice M3.",
+      "tip": "",
       "tested": true
     },
     {
       "id": "breath",
       "text": "<breath>",
       "label": "Breath",
-      "tip": "Weak. Put it after a sentence. A program that recognises sounds found a breath in 6 to 9 of 10 tries, but the model may say the word \"breath\" instead.",
+      "tip": "May be read as a word",
       "tested": true
     },
     {
       "id": "sigh",
       "text": "<sigh>",
       "label": "Sigh",
-      "tip": "Experimental. Put it after a sentence. Works about half the time in Japanese and Korean. In other languages you will mostly hear nothing.",
+      "tip": "",
       "tested": false
     }
   ],
-  "tips": [
-    "If a part stops too suddenly or a word sounds wrong, make that part again with another seed. About 1 in 50 parts stops short.",
-    "Very short sentences in a row, such as \"Yes. No.\", can lose a word. Join them with others, or make the part again.",
-    "Every voice speaks every language. Choose the language of your text, or \"Not sure, or mixed\" for several at once.",
-    "Digits are often misread in Arabic, Hindi, Hungarian, Finnish, Czech, Polish, Russian, Greek and Turkish. Write those numbers as words.",
-    "In Japanese, some words in kanji are misread. Write those in hiragana.",
-    "Words in Thai or Hebrew letters cannot be read, even inside another language.",
-    "This model cannot copy your own voice, and it does not take phonetic spellings."
-  ],
+  "tips": null,
   "variants": [
     {
       "id": "small",
       "label": "Small",
-      "help": "A third of the download and much less memory, with nearly the same sound and speed.",
+      "help": "",
       "peakMemoryMB": 400,
       "rtf": 0.35,
       "recommended": true
     },
     {
       "id": "full",
-      "label": "Full quality",
-      "help": "The makers' original.",
+      "label": "Full",
+      "help": "",
       "peakMemoryMB": 700,
       "rtf": 0.38,
       "recommended": false
     }
   ],
   "voices": [
-    {"id":"M1","name":"M1","languages":null,"gender":"male","description":"Lively and confident, with a clear, standard tone","nonCommercial":false,"licenceUnsure":false,"default":true,"featured":false},
-    {"id":"M2","name":"M2","languages":null,"gender":"male","description":"Deep, calm and serious","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"M3","name":"M3","languages":null,"gender":"male","description":"Polished and trustworthy, for presentations. The fastest speaker","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"M4","name":"M4","languages":null,"gender":"male","description":"Soft, youthful and friendly","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"M5","name":"M5","languages":null,"gender":"male","description":"Warm and soft-spoken, for storytelling","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"F1","name":"F1","languages":null,"gender":"female","description":"Calm and steady, slightly low","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"F2","name":"F2","languages":null,"gender":"female","description":"Bright, cheerful and youthful","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"F3","name":"F3","languages":null,"gender":"female","description":"Clear, professional announcer","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"F4","name":"F4","languages":null,"gender":"female","description":"Crisp, confident and expressive","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"F5","name":"F5","languages":null,"gender":"female","description":"Kind, gentle and soothing","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false}
+    {"id":"M1","name":"M1","languages":null,"gender":"male","description":"Lively and confident","nonCommercial":false,"licenceUnsure":false,"default":true,"featured":false},
+    {"id":"M2","name":"M2","languages":null,"gender":"male","description":"Deep and calm","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"M3","name":"M3","languages":null,"gender":"male","description":"Polished · Fastest speaker","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"M4","name":"M4","languages":null,"gender":"male","description":"Soft and youthful","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"M5","name":"M5","languages":null,"gender":"male","description":"Warm and soft-spoken","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"F1","name":"F1","languages":null,"gender":"female","description":"Calm and slightly low","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"F2","name":"F2","languages":null,"gender":"female","description":"Bright and cheerful","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"F3","name":"F3","languages":null,"gender":"female","description":"Professional announcer","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"F4","name":"F4","languages":null,"gender":"female","description":"Crisp and confident","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"F5","name":"F5","languages":null,"gender":"female","description":"Gentle and soothing","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false}
   ],
   "sources": {
     "hf": {
@@ -232,8 +224,18 @@
     "gap": 0.3
   },
   "options": {
+    "misreadsNumbers": [
+      "ar",
+      "cs",
+      "el",
+      "fi",
+      "hi",
+      "hu",
+      "pl",
+      "ru",
+      "tr"
+    ],
     "spellNumbers": true
   },
-  "notice": "The maker, Supertone, stopped work on this model in September 2026, so faults in it will not be fixed.",
   "custom": false
 }

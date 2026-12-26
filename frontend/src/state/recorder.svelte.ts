@@ -35,22 +35,22 @@ export class Recorder {
   async open() {
     await Promise.all([
       this.findTakes(),
-      ui.try('The texts to read aloud could not be loaded', async () => (this.scripts = await api.voices.scripts())),
+      ui.try("Couldn't load the texts to read", async () => (this.scripts = await api.voices.scripts())),
     ])
   }
 
   async findTakes() {
-    await ui.try('Your recordings could not be read', async () => (this.takes = await api.voices.takes()))
+    await ui.try("Couldn't load your recordings", async () => (this.takes = await api.voices.takes()))
   }
 
   async findMicrophones() {
-    const found = await ui.try('The microphones could not be listed', () => api.voices.microphones())
+    const found = await ui.try("Couldn't find your microphones", () => api.voices.microphones())
     if (found) this.microphones = found
   }
 
   /** The system shows its own question. */
   async askPermission() {
-    const found = await ui.try('The permission could not be asked for', () => api.voices.askMicrophone())
+    const found = await ui.try("Couldn't request microphone access", () => api.voices.askMicrophone())
     if (found) this.microphones = found
   }
 
@@ -68,7 +68,7 @@ export class Recorder {
       await api.voices.record(microphone, language)
     } catch (e) {
       this.state = 'off'
-      ui.fail(e, 'The recording could not start')
+      ui.fail(e, "Couldn't start recording")
       return false
     }
     this.state = 'on'
@@ -99,7 +99,7 @@ export class Recorder {
   async stop() {
     if (this.state !== 'on') return
     this.state = 'stopping'
-    const take = await ui.try('The recording could not be kept', () => api.voices.stopRecording())
+    const take = await ui.try("Couldn't save the recording", () => api.voices.stopRecording())
     this.#ended()
     if (take) this.#add(take)
   }
@@ -108,7 +108,7 @@ export class Recorder {
   async cancel() {
     if (this.state !== 'on') return
     this.state = 'stopping'
-    await ui.try('The recording could not be stopped', () => api.voices.cancelRecording())
+    await ui.try("Couldn't stop the recording", () => api.voices.cancelRecording())
     this.#ended()
   }
 
@@ -122,12 +122,12 @@ export class Recorder {
   }
   /** Takes dropped files, as many as there is room for. */
   async addFiles(paths: string[]) {
-    if (paths.length > this.room) ui.toast(`There is room for ${maxTakes} takes. Discard one to add another.`)
+    if (paths.length > this.room) ui.toast(`Only ${maxTakes} recordings at a time. Delete one to add another.`)
     for (const path of paths.slice(0, this.room)) await this.#read(() => api.voices.addRecording(path))
   }
   async #read(call: () => PromiseLike<Take | null>) {
     this.adding = true
-    const take = await ui.try('The recording could not be opened', call)
+    const take = await ui.try("Couldn't open the recording", call)
     this.adding = false
     if (take) this.#add(take)
   }
@@ -138,7 +138,7 @@ export class Recorder {
 
   async discard(take: Take) {
     sampler.stop()
-    const gone = await ui.try('The take could not be discarded', async () => {
+    const gone = await ui.try("Couldn't delete the recording", async () => {
       await api.voices.discard(take.id)
       return true
     })
@@ -148,7 +148,7 @@ export class Recorder {
   /** Makes a voice of a take. */
   async create(v: NewVoice): Promise<ClonedVoice | undefined> {
     sampler.stop()
-    const voice = await ui.try('The voice could not be saved', () => api.voices.create(v))
+    const voice = await ui.try("Couldn't save the voice", () => api.voices.create(v))
     if (!voice) return undefined
     this.takes = this.takes.filter((t) => t.id !== v.take)
     await voices.load()

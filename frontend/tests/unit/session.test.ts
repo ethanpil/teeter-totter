@@ -90,24 +90,13 @@ describe('notes after switching', () => {
     expect(notes(start(supertonic), supertonic, qwen)).toEqual([])
   })
 
-  it.each([
-    [{ instruction: 'Whisper.' }, 'Instructions: kept, but Kokoro does not use them.'],
-    [{ controls: { temperature: 0.9 } }, 'Temperature: kept, but Kokoro does not use it.'],
-    [{ instruction: 'Whisper.', controls: { temperature: 0.9 } }, 'Instructions and temperature: kept, but Kokoro does not use them.'],
-  ])('lists what is kept: %o', (memory, note) => {
-    expect(notes(setMemory(start(qwen), 'qwen', memory), qwen, kokoro)).toEqual([note])
-  })
-
-  it('mentions speed and blend only where they are not used', () => {
-    const blend = [{ voice: 'heart', weight: 1 }, { voice: 'emma', weight: 1 }] // prettier-ignore
-    const s = setMemory(setControl(start(kokoro), 'kokoro', speed(), 1.2), 'kokoro', { blending: true, blend })
-    expect(notes(s, kokoro, supertonic)).toEqual(['Voice blend: kept, but Supertonic does not use it.'])
-    expect(notes(s, kokoro, qwen)).toEqual(['Voice blend and speed: kept, but Qwen does not use them.'])
+  it('says nothing about settings, which the screen shows', () => {
+    expect(notes(setMemory(start(qwen), 'qwen', { instruction: 'Whisper.', controls: { temperature: 0.9 } }), qwen, kokoro)).toEqual([])
   })
 
   it('names a missing language', () => {
     const s = pickLanguage(start(supertonic), supertonic, 'de', false)
-    expect(notes(s, supertonic, qwen)).toEqual(['German: not available in Qwen, so English is used.'])
+    expect(notes(s, supertonic, qwen)).toEqual(["German isn't available. Using English."])
   })
 })
 
@@ -300,11 +289,11 @@ describe('versions that do different things', () => {
   })
 
   it('tell what they do not use', () => {
-    expect(variantNotes(styled, both.spec, 'ready', 'design')).toEqual(['Instructions: kept, but Design does not use them.'])
+    expect(variantNotes(styled, both.spec, 'ready', 'design')).toEqual(['Speaking style: kept, but Design does not use it.'])
     expect(variantNotes(designed, both.spec, 'design', 'ready')).toEqual(['Voice description: kept, but Ready does not use it.'])
     expect(variantNotes(styled, both.spec, 'ready', 'ready')).toEqual([])
     expect(variantNotes(start(both), both.spec, 'ready', 'design')).toEqual([])
-    expect(switchNotes(designed, both.spec, qwen.spec)).toEqual(['Voice description: kept, but Qwen does not use it.'])
+    expect(switchNotes(designed, both.spec, qwen.spec)).toEqual([])
   })
 })
 
@@ -331,7 +320,7 @@ describe('cloned voices', () => {
     const past = go(cloned, pocket, supertonic)
     expect(buildRequest(past, draft, supertonic, settings)).toMatchObject({ clone: '', voice: expect.stringMatching(/./) })
     expect(chosen(go(past, supertonic, pocket), pocket).clone).toBe('anna')
-    expect(switchNotes(cloned, pocket.spec, supertonic.spec, 'Anna').join()).toContain('Your voice Anna: kept')
+    expect(switchNotes(cloned, pocket.spec, supertonic.spec, 'Anna').join()).toBe("Supertonic can't use your voice Anna")
     expect(switchNotes(cloned, pocket.spec, chatterbox.spec, 'Anna').join()).not.toContain('Anna')
   })
 

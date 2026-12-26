@@ -90,17 +90,17 @@ class Workspace {
   names = $derived<Names>({ modelName: this.model?.spec.name ?? '', voiceName: this.speakerName })
   /** Who will speak and in which language. */
   speaker = $derived(
-    this.model && this.selection ? [this.speakerName, languageName(this.model.spec, this.selection.choice.language)].filter(Boolean).join(', ') : '',
+    this.model && this.selection ? [this.speakerName, languageName(this.model.spec, this.selection.choice.language)].filter(Boolean).join(' · ') : '',
   )
 
   /** Why nothing can be made right now, in words for people, or "". */
   blocker = $derived.by(() => {
     const m = this.model
-    if (!m) return 'Choose a model first.'
+    if (!m) return 'Choose a model'
     if (m.problem) return m.problem
     if (this.fit?.level === 'blocked') return this.fit.message
-    if (this.designing && !this.memory.description.trim()) return 'Describe the voice you want first.'
-    if (!this.draft.text.trim()) return 'Type or paste some text first.'
+    if (this.designing && !this.memory.description.trim()) return 'Describe the voice'
+    if (!this.draft.text.trim()) return 'Add some text'
     return ''
   })
 
@@ -108,11 +108,11 @@ class Workspace {
   cloneBlocker = $derived.by(() => {
     const m = this.model
     if (!m || !this.selection) return ''
-    if (!m.spec.capabilities.cloning) return `${m.spec.name} cannot copy voices.`
+    if (!m.spec.capabilities.cloning) return `${m.spec.name} can't clone voices`
     if (m.problem) return m.problem
     if (this.fit?.level === 'blocked') return this.fit.message
     const missing = missingBytes(m, { ...this.selection.choice, voice: '', cloning: true })
-    return missing > 0 ? `${m.spec.name} must be downloaded first (${bytes(missing)}).` : ''
+    return missing > 0 ? `Download ${m.spec.name} first · ${bytes(missing)}` : ''
   })
 
   #save = debounce(() => void this.#saveState(), 700)
@@ -167,7 +167,7 @@ class Workspace {
       await api.settings.saveUIState(JSON.stringify({ version: stateVersion, session, draft, layout: ui.layout, comparison } satisfies SavedState))
       this.#stateSaved = true
     } catch (e) {
-      if (this.#stateSaved) ui.fail(e, 'Your text and choices could not be saved') // once, not after every word
+      if (this.#stateSaved) ui.fail(e, "Couldn't save your text and settings") // once, not after every word
       this.#stateSaved = false
     }
   }
@@ -183,11 +183,11 @@ class Workspace {
 
   async #refresh(id: string) {
     if (!id) {
-      const models = await ui.try('The list of models could not be read', () => api.models.list())
+      const models = await ui.try("Couldn't load the models", () => api.models.list())
       if (models) this.models = sorted(models)
       return
     }
-    const status = await ui.try('The model could not be read', () => api.models.status(id))
+    const status = await ui.try("Couldn't load the model", () => api.models.status(id))
     if (status) this.models = this.models.map((m) => (m.spec.id === id ? status : m))
   }
 
@@ -256,7 +256,7 @@ class Workspace {
     const v = voices.find(clone)
     if (v && !v.missing) return
     this.session = { ...this.session, clone: '' }
-    if (v) this.notes = [`The recording of your voice ${v.name} is gone, so another voice was chosen.`]
+    if (v) this.notes = [`Recording of ${v.name} is missing. Using another voice.`]
   }
 
   /** Brings back everything a clip was made with. */
@@ -271,7 +271,7 @@ class Workspace {
       Object.assign(this, { session: before, draft, notes: [] })
       void this.saveSettings({ tidy, keepTags })
     }
-    ui.toast(`Text and settings of ${clip.name} are back.`, { label: 'Undo', run: undo })
+    ui.toast('Text and settings restored', { label: 'Undo', run: undo })
   }
 
   /** Takes over a preset or a choice from Compare. what names it in the message. The text stays. */
@@ -289,7 +289,7 @@ class Workspace {
   #adopt(setup: Setup, names: Names): Session | undefined {
     const m = this.models.find((x) => x.spec.id === setup.model)
     if (!m) {
-      ui.showProblem('These settings cannot be used', { message: `The model ${names.modelName} is no longer part of the app.`, details: '' })
+      ui.showProblem("Couldn't reuse the settings", { message: `${names.modelName} is no longer in the app. Choose another model.`, details: '' })
       return undefined
     }
     const before = this.session
@@ -305,16 +305,16 @@ class Workspace {
     const { selection } = this
     if (clone === (selection?.clone ?? '') && (!voice || voice === selection?.choice.voice)) return []
     const own = voices.find(clone)
-    if (clone && !own && !voices.problem) return [`The voice ${voiceName} was deleted, so another one was chosen.`]
-    if (own?.missing) return [`The recording of your voice ${own.name} is gone, so another voice was chosen.`]
-    return [`The voice ${voiceName} is hidden by your settings or no longer available, so another one was chosen.`]
+    if (clone && !own && !voices.problem) return [`${voiceName} was deleted. Using another voice.`]
+    if (own?.missing) return [`Recording of ${own.name} is missing. Using another voice.`]
+    return [`${voiceName} isn't available. Using another voice.`]
   }
 
   /** These two are settings of the whole app, so a note says when a clip changes them. */
   #reuseSwitches({ tidy, keepTags }: Pick<Settings, 'tidy' | 'keepTags'>) {
     const changed: string[] = []
-    if (tidy !== this.settings.tidy) changed.push(`“Tidy English text before speaking” is now ${tidy ? 'on' : 'off'}, as it was for this clip.`)
-    if (keepTags !== this.settings.keepTags) changed.push(`“Hand sound tags over exactly as typed” is now ${keepTags ? 'on' : 'off'}, as it was for this clip.`)
+    if (tidy !== this.settings.tidy) changed.push(`“Tidy text” is now ${tidy ? 'on' : 'off'}`)
+    if (keepTags !== this.settings.keepTags) changed.push(`“Keep sound tags” is now ${keepTags ? 'on' : 'off'}`)
     if (!changed.length) return
     this.notes = [...this.notes, ...changed]
     void this.saveSettings({ tidy, keepTags })
@@ -328,7 +328,7 @@ class Workspace {
 
   /** Runs a call that lets the person choose a folder on the Go side. */
   async chooseFolder(call: () => Promise<Settings>) {
-    const s = await ui.try('The folder could not be changed', call)
+    const s = await ui.try("Couldn't change the folder", call)
     if (s) this.#settings.takeFolders(s)
   }
 }

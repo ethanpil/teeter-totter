@@ -14,7 +14,7 @@
   {const label = $derived(fitLabels[fit.level])}
   {#if short && fit.level === 'good'}<span class="visually-hidden">{label}</span>
   {:else}
-    <span class="tt-fit {fit.level}" {@attach tip(short ? `${label}. ${fit.message}` : fit.message)}>
+    <span class="tt-fit {fit.level}" {@attach tip(short ? label : fit.message)}>
       <Icon name={icons[fit.level]} size={11} /><span class={{ 'visually-hidden': short }}>{label}</span>
     </span>
   {/if}

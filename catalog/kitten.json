@@ -3,8 +3,8 @@
   "name": "Kitten TTS 2 Nano",
   "engine": "kitten",
   "order": 10,
-  "tagline": "Tiny and quick. English is included",
-  "description": "A very small model that runs on almost any computer. English comes with the app, and each other language is a small download.",
+  "tagline": "Fast · 8 languages",
+  "description": "Fast · 8 languages",
   "homepage": "https://huggingface.co/KittenML/kitten-tts-2-nano",
   "licence": {
     "name": "Apache 2.0",
@@ -38,7 +38,7 @@
     {
       "id": "speed",
       "label": "Speed",
-      "help": "1 is the voice's normal pace, and 2 is twice as fast. Words can go missing above about 1.5.",
+      "help": "Above about 1.5x, words may go missing",
       "type": "range",
       "min": 0.5,
       "max": 2,
@@ -51,7 +51,7 @@
     {
       "id": "part_length",
       "label": "Longest part",
-      "help": "Longer text is divided into parts of at most this many sounds. Try a lower number if words go missing.",
+      "help": "Lower it if words go missing",
       "type": "range",
       "min": 50,
       "max": 500,
@@ -62,17 +62,12 @@
     }
   ],
   "tags": [],
-  "tips": [
-    "Write whole sentences with their marks. Single words can sound odd.",
-    "The English voices play a part, such as a sports announcer or a museum guide. Try several, because they differ a lot.",
-    "To fix a word, write it as [word](/phonemes/), for example [tomato](/təmˈɑːtoʊ/).",
-    "Commas and full stops shape the rhythm. There are no sound effects such as laughing."
-  ],
+  "tips": null,
   "variants": [
     {
       "id": "standard",
-      "label": "Standard",
-      "help": "The makers' usual version.",
+      "label": "Full",
+      "help": "",
       "peakMemoryMB": 590,
       "rtf": 0.16,
       "recommended": true
@@ -80,7 +75,7 @@
     {
       "id": "small",
       "label": "Small",
-      "help": "Half the download, with nearly the same sound and speed.",
+      "help": "",
       "peakMemoryMB": 590,
       "rtf": 0.16,
       "recommended": false
@@ -89,7 +84,7 @@
   "voices": [
     {"id":"grace","name":"Grace","languages":["en-US"],"gender":"female","description":"Soothing nurse","nonCommercial":false,"licenceUnsure":false,"default":true,"featured":true},
     {"id":"danny","name":"Danny","languages":["en-US"],"gender":"male","description":"Cheerful podcast host","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":true},
-    {"id":"eleanor","name":"Eleanor","languages":["en-US"],"gender":"female","description":"Somber historian","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"eleanor","name":"Eleanor","languages":["en-US"],"gender":"female","description":"Sombre historian","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
     {"id":"max","name":"Max","languages":["en-US"],"gender":"male","description":"Energetic sports announcer","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
     {"id":"martha","name":"Martha","languages":["en-US"],"gender":"female","description":"Weathered radio journalist","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
     {"id":"serena","name":"Serena","languages":["en-US"],"gender":"female","description":"Gentle yoga instructor","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},

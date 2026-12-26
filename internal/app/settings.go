@@ -35,7 +35,7 @@ func (s *SettingsService) SaveUIState(v string) error { return s.a.store.SaveUIS
 func (s *SettingsService) ChooseHistoryFolder() (core.Settings, error) {
 	lib := s.a.library
 	old := lib.Dir()
-	dir, err := s.a.shell.PickFolder("Choose a folder for your clips", old)
+	dir, err := s.a.shell.PickFolder("Choose History folder", old)
 	if err != nil || dir == "" || dir == old {
 		return s.a.store.Settings(), err
 	}
@@ -63,7 +63,7 @@ func (s *SettingsService) ChooseModelsFolder(move bool) (core.Settings, error) {
 	if a.downloads.Busy("") { // said before the person looks for a folder
 		return a.store.Settings(), errDownloading
 	}
-	dir, err := a.shell.PickFolder("Choose a folder for the models", a.catalog.ModelsDir())
+	dir, err := a.shell.PickFolder("Choose Models folder", a.catalog.ModelsDir())
 	if err != nil || dir == "" || dir == a.catalog.ModelsDir() {
 		return a.store.Settings(), err
 	}

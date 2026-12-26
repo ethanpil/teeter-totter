@@ -24,7 +24,7 @@ func openLog(path string) (closeLog func(), err error) {
 	}
 	f, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
 	if err != nil {
-		return nil, core.Userf(err, "The data folder cannot be written to: %s", path)
+		return nil, core.Userf(err, "Can't write to %s. Check its permissions.", path)
 	}
 	// The file comes first: a Windows program without a console cannot write to
 	// the terminal, and the writer stops at the first error.

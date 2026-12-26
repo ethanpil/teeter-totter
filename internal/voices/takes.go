@@ -59,9 +59,9 @@ func (s *Shelf) Add(path string) (core.Take, error) {
 	st, err := os.Stat(path)
 	switch {
 	case err != nil:
-		return core.Take{}, core.Userf(err, "%s could not be opened.", name)
+		return core.Take{}, core.Userf(err, "Check that %s still exists and try again", name)
 	case !st.Mode().IsRegular():
-		return core.Take{}, core.Userf(nil, "%s is not a file.", name)
+		return core.Take{}, core.Userf(nil, "Use a WAV or MP3 file")
 	case st.Size() > maxFile:
 		return core.Take{}, core.Userf(nil, "%s is larger than %s. Choose a shorter recording.", name, core.Size(maxFile))
 	}
@@ -71,7 +71,7 @@ func (s *Shelf) Add(path string) (core.Take, error) {
 	}
 	ext, err := kind(path)
 	if err != nil {
-		return core.Take{}, core.Userf(err, "%s could not be opened.", name)
+		return core.Take{}, core.Userf(err, "Can't read %s. Check its permissions.", name)
 	}
 	return s.keep(examine(c, name), func(dir string) error { return copyFile(path, filepath.Join(dir, "recording"+ext)) })
 }
@@ -114,7 +114,7 @@ func (s *Shelf) keep(t core.Take, save func(dir string) error) (core.Take, error
 		err = store.WriteJSON(filepath.Join(dir, takeFile), t)
 	}
 	if err != nil {
-		return core.Take{}, errors.Join(store.SaveError(err, "the recording", s.takes), os.RemoveAll(dir))
+		return core.Take{}, errors.Join(store.SaveError(err, s.takes), os.RemoveAll(dir))
 	}
 	return t, nil
 }
@@ -179,7 +179,7 @@ func (s *Shelf) readTake(id string) (core.Take, error) {
 
 func (s *Shelf) findTake(id string) (core.Take, error) {
 	gone := func(cause error) error {
-		return core.Userf(cause, "This recording is no longer there. Record or open another one.")
+		return core.Userf(cause, "The recording is missing. Record or open another one.")
 	}
 	if !validID.MatchString(id) || !exists(s.take(id)) {
 		return core.Take{}, gone(fmt.Errorf("%w: take %q", ErrNoVoice, id))
@@ -199,7 +199,7 @@ func (s *Shelf) Discard(id string) error {
 		return err
 	}
 	if err := remove(s.take(id)); err != nil {
-		return core.Userf(err, "The recording could not be deleted, because it is being used. Wait until the preview is finished and try again.")
+		return core.Userf(err, "The recording is in use. Wait for the preview to finish.")
 	}
 	return nil
 }

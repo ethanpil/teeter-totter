@@ -85,9 +85,10 @@ it('turns louder clips down to the quietest one, within reason', () => {
 })
 
 it('points out the lowest value only when it is clearly lower', () => {
-  expect(lowest({ 1: 0.5, 2: 0.2, 4: 0.9 })).toBe(2)
-  expect(lowest({ 1: 0.2, 2: 0.201 })).toBeUndefined()
-  expect(lowest({ 1: 0.2 })).toBeUndefined()
+  expect(lowest({ 1: 0.5, 2: 0.2, 4: 0.9 }, 0.95)).toBe(2)
+  expect(lowest({ 1: 0.2, 2: 0.201 }, 0.95)).toBeUndefined()
+  expect(lowest({ 1: 200, 2: 280 }, 0.6), 'memory that differs like that from run to run').toBeUndefined()
+  expect(lowest({ 1: 0.2 }, 0.95)).toBeUndefined()
 })
 
 it('reads a saved list back and ignores what is broken', () => {

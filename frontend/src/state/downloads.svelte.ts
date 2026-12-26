@@ -4,6 +4,9 @@ import { history } from './history.svelte'
 import { ui } from './ui.svelte'
 import { workspace } from './workspace.svelte'
 
+/** Told while nothing arrives. Go goes on trying for a few minutes. */
+export const noServer = "Can't reach the server. Trying again…"
+
 /** Downloads in progress, by model. */
 class Downloads {
   active = $state.raw<Record<string, DownloadUpdate>>({})
@@ -14,16 +17,17 @@ class Downloads {
       await api.models.download(model, choice)
     } catch (e) {
       this.#set(model, undefined)
-      ui.fail(e, 'The download could not start')
+      ui.fail(e, "Couldn't start the download")
     }
   }
 
   async cancel(model: string) {
-    await ui.try('The download could not be stopped', () => api.models.cancelDownload(model))
+    await ui.try("Couldn't stop the download", () => api.models.cancelDownload(model))
   }
 
   onUpdate(u: DownloadUpdate) {
-    if (u.state === 'running' || u.state === 'verifying') {
+    if (['running', 'waiting', 'verifying'].includes(u.state)) {
+      if (u.state === 'waiting' && this.active[u.model]?.state !== 'waiting') ui.toast(noServer, undefined, 10_000)
       this.#set(u.model, u)
       return
     }
@@ -31,8 +35,8 @@ class Downloads {
     void workspace.refreshModel(u.model)
     void history.refreshInfo()
     const name = workspace.models.find((m) => m.spec.id === u.model)?.spec.name ?? u.model
-    if (u.state === 'done') ui.toast(`${name} is ready to use.`)
-    if (u.state === 'failed') ui.showProblem(`${name} was not downloaded`, { message: u.error, details: u.file })
+    if (u.state === 'done') ui.toast(`${name} downloaded`)
+    if (u.state === 'failed') ui.showProblem(`Couldn't download ${name}`, { message: u.error, details: u.file })
   }
 
   #set(model: string, u: DownloadUpdate | undefined) {

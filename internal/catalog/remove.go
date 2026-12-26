@@ -44,7 +44,7 @@ func (c *Catalog) Remove(id string, ch core.Choice) error {
 	}
 	removeEmptyFolders(filepath.Join(c.ModelsDir(), spec.ID))
 	if err := errors.Join(failed...); err != nil {
-		return core.Userf(err, "Some files of %s could not be deleted. Close other programs that use them and try again.", spec.Name)
+		return core.Userf(err, "Some files may be in use. Close other apps and try again.")
 	}
 	c.saveRecords()
 	return nil

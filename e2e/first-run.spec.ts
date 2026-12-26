@@ -5,8 +5,7 @@ test.use({ before: { settings: { autoplay: false } } })
 
 test('a new person hears speech after one click and a shortcut', async ({ page, app }) => {
   const welcome = page.getByRole('dialog', { name: 'Welcome to Teeter Totter' })
-  await expect(welcome).toContainText('Linux (64-bit)')
-  await expect(welcome.getByRole('listitem').filter({ hasText: 'Kitten TTS 2 Nano' })).toContainText('Ready to use')
+  await expect(welcome.getByRole('listitem').filter({ hasText: 'Kitten TTS 2 Nano' })).toContainText('Ready')
   await expect(welcome.getByRole('listitem').filter({ hasText: 'Kokoro 82M' })).toContainText('347 MB to download')
   await welcome.getByRole('button', { name: 'Start with Kitten TTS 2 Nano' }).click()
   await expect(editor(page)).toContainText('welcome to Teeter Totter')

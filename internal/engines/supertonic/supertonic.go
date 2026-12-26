@@ -81,7 +81,7 @@ func (e *engine) Close() error { return e.model.close() }
 func (e *engine) Speak(ctx context.Context, in core.Input, emit func([]float32) error) (core.Trace, error) {
 	language := e.spec.Language(in.Language)
 	if language == nil {
-		return core.Trace{}, core.Userf(nil, "%s does not speak the language %q. Choose another language or model.", e.spec.Name, in.Language)
+		return core.Trace{}, enginekit.UnknownLanguage(e.spec, in.Language)
 	}
 	r, err := e.request(in)
 	if err != nil {

@@ -101,10 +101,10 @@ export function gainFor(loudness: number | undefined, all: number[]): number {
   return 10 ** (Math.max(-maxCut, Math.min(...all) - loudness) / 20)
 }
 
-/** The place with the lowest value, when it is clearly lower than the others. */
-export function lowest(values: Record<number, number>): number | undefined {
+/** The place with the lowest value, when it is at most this share of the next one. */
+export function lowest(values: Record<number, number>, share: number): number | undefined {
   const sorted = Object.entries(values).sort(([, a], [, b]) => a - b)
-  if (sorted.length < 2 || sorted[0][1] > sorted[1][1] * 0.95) return undefined
+  if (sorted.length < 2 || sorted[0][1] > sorted[1][1] * share) return undefined
   return Number(sorted[0][0])
 }
 

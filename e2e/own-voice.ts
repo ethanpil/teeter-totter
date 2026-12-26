@@ -10,8 +10,8 @@ const script =
   'The air is usually cool, and the gulls make quite a noise. Do I ever get tired of it? Not really. ' +
   "There's something joyful about a small, ordinary routine, and I think you'd enjoy it too."
 
-export const dialog = (page: Page) => page.getByRole('dialog', { name: 'Add a voice' })
-export const take = (page: Page, number: number) => dialog(page).getByRole('radio', { name: new RegExp(`^Take ${number}`) })
+export const dialog = (page: Page) => page.getByRole('dialog', { name: 'Add voice' })
+export const take = (page: Page, number: number) => dialog(page).getByRole('radio', { name: new RegExp(`^Recording ${number}`) })
 export const button = (page: Page, name: string | RegExp) => dialog(page).getByRole('button', { name })
 
 /** Has a model read the text aloud that a person would read. */
@@ -24,26 +24,26 @@ export async function readAloud(page: Page, app: App, name: string): Promise<Sou
 /** Opens a sound as a take. The dialog of the system always finds the same file. */
 export async function openTake(page: Page, app: App, sound: Pick<Sound, 'rate' | 'samples'>, number: number) {
   writeWav(app.dialogs.TT_DIALOG_OPEN, sound)
-  await button(page, 'Open a file').click()
+  await button(page, 'Open file').click()
   await expect(take(page, number)).toBeVisible()
 }
 
 export async function addVoice(page: Page) {
-  await page.getByRole('button', { name: 'Add a voice' }).click()
+  await page.getByRole('button', { name: 'Add voice' }).click()
   await expect(dialog(page)).toBeVisible()
 }
 
 export async function usePocket(page: Page) {
   await choose(model(page, 'Pocket TTS'))
-  await page.getByLabel('Quality').selectOption('Light')
+  await page.getByLabel('Model size').selectOption('Small')
 }
 
 export async function save(page: Page, name: string) {
   await button(page, 'Next').click()
   await dialog(page).getByLabel('Name', { exact: true }).fill(name)
-  await expect(button(page, 'Save the voice'), 'the permission is missing').toBeDisabled()
+  await expect(button(page, 'Save voice'), 'the permission is missing').toBeDisabled()
   await dialog(page).getByLabel(/^This is my voice/).check()
-  await button(page, 'Save the voice').click()
+  await button(page, 'Save voice').click()
   await expect(dialog(page)).toBeHidden()
   await expect(voice(page, name)).toBeChecked()
 }

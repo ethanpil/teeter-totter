@@ -102,9 +102,9 @@ func ReadJSON(path string, v any) error {
 // TrimBOM drops the byte order mark that Windows Notepad may put in front.
 func TrimBOM(b []byte) []byte { return bytes.TrimPrefix(b, []byte("\xef\xbb\xbf")) }
 
-// SaveError turns a failed write into a sentence for people. what is the thing
-// that could not be saved, for example "the clip".
-func SaveError(err error, what, folder string) error {
+// SaveError turns a failed write into a sentence for people: why it failed and
+// what to do. Whoever shows it says what could not be saved.
+func SaveError(err error, folder string) error {
 	var known *core.UserError
 	switch {
 	case err == nil:
@@ -112,11 +112,11 @@ func SaveError(err error, what, folder string) error {
 	case errors.As(err, &known):
 		return err
 	case IsDiskFull(err):
-		return core.Userf(err, "There is not enough disk space to save %s. Free some space on the drive that holds %s and try again.", what, folder)
+		return core.Userf(err, "The disk with %s is full. Free some space and try again.", folder)
 	case errors.Is(err, fs.ErrPermission), isReadOnly(err):
-		return core.Userf(err, "Could not save %s, because %s cannot be written to. Choose another folder in Settings, or check its permissions.", what, folder)
+		return core.Userf(err, "Can't write to %s. Check its permissions.", folder)
 	case errors.Is(err, fs.ErrNotExist):
-		return core.Userf(err, "Could not save %s, because %s cannot be found. If it is on a removable drive, connect the drive and try again.", what, folder)
+		return core.Userf(err, "Can't find %s. Check that its drive is connected.", folder)
 	}
-	return core.Userf(err, "Could not save %s in %s.", what, folder)
+	return core.Userf(err, "Can't write to %s. Close other apps and try again.", folder)
 }

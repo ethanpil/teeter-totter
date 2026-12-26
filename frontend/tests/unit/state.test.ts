@@ -40,7 +40,7 @@ describe('Checker', () => {
     const c = new Checker()
     c.update(ask('a'))
     await vi.advanceTimersByTimeAsync(250)
-    expect(c.error).toBe('The text could not be checked. boom')
+    expect(c.error).toBe("Couldn't check the text. Change it to try again.")
     c.update(ask('b'))
     await vi.advanceTimersByTimeAsync(250)
     expect(c.error).toBe('')
@@ -64,8 +64,8 @@ describe('problem', () => {
   it.each([
     [fromGo('Disk is full.: write a: no space', { Message: 'Disk is full.', Cause: {} }), 'Disk is full.', 'Disk is full.: write a: no space'],
     [fromGo('Disk is full.', { Message: 'Disk is full.', Cause: null }), 'Disk is full.', ''],
-    [fromGo('open x: denied', {}), 'Something went wrong.', 'open x: denied'],
-    ['odd', 'Something went wrong.', 'odd'],
+    [fromGo('open x: denied', {}), 'Try again. If it keeps failing, see the details.', 'open x: denied'],
+    ['odd', 'Try again. If it keeps failing, see the details.', 'odd'],
   ])('%s', (e, message, details) => expect(problem(e)).toEqual({ message, details }))
 })
 

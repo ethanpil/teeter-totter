@@ -21,7 +21,7 @@ const names = Object.keys(files)
 
 const row = (page: Page, name: string) => model(page, name).locator('..')
 const controls = (page: Page) => page.getByRole('complementary', { name: /^Settings of/ })
-const quality = (page: Page) => controls(page).getByLabel('Quality')
+const quality = (page: Page) => controls(page).getByLabel('Model size')
 
 test('every model can be looked at before anything is downloaded', async ({ page, app }) => {
   const rows = page.getByRole('radiogroup', { name: 'Models' }).getByRole('radio')
@@ -40,11 +40,12 @@ test.describe('with an old processor', () => {
 
   test('the version that such a processor runs well is chosen', async ({ page }) => {
     await choose(model(page, 'Chatterbox'))
-    await expect(quality(page).locator('option:checked')).toHaveText('Full size (best for this computer)')
+    await expect(quality(page).locator('option:checked')).toHaveText('Full (recommended)')
     await expect(page.getByRole('button', { name: /^Download 1\.\d GB$/ })).toBeVisible()
     await quality(page).selectOption('int8')
-    await expect(controls(page)).toContainText('made for newer processors. The version "Full size" is faster here.')
-    await expect(controls(page)).toContainText('not known yet')
+    await expect(controls(page)).toContainText('Made for newer processors. The Full size is faster.')
+    await expect(controls(page)).toContainText('Memory needed')
+    await expect(controls(page), 'no published speed holds here').not.toContainText('10 s clip')
   })
 })
 
@@ -53,9 +54,9 @@ test.describe('with a processor of today', () => {
 
   test('the compressed version is chosen', async ({ page }) => {
     await choose(model(page, 'Chatterbox'))
-    await expect(quality(page).locator('option:checked')).toHaveText('Compressed (best for this computer)')
+    await expect(quality(page).locator('option:checked')).toHaveText('Small (recommended)')
     await expect(row(page, 'Chatterbox')).toContainText('May be slow')
-    await expect(controls(page)).toContainText('Probably slow: one minute of speech takes an estimated 87 seconds to make.')
+    await expect(controls(page)).toContainText('10 s clip in about 15 s')
   })
 })
 
@@ -65,10 +66,10 @@ test.describe('with 2.5 GB of memory', () => {
   test('a model that cannot work says so before the download, and names another one', async ({ page }) => {
     await write(page, story)
     await choose(model(page, 'Chatterbox'))
-    await expect(row(page, 'Chatterbox')).toContainText('Will not run')
-    await expect(controls(page)).toContainText('Needs a computer with about 3.4 GB of memory. This one has 2.5 GB. Kitten TTS 2 Nano fits.')
+    await expect(row(page, 'Chatterbox')).toContainText("Won't run")
+    await expect(controls(page)).toContainText('Needs about 3.4 GB of memory, but this computer has 2.5 GB. Try Kitten TTS 2 Nano.')
     await expect(page.getByRole('button', { name: /^Download/ })).toBeHidden()
-    await expect(page.getByRole('button', { name: 'Generate' })).toBeDisabled()
+    await expect(page.getByRole('button', { name: 'Generate', exact: true })).toBeDisabled()
   })
 })
 
@@ -76,10 +77,10 @@ test.describe('with 4 GB of memory', () => {
   test.use({ before: { machine: { features: ['AVX', 'AVX2'], totalMemory: 4 * gb, freeMemory: 2.5 * gb } } })
 
   test('only the largest model is refused, also in Compare', async ({ page }) => {
-    const reason = 'Needs a computer with about 4.6 GB of memory. This one has 4 GB.'
+    const reason = 'Needs about 4.6 GB of memory, but this computer has 4 GB.'
     await write(page, story)
     for (const name of names) {
-      const refused = row(page, name).getByText('Will not run')
+      const refused = row(page, name).getByText("Won't run")
       await (name.startsWith('Qwen') ? expect(refused).toBeVisible() : expect(refused, name).toBeHidden())
     }
     await choose(model(page, 'Qwen3-TTS'))
@@ -87,7 +88,7 @@ test.describe('with 4 GB of memory', () => {
     await controls(page).getByLabel('Version').selectOption('VoiceDesign')
     await expect(controls(page), 'the other version is just as large').toContainText(reason)
     await expect(page.getByRole('button', { name: /^Download/ })).toBeHidden()
-    await expect(page.getByRole('button', { name: 'Generate' })).toBeDisabled()
+    await expect(page.getByRole('button', { name: 'Generate', exact: true })).toBeDisabled()
 
     await controls(page).getByLabel('Version').selectOption('CustomVoice')
     await page.locator('.tt-generate').getByRole('button', { name: 'Compare' }).click()
@@ -102,15 +103,15 @@ test.describe('with little free memory', () => {
   test.skip(() => !have(chatterbox), 'needs Chatterbox')
   test.use({
     before: { models: [chatterbox], machine: { features: ['AVX', 'AVX2'], totalMemory: 4 * gb, freeMemory: 922 * 1024 ** 2 } },
-    expectedProblems: ['Close some apps and try again.'],
+    expectedProblems: ['Close some apps.'],
   })
 
   test('the app asks to close other apps instead of filling the memory', async ({ page, app }) => {
     await write(page, story)
     await choose(model(page, 'Chatterbox'))
     const before = app.memory()
-    await expect(controls(page)).toContainText('Needs 1.4 GB of free memory, but only 922 MB is free right now. Close some apps and try again.')
-    await page.getByRole('button', { name: 'Generate' }).click()
+    await expect(controls(page)).toContainText('Needs 1.4 GB of free memory, but 922 MB is free. Close some apps.')
+    await page.getByRole('button', { name: 'Generate', exact: true }).click()
     await expect(page.getByRole('alertdialog')).toContainText('Close some apps')
     expect(app.memory() - before).toBeLessThan(0.2 * gb)
   })
@@ -126,7 +127,7 @@ test.describe('with every model', () => {
     const small = app.memory() / 2 ** 20
     for (const name of [...there.slice(1), there[0]]) {
       await choose(model(page, name))
-      if (name === 'Pocket TTS') await quality(page).selectOption('Light')
+      if (name === 'Pocket TTS') await quality(page).selectOption('Small')
       await generate(page, name)
       const file = app.clip(`${name}.wav`)
       expect(level(readWav(file)), name).toBeGreaterThan(0.01)

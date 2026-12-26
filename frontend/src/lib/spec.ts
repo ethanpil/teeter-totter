@@ -1,3 +1,4 @@
+import { capital } from './format'
 import type { Choice, Control, Fit, Model, Pronunciation, Spec, SpecFile, Variant, Voice } from './types'
 
 const allows = (filter: string[], value: string) => filter.length === 0 || filter.includes(value)
@@ -56,7 +57,7 @@ export function licencesOf(s: Spec, v: Voice | undefined): NamedLicence[] {
   if (!v) return [ofModel]
   const ofVoice = { ...ofModel, ...(v.licence && { name: v.licence, url: v.licenceUrl }), warning: warning(s.licence.nonCommercial || v.nonCommercial, v.licenceUnsure) }
   if (filePerVoice(s)) return [ofVoice]
-  return v.licence || ofVoice.warning !== ofModel.warning ? [ofModel, { ...ofVoice, title: 'Licence of the voice' }] : [ofModel]
+  return v.licence || ofVoice.warning !== ofModel.warning ? [ofModel, { ...ofVoice, title: 'Voice licence' }] : [ofModel]
 }
 
 export interface VoiceWish {
@@ -109,7 +110,10 @@ export function missingFiles(m: Model, c: Choice): SpecFile[] {
   return neededFiles(m.spec, c).filter((f) => !m.installed.includes(f.path))
 }
 
-export const missingBytes = (m: Model, c: Choice) => total(missingFiles(m, c))
+/** What a download would still fetch of a file. Same rule as catalog.Remaining. */
+const remaining = (m: Model, f: SpecFile) => f.bytes - (m.partial[f.path] ?? 0)
+
+export const missingBytes = (m: Model, c: Choice) => missingFiles(m, c).reduce((sum, f) => sum + remaining(m, f), 0)
 export const neededBytes = (m: Model, c: Choice) => total(neededFiles(m.spec, c))
 
 /** Bytes still to download for each voice, for models that keep files per voice. */
@@ -123,7 +127,7 @@ export function voiceDownloads(m: Model, variant: string, language: string): Map
       const v = voices.get(id)
       // Choosing a voice that does not speak the language changes the language.
       const spoken = !v || speaks(v, language) ? language : v.languages[0]
-      if (allows(f.languages, spoken)) out.set(id, (out.get(id) ?? 0) + (installed.has(f.path) ? 0 : f.bytes))
+      if (allows(f.languages, spoken)) out.set(id, (out.get(id) ?? 0) + (installed.has(f.path) ? 0 : remaining(m, f)))
     }
   }
   return out
@@ -137,7 +141,7 @@ export function ownName(spec: Spec, name: string): string {
 
 /** Bytes still to download before a cloned voice can speak, apart from what every voice needs. */
 export const cloningDownload = (m: Model, c: Choice) =>
-  m.spec.files.filter((f) => f.cloning && allows(f.variants, c.variant) && allows(f.languages, c.language) && !m.installed.includes(f.path)).reduce((n, f) => n + f.bytes, 0)
+  m.spec.files.filter((f) => f.cloning && allows(f.variants, c.variant) && allows(f.languages, c.language) && !m.installed.includes(f.path)).reduce((n, f) => n + remaining(m, f), 0)
 
 /** A control's value before the person has touched it. Same rule as core.ModelSpec.Default. */
 export function controlDefault(c: Control, voice?: Voice, variant?: Variant): number {
@@ -159,8 +163,8 @@ export function fitToControl(c: Control, value: number): number {
 export const fitLabels: Record<string, string> = {
   good: 'Runs well',
   slow: 'May be slow',
-  busy: 'Close some apps',
-  blocked: 'Will not run',
+  busy: 'Low memory',
+  blocked: "Won't run",
 }
 
 export const fitOf = (m: Model, variant: string): Fit | undefined => m.fit[variant] ?? Object.values(m.fit)[0]
@@ -182,6 +186,25 @@ export function speedOf(m: Model, v: Variant | undefined, features: string[], vo
   const here = m.measured[apart ? `${v.id}/${voice.id}` : v.id]
   if (here) return { rtf: here.rtf, peakMemory: here.peakMemory, measured: true }
   return { rtf: suits(v, features) ? voice?.rtf || v.rtf : 0, peakMemory: (voice?.peakMemoryMB || v.peakMemoryMB) * 2 ** 20, measured: false }
+}
+
+const qualities: Record<string, string> = { low: 'Low', medium: 'Medium', high: 'High' }
+/** A voice that takes this many times as long as the others of its model is called slow. */
+const slowVoice = 3
+
+/** Short facts for the list, for example "Female · High quality · Slow". */
+export function voiceFacts(s: Spec, v: Voice, variant: string, withLanguage: boolean): string {
+  const named = /\((low|medium|high)\)$/.test(v.name)
+  const quality = v.quality && qualities[v.quality] ? `${qualities[v.quality]} quality` : (v.quality ?? '')
+  const usual = findVariant(s, variant)?.rtf ?? 0
+  return [
+    withLanguage && v.languages.length ? languageName(s, v.languages[0]) : '',
+    capital(v.gender),
+    named ? '' : quality,
+    usual > 0 && (v.rtf ?? 0) >= slowVoice * usual ? 'Slow' : '',
+  ]
+    .filter(Boolean)
+    .join(' · ')
 }
 
 export interface VoiceFilter {

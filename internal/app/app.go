@@ -88,8 +88,7 @@ type App struct {
 
 	shell   Shell
 	version string
-	samples string // folder with tag samples, or ""
-	rescued int    // unfinished clips of the last run that are now in the history
+	rescued int // unfinished clips of the last run that are now in the history
 
 	store     *store.Store
 	catalog   *catalog.Catalog
@@ -122,7 +121,6 @@ func New(o Options) (*App, error) {
 	a.Models, a.Synth, a.History, a.Voices = &ModelService{a}, &SynthService{a}, &HistoryService{a}, &VoiceService{a}
 	a.Presets, a.Settings, a.System = &PresetService{a}, &SettingsService{a}, &SystemService{a}
 	a.ctx, a.cancel = context.WithCancel(context.Background())
-	a.samples = bundled("samples")
 	a.updates = newUpdateCheck(o.Store.Path("update.json"), o.Version)
 
 	settings := o.Store.Settings()
@@ -173,7 +171,7 @@ func bundled(name string) string {
 // prepareNative starts the native libraries. Repeating it does nothing.
 func prepareNative() error {
 	if err := errors.Join(ort.Init(""), espeak.Init("")); err != nil {
-		return core.Userf(err, "A part of Teeter Totter is missing or damaged. Install the app again.")
+		return core.Userf(err, "An app file is missing or damaged. Install the app again.")
 	}
 	return nil
 }
@@ -236,7 +234,7 @@ func (a *App) soundSystem() (*sound.System, error) {
 	if a.sound == nil {
 		system, err := sound.Open()
 		if err != nil {
-			return nil, core.Userf(err, "The sound system of this computer could not be used.")
+			return nil, core.Userf(err, "Check this computer's sound settings")
 		}
 		a.sound = system
 	}
@@ -246,7 +244,7 @@ func (a *App) soundSystem() (*sound.System, error) {
 // openPlayer opens the speakers.
 func (a *App) openPlayer(sampleRate int) (synth.Player, error) {
 	if a.micOn.Load() {
-		return nil, core.Userf(nil, "Nothing is played while the microphone is on.")
+		return nil, core.Userf(nil, "Muted while recording")
 	}
 	system, err := a.soundSystem()
 	if err != nil {

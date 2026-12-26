@@ -9,12 +9,14 @@ import {
   licencesOf,
   matchLanguage,
   missingBytes,
+  missingFiles,
   neededBytes,
   ownName,
   recommendedVariant,
   speedOf,
   variantsFor,
   voiceDownloads,
+  voiceFacts,
 } from '../../src/lib/spec'
 import { file, kokoro, model, slider, speed, voice } from './fixtures'
 
@@ -27,9 +29,9 @@ it('names the licence of the model, and of a voice that has its own', () => {
   const free = voice('caro', '', [], { licence: 'CC0 1.0', licenceUrl: 'https://cc0' })
   const names = (s: Parameters<typeof licencesOf>[0], v: typeof free) => licencesOf(s, v).map((l) => [l.title, l.name, l.warning])
   const { spec } = model('m', { voices: [free, voice('plain', '', [])] })
-  expect(names(spec, free)).toEqual([['Licence', 'MIT', ''], ['Licence of the voice', 'CC0 1.0', '']])
+  expect(names(spec, free)).toEqual([['Licence', 'MIT', ''], ['Voice licence', 'CC0 1.0', '']])
   expect(names(spec, spec.voices[1])).toEqual([['Licence', 'MIT', '']])
-  expect(names(spec, { ...free, licenceUnsure: true })[1]).toEqual(['Licence of the voice', 'CC0 1.0', 'Licence unclear'])
+  expect(names(spec, { ...free, licenceUnsure: true })[1]).toEqual(['Voice licence', 'CC0 1.0', 'Licence unclear'])
   // Where every voice is a download of its own, the voice is what is downloaded.
   const { spec: separate } = model('p', { voices: [free], files: [file('caro.onnx', 1, { voices: ['caro'] })] })
   expect(names(separate, free)).toEqual([['Licence', 'CC0 1.0', '']])
@@ -49,6 +51,17 @@ const piper = model(
   },
   { installed: ['joe.json', 'shared'] },
 ) // prettier-ignore
+
+describe('voiceFacts', () => {
+  const { spec } = kokoro // its variant has the speed 0.5
+  it.each([
+    [voice('a', 'female', ['en-GB']), true, 'English (UK) · Female'],
+    [voice('a', 'female', ['en-GB'], { quality: 'high' }), false, 'Female · High quality'],
+    [voice('a', '', [], { quality: 'low', rtf: 0.6 }), true, 'Low quality'],
+    [voice('a', 'male', [], { name: 'Ryan (high)', quality: 'high', rtf: 2.6 }), false, 'Male · Slow'],
+    [voice('a', 'male', [], { quality: 'Chinese, Beijing' }), false, 'Male · Chinese, Beijing'],
+  ])('%o', (v, withLanguage, text) => expect(voiceFacts(spec, v, 'full', withLanguage)).toBe(text))
+}) // prettier-ignore
 
 describe('findPronunciation', () => {
   const entry = (word: string, language: string) => ({ word, language, say: `${word} ${language}`, ipa: '' })
@@ -104,6 +117,9 @@ describe('files', () => {
     expect(neededBytes(piper, choice)).toBe(66)
     expect(missingBytes(piper, choice)).toBe(60)
     expect([...voiceDownloads(piper, 'full', 'en-US')]).toEqual([['joe', 60], ['kristin', 70]])
+    const begun = { ...piper, partial: { [missingFiles(piper, choice)[0].path]: 20 } }
+    expect(missingBytes(begun, choice), 'an interrupted download goes on').toBe(40)
+    expect(voiceDownloads(begun, 'full', 'en-US').get('joe')).toBe(40)
   })
   it('respects every filter of a file', () => {
     const m = model('m', { files: [file('a', 1, { variants: ['small'] }), file('b', 2, { languages: ['fr'] }), file('c', 4, { variants: ['full'], languages: ['en-US'] })] })

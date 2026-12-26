@@ -37,10 +37,10 @@ type Store struct {
 func Open(override string) (s *Store, warnings []error, err error) {
 	dir, err := resolveDataDir(override)
 	if err != nil {
-		return nil, nil, core.Userf(err, "Could not find a folder for the app's data. Start the app with -data and a folder of your choice.")
+		return nil, nil, core.Userf(err, "No folder found for app data. Start the app with -data and a folder.")
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return nil, nil, core.Userf(err, "Could not create the app's data folder %s.", dir)
+		return nil, nil, core.Userf(err, "Can't create %s. Check its permissions.", dir)
 	}
 	s = &Store{dir: dir}
 	if s.history, err = DefaultHistoryDir(); err != nil {
@@ -63,12 +63,12 @@ func (s *Store) load() (warnings []error, err error) {
 	case errors.As(err, &damaged):
 		warnings = append(warnings, damaged)
 	case !errors.Is(err, fs.ErrNotExist):
-		return nil, core.Userf(err, "Could not read the settings in %s.", s.dir)
+		return nil, core.Userf(err, "Can't read the settings in %s. Check its permissions.", s.dir)
 	}
 	// Written at once, so that the history folder stays the same if the user's
 	// Music folder appears or disappears later.
 	if err := s.write(s.settings); err != nil {
-		return warnings, SaveError(err, "the settings", s.dir)
+		return warnings, SaveError(err, s.dir)
 	}
 	return warnings, nil
 }
@@ -125,7 +125,7 @@ func (s *Store) UpdateSettings(change func(*core.Settings)) (core.Settings, erro
 	change(&v)
 	v = s.normalise(clone(v))
 	if err := s.write(v); err != nil {
-		return clone(s.settings), SaveError(err, "the settings", s.dir)
+		return clone(s.settings), SaveError(err, s.dir)
 	}
 	s.settings = v
 	return clone(v), nil
@@ -202,12 +202,12 @@ func (s *Store) UIState() (string, error) {
 // SaveUIState stores a JSON text owned by the screen.
 func (s *Store) SaveUIState(text string) error {
 	if len(text) > maxUIState {
-		return core.Userf(nil, "The text is too long to remember for next time.")
+		return core.Userf(nil, "The text is too long. Save it elsewhere before closing.")
 	}
 	if !json.Valid([]byte(text)) {
 		return errors.New("store: screen state is not valid JSON")
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return SaveError(WriteFile(s.uiStateFile(), []byte(text)), "the state of the window", s.dir)
+	return SaveError(WriteFile(s.uiStateFile(), []byte(text)), s.dir)
 }

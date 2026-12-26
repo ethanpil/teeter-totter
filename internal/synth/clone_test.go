@@ -75,7 +75,7 @@ func TestClonedVoice(t *testing.T) {
 	req := cloneRequest("Hello there, this is a voice. And here is some more of it.", v.ID)
 
 	_, err := l.Generate(req)
-	wantMessage(t, err, "not completely downloaded")
+	wantMessage(t, err, "of Echo is missing")
 	l.installEncoder()
 	if _, err := l.Check(req); err != nil {
 		t.Fatal(err)
@@ -103,9 +103,9 @@ func TestClonedVoice(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, err = l.Redo(clip.ID, 1, true)
-	wantMessage(t, err, "The voice Grandma Zoë was deleted")
+	wantMessage(t, err, "Grandma Zoë was deleted")
 	_, err = l.Generate(req)
-	wantMessage(t, err, "no longer there")
+	wantMessage(t, err, "voice isn't available")
 	if again, err := l.lib.Get(clip.ID); err != nil || again.Missing {
 		t.Error("the clip went with the voice:", again, err)
 	}
@@ -151,11 +151,11 @@ func TestCloneRefused(t *testing.T) {
 	req := request("Hello.")
 	req.Clone = v.ID
 	_, err := l.Generate(req)
-	wantMessage(t, err, "Tone cannot copy voices. Choose one of its ready-made voices, or use Echo.")
+	wantMessage(t, err, "Tone can't clone voices. Choose a ready-made voice or another model.")
 	_, err = l.Generate(cloneRequest("Hello.", "take:"+l.take().ID))
 	wantMessage(t, err, "as a voice first")
 	_, err = l.Generate(cloneRequest("Hello.", "../../etc"))
-	wantMessage(t, err, "no longer there")
+	wantMessage(t, err, "voice isn't available")
 }
 
 // TestVoiceDeletedWhileWaiting deletes a voice between the click and its turn.
@@ -178,7 +178,7 @@ func TestVoiceDeletedWhileWaiting(t *testing.T) {
 	if end := l.end(); end.State != core.JobCancelled {
 		t.Fatalf("%+v", end)
 	}
-	if end := l.end(); end.State != core.JobFailed || !strings.Contains(end.Error, "no longer there") {
+	if end := l.end(); end.State != core.JobFailed || !strings.Contains(end.Error, "voice isn't available") {
 		t.Errorf("%+v", end)
 	}
 }
@@ -191,11 +191,11 @@ func TestVoiceDeletedWhileSpeaking(t *testing.T) {
 	looked := 0
 	l.opt.Clone = func(string) (core.Clone, string, error) {
 		if looked++; looked > 2 { // after the plan and the start
-			return core.Clone{}, "", core.Userf(nil, "This voice is no longer there.")
+			return core.Clone{}, "", core.Userf(nil, "This voice isn't available.")
 		}
 		return core.Clone{ID: "ann", WAV: filepath.Join(t.TempDir(), "gone.wav")}, "Ann", nil
 	}
-	if end := l.speak(cloneRequest("Hello.", "ann")); end.State != core.JobFailed || !strings.Contains(end.Error, "no longer there") {
+	if end := l.speak(cloneRequest("Hello.", "ann")); end.State != core.JobFailed || !strings.Contains(end.Error, "voice isn't available") {
 		t.Errorf("%+v", end)
 	}
 }
@@ -217,10 +217,10 @@ func TestPreview(t *testing.T) {
 		t.Error("the preview left a trace:", clips, l.news, err)
 	}
 
-	wantMessage(t, l.Preview(t.Context(), cloneRequest(strings.Repeat("a", maxPreview+1), ""), path), "too long for a preview")
+	wantMessage(t, l.Preview(t.Context(), cloneRequest(strings.Repeat("a", maxPreview+1), ""), path), "text is too long")
 	wantMessage(t, l.Preview(t.Context(), cloneRequest("silent", ""), path), "no sound")
-	wantMessage(t, l.Preview(t.Context(), cloneRequest("broken", ""), path), "Something went wrong")
-	wantMessage(t, l.Preview(t.Context(), cloneRequest("Hello.", ""), filepath.Join(path, "x.wav")), "preview")
+	wantMessage(t, l.Preview(t.Context(), cloneRequest("broken", ""), path), "Try again or choose another model")
+	wantMessage(t, l.Preview(t.Context(), cloneRequest("Hello.", ""), filepath.Join(path, "x.wav")), "Can't write to")
 }
 
 func TestPreviewCancelled(t *testing.T) {

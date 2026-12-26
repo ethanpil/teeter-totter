@@ -10,13 +10,13 @@
 
 <Dialog title="Licences" onclose={back} size="large">
   {#await texts}
-    <p class="tt-empty">Loading</p>
+    <p class="tt-empty">Loading…</p>
   {:then text}
     <!-- Focusable so that the keyboard can scroll it. -->
     <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
     <pre class="tt-licences selectable" tabindex="0">{text}</pre>
   {:catch e}
-    <p>{problem(e, 'The licence texts could not be read.').message}</p>
+    <p>{problem(e, "Couldn't load the licences. Install the app again.").message}</p>
   {/await}
   {#snippet footer()}
     <button type="button" class="btn btn-primary" onclick={back}>Back</button>

@@ -77,7 +77,7 @@ func (e *engine) Speak(ctx context.Context, in core.Input, emit func([]float32) 
 		enginekit.CutOff(&trace, float64(len(speech))/tokenRate, t.words)
 	}
 	if len(speech) == 0 {
-		trace.Notes = append(trace.Notes, "The model stopped before it said anything. Make this part again.")
+		trace.Notes = append(trace.Notes, "The model stopped before it said anything. Regenerate this part.")
 		return trace, nil
 	}
 	pcm, err := e.model.decode(ctx, *e.voice, speech, s.faster)

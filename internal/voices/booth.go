@@ -109,10 +109,10 @@ func (b *Booth) follow(s *session, rec Recorder) (last core.RecordingUpdate, kee
 		u := core.RecordingUpdate{Active: true, Seconds: st.Length.Seconds(), Level: min(st.Level, 1), Loud: st.Level >= tooLoud}
 		switch {
 		case st.Lost:
-			u.Message = "The microphone was disconnected. What was recorded before is kept."
+			u.Message = "Microphone disconnected. Your recording was kept."
 			return u, true
 		case st.Full:
-			u.Message = "The recording stopped after 60 seconds, which is more than enough."
+			u.Message = "Recording stopped after 60 seconds"
 			return u, true
 		}
 		b.notify(u)
@@ -144,7 +144,7 @@ func (b *Booth) end(keep bool) *session {
 func (b *Booth) Stop() (core.Take, error) {
 	s := b.end(true)
 	if s == nil {
-		return core.Take{}, core.Userf(nil, "Nothing is being recorded.")
+		return core.Take{}, core.Userf(nil, "Nothing is being recorded")
 	}
 	return s.take, s.err
 }

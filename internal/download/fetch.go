@@ -275,16 +275,16 @@ func sleepUntil(ctx context.Context, t time.Time) error {
 
 func giveUp(sources []*source, last error) error {
 	if !slices.ContainsFunc(sources, func(s *source) bool { return !s.missing }) {
-		return core.Userf(last, "This file is not available at the moment. This is not a problem with your connection. Try again another day, or choose another version or model.")
+		return core.Userf(last, "The file isn't available right now. Try again later or choose another model.")
 	}
 	if errors.Is(last, errChecksum) {
-		return core.Userf(last, "The file arrived damaged, so it was not kept. Try again later.")
+		return core.Userf(last, "The file arrived damaged. Try again later.")
 	}
 	var asked *waitError
 	if errors.As(last, &asked) && strings.HasPrefix(asked.status, "429") {
-		return core.Userf(last, "The download server is busy and asked to wait. Try again in a few minutes. What has arrived so far is kept.")
+		return core.Userf(last, "The server is busy. Try again in a few minutes.")
 	}
-	return core.Userf(last, "The download did not work. Check the internet connection and try again. What has arrived so far is kept.")
+	return core.Userf(last, "Check your internet connection and try again")
 }
 
 // request asks one address for the rest of the file and appends it. All

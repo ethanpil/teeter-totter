@@ -68,7 +68,7 @@ type Microphone struct {
 func (s *System) Microphones() ([]Microphone, error) {
 	list, err := s.ctx.Devices(malgo.Capture)
 	if err != nil {
-		return nil, core.Userf(err, "The microphones of this computer could not be listed.")
+		return nil, core.Userf(err, "Check this computer's sound settings")
 	}
 	out := make([]Microphone, len(list))
 	for i, d := range list {
@@ -142,6 +142,6 @@ func (s *System) release(dev *malgo.Device) {
 // ErrNoSound means that the microphone delivered nothing but digital silence,
 // which is what macOS and Windows do when access is refused.
 var ErrNoSound error = &core.UserError{
-	Message: "The microphone delivered no sound. Check that it is switched on and that this app may use it.",
+	Message: "The microphone was silent. Check that it's on and allowed for this app.",
 	Cause:   errors.New("every sample is zero"),
 }

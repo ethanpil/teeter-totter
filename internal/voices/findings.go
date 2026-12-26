@@ -23,62 +23,47 @@ const (
 	harmless = "info"
 )
 
-// remedy says what to do, for a recording made here and for an opened file.
-type remedy struct{ again, other string }
-
+// findings says what is wrong and what to do about it. An opened file cannot be
+// recorded again, so it gets other advice.
 func (h heard) findings(opened bool) []core.TakeCheck {
 	var out []core.TakeCheck
-	add := func(when bool, kind, severity, problem string, r remedy) {
+	add := func(when bool, kind, severity, recorded, file string) {
 		if !when {
 			return
 		}
-		advice := r.again
+		message := recorded
 		if opened {
-			advice = r.other
+			message = file
 		}
-		out = append(out, core.TakeCheck{Kind: kind, Severity: severity, Message: problem + " " + advice})
+		out = append(out, core.TakeCheck{Kind: kind, Severity: severity, Message: message})
 	}
 	if h.empty {
-		add(true, "silence", severe, "No voice could be made out in this recording.", remedy{
-			"Check that the right microphone is chosen, speak close to it, and record again.",
-			"Choose one in which one person speaks clearly.",
-		})
+		add(true, "silence", severe, "No voice found. Check your microphone and record again.", "No voice found. Open another file.")
 		return out
 	}
-	add(h.speech < leastSpeech, "short", severe, fmt.Sprintf("This recording has %s of speech, which is too little to copy a voice.", little(h.speech)), remedy{
-		"Record again and read the whole text.", "Choose one with 10 to 30 seconds of speech.",
-	})
-	add(h.distorted, "loud", warning, "The voice was too loud for the microphone, so it sounds distorted, and the copy will too.", remedy{
-		"Move back a little or turn the microphone down, and record again.", "Choose another recording if you can.",
-	})
-	add(h.overNoise < noisy, "noise", warning, "There is noise in the background, and the copy will have it too.", remedy{
-		"Switch off fans and music, close the window, move closer to the microphone, and record again.", "Choose a cleaner recording if you can.",
-	})
-	add(h.cutAtStart, "cut", warning, "The recording begins in the middle of a sound.", remedy{
-		"Record again, and wait a second before you begin to speak.", "Choose one that begins with a short silence if you can.",
-	})
-	add(h.cutAtEnd, "cut", warning, "The recording ends in the middle of a sound, and the copy may stumble because of it.", remedy{
-		"Record again, and wait a second before you stop.", "Choose one that ends with a short silence if you can.",
-	})
-	add(h.loudness < quietVoice, "quiet", warning, "The voice is very quiet.", remedy{
-		"Move closer to the microphone or turn it up, and record again.", "Leave the option to even out the loudness on, or choose a louder recording.",
-	})
-	add(h.speech >= leastSpeech && h.speech < enoughSpeech, "short", warning, fmt.Sprintf("This recording has %s of speech.", little(h.speech)), remedy{
-		"It can be used, but 10 to 30 seconds usually sound more like you.", "It can be used, but 10 to 30 seconds usually give a better likeness.",
-	})
+	add(h.speech < leastSpeech, "short", severe,
+		"Too little speech. Record again and read the whole text.", "Too little speech. Open a file with 10–30 seconds.")
+	add(h.distorted, "loud", warning,
+		"Distorted sound. Move back a little and record again.", "Distorted sound. Try another file.")
+	add(h.overNoise < noisy, "noise", warning,
+		"Background noise. Record again in a quieter room.", "Background noise. Try another file.")
+	add(h.cutAtStart, "cut", warning,
+		"Start is cut off. Wait a second before you speak.", "Start is cut off. Try another file.")
+	add(h.cutAtEnd, "cut", warning,
+		"End is cut off. Wait a second before you stop.", "End is cut off. Try another file.")
+	add(h.loudness < quietVoice, "quiet", warning,
+		"Very quiet. Move closer and record again.", "Very quiet. Keep “Even out volume” on.")
+	const short = "Short. 10–30 seconds of speech usually works better."
+	add(h.speech >= leastSpeech && h.speech < enoughSpeech, "short", warning, short, short)
 	switch {
 	case h.stops > mostlySilence:
-		add(true, "silence", warning, "More than half of this recording is silence.", remedy{
-			"Record again and read the text without long stops.", "Choose one with fewer pauses if you can.",
-		})
+		add(true, "silence", warning, "Mostly silence. Record again without long pauses.", "Mostly silence. Try another file.")
 	case h.longStop > longStop:
-		add(true, "gaps", warning, fmt.Sprintf("There is a stop of %s between the words, and the copy may do the same.", seconds(h.longStop)), remedy{
-			"Record again and read the text without long stops.", "Choose one with fewer pauses if you can.",
-		})
+		pause := fmt.Sprintf("Pause of %.0f seconds.", h.longStop)
+		add(true, "gaps", warning, pause+" Record again without long pauses.", pause+" Try another file.")
 	}
-	add(h.shortened, "long", harmless, "The models use no more than the first 30 seconds of speech, and some only 15.", remedy{
-		"The rest is kept, but it changes nothing.", "If the voice sounds better later on, cut out that part and open it instead.",
-	})
+	const long = "At most the first 30 seconds are used"
+	add(h.shortened, "long", harmless, long, long)
 	return worstFirst(out)
 }
 
@@ -92,21 +77,6 @@ func worstFirst(list []core.TakeCheck) []core.TakeCheck {
 
 func usable(findings []core.TakeCheck) bool {
 	return !slices.ContainsFunc(findings, func(f core.TakeCheck) bool { return f.Severity == severe })
-}
-
-func little(s float64) string {
-	if s < 1 {
-		return "less than a second"
-	}
-	return "only " + seconds(s)
-}
-
-// seconds never rounds 9.7 up to a number that would be enough.
-func seconds(s float64) string {
-	if n := int(s); n != 1 {
-		return fmt.Sprintf("%d seconds", n)
-	}
-	return "1 second"
 }
 
 // peaks sums the sound up in at most n values, for a drawing.

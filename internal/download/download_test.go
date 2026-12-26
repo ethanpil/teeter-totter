@@ -90,7 +90,7 @@ func newBench(t *testing.T, s *site) *bench {
 		b.mu.Lock()
 		b.updates = append(b.updates, u)
 		b.mu.Unlock()
-		if u.State != "running" && u.State != "verifying" {
+		if u.Ended() {
 			b.final <- u
 		}
 	}, func(string) (uint64, error) { return b.free, nil })
@@ -249,13 +249,13 @@ func TestFailures(t *testing.T) {
 		urls []string
 		want string
 	}{
-		{[]string{s.URL + "/none"}, "not a problem with your connection"},
-		{[]string{s.URL + "/none", s.URL + "/nor-here"}, "not a problem with your connection"},
-		{[]string{plain, s.URL + "/none"}, "Check the internet connection"},
+		{[]string{s.URL + "/none"}, "isn't available right now"},
+		{[]string{s.URL + "/none", s.URL + "/nor-here"}, "isn't available right now"},
+		{[]string{plain, s.URL + "/none"}, "Check your internet connection"},
 		{[]string{s.URL + "/damaged"}, "arrived damaged"},
 		{[]string{s.URL + "/busy"}, "busy"},
-		{[]string{s.URL + "/down"}, "did not work"},
-		{[]string{plain}, "did not work"},
+		{[]string{s.URL + "/down"}, "Check your internet connection"},
+		{[]string{plain}, "Check your internet connection"},
 	} {
 		b := newBench(t, s)
 		b.start(b.item("x", c.urls...))
@@ -362,6 +362,37 @@ func TestTwoFilesAtOnceAndSteadyProgress(t *testing.T) {
 	defer b.mu.Unlock()
 	if limit := int(time.Since(begin)/reportEvery) + 3; len(b.updates) > limit {
 		t.Errorf("%d updates, at most %d expected", len(b.updates), limit)
+	}
+}
+
+// TestWaitingIsTold has a server that is busy for a while.
+func TestWaitingIsTold(t *testing.T) {
+	var down atomic.Bool
+	down.Store(true)
+	s := serve(t, map[string]http.HandlerFunc{"/a": func(w http.ResponseWriter, r *http.Request) {
+		if down.Load() {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		good(w, r)
+	}})
+	b := newBench(t, s)
+	b.quiet = 300 * time.Millisecond
+	b.backoff = func(int) time.Duration { return 100 * time.Millisecond }
+	b.start(b.item("a", s.URL+"/a"))
+	time.Sleep(2*b.quiet + reportEvery)
+	down.Store(false)
+	if u := b.wait(); u.State != "done" {
+		t.Errorf("%+v", u)
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	var states []string
+	for _, u := range b.updates {
+		states = append(states, u.State)
+	}
+	if states = slices.Compact(states); !slices.Equal(states, []string{"running", "waiting", "done"}) && !slices.Equal(states, []string{"running", "waiting", "running", "done"}) {
+		t.Error(states)
 	}
 }
 

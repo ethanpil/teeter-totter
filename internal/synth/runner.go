@@ -39,7 +39,7 @@ type Options struct {
 
 	// Both are called from background goroutines and must not block.
 	Notify       func(core.JobUpdate)
-	ModelChanged func(id string) // loaded, unloaded, or its measured speed changed
+	ModelChanged func(id string) // loaded, unloaded, measured, or files may be missing
 }
 
 // Runner makes one clip at a time. It is safe for concurrent use.
@@ -135,7 +135,7 @@ func (r *Runner) enqueue(id, group string, run func(ctx context.Context)) (*task
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.closed {
-		return nil, core.Userf(nil, "Teeter Totter is closing.")
+		return nil, core.Userf(nil, "Teeter Totter is closing")
 	}
 	t := &task{id: id, group: group, run: run, done: make(chan struct{})}
 	t.ctx, t.cancel = context.WithCancel(r.ctx)
@@ -207,7 +207,7 @@ func (r *Runner) Busy() bool {
 // delete or move model files. It refuses while a clip is being made.
 func (r *Runner) Unloaded(ctx context.Context, fn func(ctx context.Context) error) error {
 	if r.Busy() {
-		return core.Userf(nil, "A clip is being made. Wait until it is finished, or cancel it, and try again.")
+		return core.Userf(nil, "Wait for the clip to finish, or stop it first")
 	}
 	return r.await(ctx, func(ctx context.Context) error {
 		r.slot.unload()

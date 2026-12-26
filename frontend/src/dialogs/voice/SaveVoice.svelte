@@ -33,14 +33,9 @@
   const agreed = $derived(form.agreed[take.id] ?? false)
   let working = $state(false)
 
-  const blocker = $derived(jobs.previewBlocker)
-  const cannotHear = $derived(blocker || (words.trim() ? '' : 'Type a few words first.'))
-  const help = $derived.by(() => {
-    if (blocker) return `${blocker} You can save the voice now and hear it later.`
-    return cannotHear || `${spec.name} says these words in ${languageName(spec, spoken)}.`
-  })
+  const cannotHear = $derived(jobs.previewBlocker || (words.trim() ? '' : 'Type some text first'))
   const sound = $derived(`trial ${take.id}`)
-  const todo = $derived(!name.trim() ? 'Give the voice a name.' : !language ? 'Choose the language of the recording.' : !agreed ? 'Tick the box about the permission.' : '')
+  const todo = $derived(!name.trim() ? 'Enter a name' : !language ? 'Choose a language' : !agreed ? 'Confirm your permission' : '')
 
   const listen = () => sampler.preview(sound, workspace.trial(`take:${take.id}${form.level ? ':level' : ''}`, words.trim()))
 
@@ -60,7 +55,7 @@
     if (!voice) return
     ui.close()
     if (spec.capabilities.cloning) workspace.chooseClone(voice)
-    ui.toast(`${voice.name} is saved in My voices.`)
+    ui.toast('Voice saved')
   }
 </script>
 
@@ -71,47 +66,45 @@
       <input id="{id}-name" class="form-control" maxlength={maxName} bind:value={() => name, (v) => (form.name = v)} {@attach focusFirst} />
     </div>
     <div>
-      <label class="form-label" for="{id}-language">Language of the recording</label>
+      <label class="form-label" for="{id}-language">Language</label>
       <select id="{id}-language" class="form-select" bind:value={() => language, (v) => (form.languages[take.id] = v)}>
-        {#if !language}<option value="">Choose one</option>{/if}
+        {#if !language}<option value="">Choose language</option>{/if}
         {#each languages as l (l.code)}<option value={l.code}>{l.name}</option>{/each}
       </select>
     </div>
   </div>
 
-  <div>
-    <div class="form-check form-switch">
-      <input id="{id}-level" class="form-check-input" type="checkbox" bind:checked={form.level} onchange={() => sampler.stop()} aria-describedby="{id}-level-help" />
-      <label class="form-check-label" for="{id}-level">Even out the loudness</label>
-    </div>
-    <small id="{id}-level-help" class="indent">Brings the recording to the usual loudness. Switched off, the models get it as it is. The preview lets you compare.</small>
+  <div class="form-check form-switch">
+    <input id="{id}-level" class="form-check-input" type="checkbox" bind:checked={form.level} onchange={() => sampler.stop()} />
+    <label class="form-check-label" for="{id}-level">Even out volume</label>
   </div>
 
   <div>
-    <label class="form-label" for="{id}-words">Hear it before you save</label>
+    <label class="form-label" for="{id}-words">Preview text</label>
     <div class="tt-try">
-      <input id="{id}-words" class="form-control" maxlength="200" bind:value={() => words, (v) => (form.words = v)} aria-describedby="{id}-words-help" {onkeydown} />
+      <input id="{id}-words" class="form-control" maxlength="200" bind:value={() => words, (v) => (form.words = v)} aria-describedby={jobs.previewBlocker ? `${id}-words-help` : undefined} {onkeydown} />
       <ListenButton
         name={sound}
-        label="Hear a preview"
+        label="Preview"
         icon="speech"
         class="btn btn-soft"
         blocker={cannotHear}
         onclick={listen}
       />
     </div>
-    <small id="{id}-words-help">{help}</small>
+    {#if jobs.previewBlocker}<small id="{id}-words-help">{jobs.previewBlocker}</small>{/if}
   </div>
 
   <div class="form-check tt-consent">
     <input id="{id}-agreed" class="form-check-input" type="checkbox" bind:checked={() => agreed, (v) => (form.agreed[take.id] = v)} />
-    <label class="form-check-label" for="{id}-agreed">This is my voice, or I have the person's permission to copy it.</label>
+    <label class="form-check-label" for="{id}-agreed">This is my voice, or I have the person's permission to clone it.</label>
+    <small>Never use cloned voices to deceive.</small>
   </div>
-  {#if recorder.takes.length > 1}<small>{count(recorder.takes.length - 1, 'other take')} will stay until you discard {recorder.takes.length > 2 ? 'them' : 'it'}.</small>{/if}
+  {#if recorder.takes.length > 1}<small>{count(recorder.takes.length - 1, 'other recording')} kept</small>{/if}
 
   <div class="tt-actions">
     <button type="button" class="btn btn-soft first" disabled={working} onclick={onback}>Back</button>
     <p>{todo}</p>
-    <button type="submit" class="btn btn-primary wide" disabled={todo !== '' || working}>{working ? 'Saving' : 'Save the voice'}</button>
+    <button type="submit" class="btn btn-primary wide" disabled={todo !== '' || working}>{working ? 'Saving…' : 'Save voice'}</button>
   </div>
 </form>

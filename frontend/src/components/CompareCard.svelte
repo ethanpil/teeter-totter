@@ -6,7 +6,7 @@
   import { tip } from '../lib/tip'
   import type { Choice } from '../lib/types'
   import { compare } from '../state/compare.svelte'
-  import { downloads } from '../state/downloads.svelte'
+  import { downloads, noServer } from '../state/downloads.svelte'
   import { player } from '../state/player.svelte'
   import { ui } from '../state/ui.svelte'
   import { workspace } from '../state/workspace.svelte'
@@ -22,7 +22,9 @@
   const clip = $derived(compare.clips[place])
   const job = $derived(compare.making[place])
   const waiting = $derived(compare.waiting.includes(place))
-  const error = $derived(compare.errors[place])
+  const trouble = $derived(!waiting && look?.trouble !== 'text' ? look?.trouble : undefined)
+  /** Why the last try failed, unless what is in the way now is told below. */
+  const error = $derived(trouble ? '' : compare.errors[place])
   const voiceName = $derived(look?.voiceName || entry.voiceName)
   const current = $derived(compare.current === place)
   const playing = $derived(current && player.playing)
@@ -104,8 +106,10 @@
         <dd>{duration(clip.spentSecs)}</dd>
         <dt {@attach tip('How long this computer works on 10 seconds of speech, without loading the model.')}>10 s take</dt>
         <dd>{duration(clip.rtf * 10)}{#if compare.fastest === place}<span class="best">fastest</span>{/if}</dd>
-        <dt {@attach tip('The most memory that the whole app used while it made this clip.')}>Memory</dt>
-        <dd>{memory(clip.peakMemory)}{#if compare.smallest === place}<span class="best">least</span>{/if}</dd>
+        {#if clip.peakMemory}
+          <dt {@attach tip('Most memory this model used')}>Memory</dt>
+          <dd>{memory(clip.peakMemory)}{#if compare.smallest === place}<span class="best">least</span>{/if}</dd>
+        {/if}
       </dl>
       {#if clip.partial}<p class="tt-hint warn">Stopped early, so a part of the text is missing.</p>{/if}
       {#if incompleteParts(clip.sections)}<p class="tt-hint warn">Words may be missing {incompleteParts(clip.sections)}.</p>{/if}
@@ -120,13 +124,13 @@
     {#if error}
       <p class="tt-note bad" role="alert"><Icon name="warning" size={13} /><span>{error}</span></p>
     {/if}
-    {#if !waiting && look?.trouble && look.trouble !== 'text'}
+    {#if trouble}
       <div class="tt-note">
         <Icon name="warning" size={13} />
         <div>
           <p>{look.problem}</p>
           {#if download}
-            <p>Downloading, {download.total > 0 ? Math.floor((100 * download.done) / download.total) : 0} %</p>
+            <p>{#if download.state === 'waiting'}{noServer}{:else}Downloading, {download.total > 0 ? Math.floor((100 * download.done) / download.total) : 0} %{/if}</p>
           {:else if look.trouble === 'download'}
             <button type="button" class="btn btn-soft btn-sm" onclick={getFiles}><Icon name="download" size={12} />Download {bytes(look.missingBytes)}</button>
           {:else if look.trouble === 'describe' || (look.trouble === 'choice' && model)}

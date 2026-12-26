@@ -45,12 +45,12 @@ func decode(data []byte) (string, error) {
 	}
 	plain, err := charmap.Windows1252.NewDecoder().Bytes(data)
 	if err != nil {
-		return "", core.Userf(err, "This file could not be read. Save it as UTF-8 text and try again.")
+		return "", core.Userf(err, "Save the file as UTF-8 text and try again")
 	}
 	return string(plain), nil
 }
 
-var errNotText = core.Userf(nil, "This does not look like a text file. Open a .txt or .md file.")
+var errNotText = core.Userf(nil, "This isn't a text file. Use a .txt or .md file.")
 
 func decodeUTF16(data []byte, order binary.ByteOrder) string {
 	units := make([]uint16, len(data)/2)

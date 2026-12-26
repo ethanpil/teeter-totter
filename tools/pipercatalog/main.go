@@ -7,7 +7,8 @@
 // "use" in voices.json is "commercial-ok" when the voice is on Piper's own
 // reviewed list (docs/COMMERCIAL_USE.md in OHF-Voice/piper1-gpl), and
 // "non-commercial" or "unknown" otherwise. "hide" marks voices that need a text
-// front end the app does not have.
+// front end the app does not have. "genderSource" is a note on how the gender was
+// found out.
 package main
 
 import (
@@ -34,28 +35,27 @@ type source struct {
 }
 
 type voice struct {
-	Key          string   `json:"key"`
-	Name         string   `json:"name"`
-	Lang         string   `json:"lang"`
-	Language     string   `json:"language"`
-	Country      string   `json:"country"`
-	Quality      string   `json:"quality"`
-	Rate         int      `json:"rate"`
-	Gender       string   `json:"gender"`
-	GenderSource string   `json:"genderSource"`
-	Noise        float64  `json:"noise"`
-	NoiseW       float64  `json:"noiseW"`
-	Model        file     `json:"model"`
-	Config       file     `json:"config"`
-	Card         file     `json:"card"`
-	Sample       string   `json:"sample"`
-	Use          string   `json:"use"`
-	Licence      string   `json:"licence"`
-	Speakers     []string `json:"speakers"`
-	Speaker      int      `json:"speaker"` // default
-	Hide         string   `json:"hide"`
-	Rank         int      `json:"rank"` // recommended voices, best first; 0 = not recommended
-	HiFi         bool     `json:"hifi"` // trained on top of NVIDIA's Hi-Fi TTS data
+	Key      string   `json:"key"`
+	Name     string   `json:"name"`
+	Lang     string   `json:"lang"`
+	Language string   `json:"language"`
+	Country  string   `json:"country"`
+	Quality  string   `json:"quality"`
+	Rate     int      `json:"rate"`
+	Gender   string   `json:"gender"`
+	Noise    float64  `json:"noise"`
+	NoiseW   float64  `json:"noiseW"`
+	Model    file     `json:"model"`
+	Config   file     `json:"config"`
+	Card     file     `json:"card"`
+	Sample   string   `json:"sample"`
+	Use      string   `json:"use"`
+	Licence  string   `json:"licence"`
+	Speakers []string `json:"speakers"`
+	Speaker  int      `json:"speaker"` // default
+	Hide     string   `json:"hide"`
+	Rank     int      `json:"rank"` // recommended voices, best first; 0 = not recommended
+	HiFi     bool     `json:"hifi"` // trained on top of NVIDIA's Hi-Fi TTS data
 }
 
 // file is written as [path in the repository, bytes, sha256].
@@ -205,8 +205,8 @@ func convertVoice(v voice, src source) (core.Voice, error) {
 		Name:          v.Name,
 		Languages:     []string{languageCode(v)},
 		Gender:        v.Gender,
-		Description:   description(v),
-		Quality:       map[string]string{"x_low": "lowest", "low": "low", "medium": "medium", "high": "high"}[v.Quality],
+		Description:   descriptions[v.Key],
+		Quality:       map[string]string{"x_low": "low", "low": "low", "medium": "medium", "high": "high"}[v.Quality],
 		Licence:       licence,
 		LicenceURL:    hub(src, "blob", v.Card.Path),
 		NonCommercial: v.Use == "non-commercial",
@@ -245,27 +245,10 @@ func cost(v voice) (rtf float64, memoryMB int) {
 	return 0, 0
 }
 
-func description(v voice) string {
-	var out []string
-	switch {
-	case v.Key == "de_DE-thorsten_emotional-medium":
-		out = append(out, "One man in eight moods. Pick the mood under Speaker.")
-	case v.Key == sorbian:
-		out = append(out, "Two speakers: Lower Sorbian and Upper Sorbian.")
-	case v.Key == hebrew:
-		out = append(out, "The voice of presenter Shaul Amsterdamski. Not for commercial, broadcast or political use, and not to be used to harm him or the Israeli Public Broadcasting Corporation, or to suggest its support. English words are left out.")
-	case v.Key == "en_GB-jenny_dioco-medium":
-		out = append(out, "Please credit this voice as Jenny (Dioco).")
-	case len(v.Speakers) > 1:
-		out = append(out, fmt.Sprintf("%d speakers in one download.", len(v.Speakers)))
-	}
-	if rtf, _ := cost(v); rtf > 0.5 {
-		out = append(out, "Takes about five times as long as a medium voice.")
-	}
-	if v.GenderSource == "estimated-from-pitch" {
-		out = append(out, "Listed as "+v.Gender+" from the pitch of a sample; the maker does not say.")
-	}
-	return strings.Join(out, " ")
+var descriptions = map[string]string{
+	"de_DE-thorsten_emotional-medium": "8 moods",
+	"en_GB-jenny_dioco-medium":        "Credit as “Jenny (Dioco)”",
+	hebrew:                            "Voice of Shaul Amsterdamski. No commercial, broadcast or political use. Don't use it to harm him or the Israeli Public Broadcasting Corporation, or to suggest its support.",
 }
 
 // speakers lists the default speaker first. Dataset codes get a plain number.
@@ -282,7 +265,7 @@ func speakers(v voice) []core.Speaker {
 	plain := map[string]string{"dsb": "Lower Sorbian", "hsb": "Upper Sorbian", "M": "Male", "F": "Female"}
 	var out []core.Speaker
 	for i, name := range v.Speakers {
-		label := fmt.Sprintf("Speaker %d (%s)", i+1, name)
+		label := fmt.Sprintf("Speaker %d", i+1)
 		if p := plain[name]; p != "" {
 			label = p
 		} else if named {
@@ -344,7 +327,7 @@ var licencePatterns = []struct {
 	{regexp.MustCompile(`(?i)by-nc.?4\.0`), "CC BY-NC 4.0"},
 	{regexp.MustCompile(`(?i)lessac_blizzard2013`), "Blizzard 2013 research licence"},
 	{regexp.MustCompile(`(?i)all rights reserved`), "All rights reserved"},
-	{regexp.MustCompile(`(?i)CMU ARCTIC`), "Partly CMU ARCTIC, partly not stated"},
+	{regexp.MustCompile(`(?i)CMU ARCTIC`), "CMU ARCTIC · Partly not stated"},
 	{regexp.MustCompile(`(?i)iitm\.ac\.in`), "IIT Madras Indic TTS licence"},
 	{regexp.MustCompile(`(?i)by-sa 3\.0 es`), "CC BY-SA 3.0 ES"},
 	{regexp.MustCompile(`(?i)by-sa.?4\.0|Attribution-ShareAlike 4\.0`), "CC BY-SA 4.0"},
@@ -358,7 +341,7 @@ var licencePatterns = []struct {
 	{regexp.MustCompile(`(?i)AGPLv3`), "AGPL 3.0"},
 	{regexp.MustCompile(`(?i)GPL 2\.0`), "GPL 2.0"},
 	{regexp.MustCompile(`(?i)unlicense\.org`), "Unlicense"},
-	{regexp.MustCompile(`(?i)^(|License: +(See .*|Unknown|\*\*None.*))$`), "Not stated"},
+	{regexp.MustCompile(`(?i)^(|License: +(See .*|Unknown|\*\*None.*))$`), "No licence stated"},
 }
 
 func licenceName(v voice) (string, error) {
@@ -366,7 +349,7 @@ func licenceName(v voice) (string, error) {
 		return "Jenny (Dioco) licence", nil
 	}
 	if v.Key == hebrew {
-		return "SASPEECH, non-commercial", nil
+		return "SASPEECH licence", nil
 	}
 	for _, p := range licencePatterns {
 		if p.match.MatchString(v.Licence) {

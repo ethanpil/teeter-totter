@@ -65,13 +65,13 @@ func TestLoadRefuses(t *testing.T) {
 	}{
 		"long.wav":     {loud(8001), "too long"},
 		"long.mp3":     {mp3, "too long"},
-		"silent.wav":   {wavFile(wavPCM, 1, 16, false, make([]byte, 100)), "no sound"},
-		"empty.wav":    {loud(0), "no sound"},
-		"adpcm.wav":    {wavFile(2, 1, 4, false, []byte("ab")), "could not be read"},
-		"movie.mp4":    {[]byte("\x00\x00\x00\x20ftypisom and more"), "not a WAV or MP3"},
-		"nothing.mp3":  {nil, "not a WAV or MP3"},
-		"only tag.mp3": {[]byte("ID3\x03\x00\x00\x7f\x7f\x7f\x7f"), "could not be read"},
-		"noise.mp3":    {[]byte("\xff\xfb" + strings.Repeat("\x00", 5000)), "could not be read"},
+		"silent.wav":   {wavFile(wavPCM, 1, 16, false, make([]byte, 100)), "is silent"},
+		"empty.wav":    {loud(0), "is silent"},
+		"adpcm.wav":    {wavFile(2, 1, 4, false, []byte("ab")), "can't be read"},
+		"movie.mp4":    {[]byte("\x00\x00\x00\x20ftypisom and more"), "Use a WAV or MP3"},
+		"nothing.mp3":  {nil, "Use a WAV or MP3"},
+		"only tag.mp3": {[]byte("ID3\x03\x00\x00\x7f\x7f\x7f\x7f"), "can't be read"},
+		"noise.mp3":    {[]byte("\xff\xfb" + strings.Repeat("\x00", 5000)), "can't be read"},
 	} {
 		_, err := Load(save(t, name, tt.file), time.Second)
 		var user *core.UserError
@@ -79,7 +79,7 @@ func TestLoadRefuses(t *testing.T) {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
-	if _, err := Load(filepath.Join(t.TempDir(), "gone.wav"), time.Second); err == nil || !strings.Contains(err.Error(), "no longer be found") {
+	if _, err := Load(filepath.Join(t.TempDir(), "gone.wav"), time.Second); err == nil || !strings.Contains(err.Error(), "moved or deleted") {
 		t.Error("missing file:", err)
 	}
 	if _, err := Load(t.TempDir(), time.Second); err == nil {

@@ -17,9 +17,9 @@ const (
 func complaint(pcm []float32) string {
 	switch {
 	case level(pcm) < almostSilent:
-		return "This part is almost silent. Make it again with another seed."
+		return "This part is almost silent. Regenerate it with another seed."
 	case stopsShort(pcm):
-		return "This part may stop too suddenly. If you hear that, make it again with another seed."
+		return "This part may stop too suddenly. If you hear that, regenerate it with another seed."
 	}
 	return ""
 }

@@ -111,7 +111,7 @@ func (r *Runner) measure(ctx context.Context, p *plan) (core.Measurement, error)
 		work += workSecs(began, tr)
 	}
 	if samples == 0 {
-		return core.Measurement{}, core.Userf(nil, "The model made no sound, so its speed is unknown.")
+		return core.Measurement{}, core.Userf(nil, "The model returned no sound. Try another voice.")
 	}
 	out.RTF = work / (float64(samples) / rate)
 	out.PeakMemory = max(0, int64(meter.Stop())-int64(meter.Start))

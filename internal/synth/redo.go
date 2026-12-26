@@ -27,17 +27,17 @@ func (r *Runner) Redo(clipID string, section int, newSeed bool) (string, error) 
 		return "", err
 	}
 	if clip.Missing {
-		return "", core.Userf(nil, "%s is no longer in the history folder.", clip.Name)
+		return "", library.ErrFileGone
 	}
 	if section < 0 || section >= len(clip.Sections) || slices.ContainsFunc(clip.Sections, func(s core.Section) bool { return !s.CanRedo }) {
-		return "", core.Userf(nil, "This part cannot be made again, because the parts of this clip were not kept.")
+		return "", core.Userf(nil, "This clip's parts weren't saved. Generate the clip again.")
 	}
 	req := clip.Request
 	req.Text = clip.Sections[section].Text
 	req.Filename = strings.TrimSuffix(clip.Name, filepath.Ext(clip.Name)) // the title inside the file
 	p, err := r.newPlan(req)
 	if errors.Is(err, voices.ErrNoVoice) {
-		return "", core.Userf(err, "The voice %s was deleted, so parts of this clip cannot be made again. The clip itself stays as it is.", clip.VoiceName)
+		return "", core.Userf(err, "%s was deleted. Generate a new clip with another voice.", clip.VoiceName)
 	}
 	if err != nil {
 		return "", err
@@ -74,7 +74,7 @@ func (r *Runner) remake(ctx context.Context, clipID string, section int, seed in
 	}
 	pcm, err := rec.speakAll(ctx, seed)
 	if err == nil && len(pcm) == 0 {
-		err = core.Userf(nil, "The model made no sound for this part. The old sound was kept.")
+		err = core.Userf(nil, "The model returned no sound. Try again.")
 	}
 	if err != nil {
 		rec.live.stop()
@@ -83,7 +83,7 @@ func (r *Runner) remake(ctx context.Context, clipID string, section int, seed in
 	rec.live.finish()
 	clip, err := rec.replace(ctx, &old, section, seed, pcm)
 	if err != nil {
-		return nil, &rec.trace, store.SaveError(err, "the clip", r.opt.Library.Dir())
+		return nil, &rec.trace, store.SaveError(err, r.opt.Library.Dir())
 	}
 	return clip, &rec.trace, nil
 }
@@ -175,7 +175,7 @@ func (rec *recording) join(ctx context.Context, path string, rate int, files []s
 }
 
 func unreadable(cause error, section int) error {
-	return core.Userf(cause, "The kept sound of part %d is damaged or missing, so no part of this clip can be replaced. Make the clip again.", section+1)
+	return core.Userf(cause, "Part %d is damaged or missing. Generate the clip again.", section+1)
 }
 
 // silences returns the seconds before the first section and after each one.

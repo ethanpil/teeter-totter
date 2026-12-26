@@ -17,7 +17,7 @@
   import { carryOver, closeGap, placesOf } from '../lib/issues'
   import { findMarks, isDeadTag, tagMark, type Vocabulary } from '../lib/markup'
   import type { Check, Edit, Tag } from '../lib/types'
-  import { editor } from '../state/editor.svelte'
+  import { editor, type EditorHandle } from '../state/editor.svelte'
 
   interface Props {
     value: string
@@ -65,8 +65,8 @@
   function complete(context: CompletionContext): CompletionResult | null {
     const typed = context.matchBefore(/\[[a-z0-9 .-]*$/i)
     if (!typed) return null
-    const pauses = ['500ms', '1s', '2s'].map((t) => ({ label: `[pause ${t}]`, detail: 'silence' }))
-    return { from: typed.from, options: [...tags.map((t) => ({ label: tagMark(t.id), detail: t.label, info: t.tip })), ...pauses] }
+    const pauses = ['500ms', '1s', '2s'].map((t) => ({ label: `[pause ${t}]` }))
+    return { from: typed.from, options: [...tags.map((t) => ({ label: tagMark(t.id), info: t.tip })), ...pauses] }
   }
 
   function apply(v: EditorView, edits: Edit[]) {
@@ -84,7 +84,7 @@
           EditorView.lineWrapping,
           highlighting.of(highlighter(words)),
           autocompletion({ override: [complete], icons: false }),
-          placeholder('Type or paste text here, or drop a .txt or .md file'),
+          placeholder('Type or paste text'),
           keymap.of([
             { key: 'Mod-Enter', run: () => (onsubmit(), true) },
             ...lintKeymap,
@@ -100,7 +100,7 @@
       }),
     })
     view = v
-    editor.handle = {
+    const handle: EditorHandle = {
       insert(text) {
         v.dispatch(v.state.replaceSelection(text), { scrollIntoView: true, userEvent: 'input' })
         v.focus()
@@ -116,7 +116,9 @@
         v.dispatch({ selection: EditorSelection.single(Math.min(from, end), Math.min(to, end)), scrollIntoView: true })
         v.focus()
       },
+      focus: () => handle.show(v.state.doc.length, v.state.doc.length),
     }
+    editor.handle = handle
     return () => {
       editor.handle = undefined
       v.destroy()

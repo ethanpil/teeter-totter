@@ -101,15 +101,17 @@ func tone(n int, level float64) []float32 {
 type lab struct {
 	*Runner
 	t        *testing.T
+	models   string // folder
 	lib      *library.Library
 	settings core.Settings
 	free     uint64
 	player   *fakePlayer
 	voices   *voices.Shelf
 
-	mu   sync.Mutex
-	news []core.JobUpdate
-	last chan core.JobUpdate // final updates
+	mu      sync.Mutex
+	changed []string // models that the screen has to look at again
+	news    []core.JobUpdate
+	last    chan core.JobUpdate // final updates
 }
 
 func newLab(t *testing.T) *lab { return newLabIn(t, filepath.Join(t.TempDir(), "histoire ✓")) }
@@ -160,7 +162,7 @@ func newLabIn(t *testing.T, history string) *lab {
 		put(t, filepath.Join(root, "models", s.ID, "voice.bin"), file)
 	}
 
-	l := &lab{t: t, free: 1 << 40, voices: voices.Open(filepath.Join(root, "voices"), filepath.Join(root, "takes")), last: make(chan core.JobUpdate, 20), lib: library.Open(history), settings: core.Settings{
+	l := &lab{t: t, models: filepath.Join(root, "models"), free: 1 << 40, voices: voices.Open(filepath.Join(root, "voices"), filepath.Join(root, "takes")), last: make(chan core.JobUpdate, 20), lib: library.Open(history), settings: core.Settings{
 		Format: "wav", MP3Bitrate: 64, KeepSections: true, Autoplay: true,
 	}}
 	cat, refused, err := catalog.Open(t.Context(), catalog.Options{
@@ -190,11 +192,24 @@ func newLabIn(t *testing.T, history string) *lab {
 			}
 			return l.player, nil
 		},
-		Notify:       l.note,
-		ModelChanged: func(string) {},
+		Notify: l.note,
+		ModelChanged: func(id string) {
+			l.mu.Lock()
+			defer l.mu.Unlock()
+			l.changed = append(l.changed, id)
+		},
 	})
 	t.Cleanup(l.Runner.Close)
 	return l
+}
+
+// changes returns the models that changed since it was last called.
+func (l *lab) changes() []string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	out := l.changed
+	l.changed = nil
+	return out
 }
 
 func put(t *testing.T, path string, b []byte) {

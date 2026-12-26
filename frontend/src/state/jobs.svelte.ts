@@ -1,5 +1,5 @@
 import { api } from '../lib/api'
-import { incompleteParts } from '../lib/format'
+import { count, incompleteParts } from '../lib/format'
 import type { Clip, Job, Trace } from '../lib/types'
 import { history } from './history.svelte'
 import { player } from './player.svelte'
@@ -15,26 +15,23 @@ export interface Report {
 
 export const finished = (j: Job) => j.state === 'done' || j.state === 'cancelled' || j.state === 'failed'
 
-const redoFailed = 'This part could not be made again'
+const redoFailed = "Couldn't regenerate the part"
+const makeFailed = "Couldn't generate the clip"
 
 function stopped(j: Job): string {
-  if (j.redo) return 'Stopped. The clip was not changed.'
+  if (j.redo) return 'Stopped. Clip unchanged.'
   const parts = j.clip?.sections.length ?? 0
-  if (parts === 0) return 'Stopped. Nothing was saved.'
-  return parts === 1 ? 'Stopped. The finished part was saved.' : `Stopped. The ${parts} finished parts were saved.`
+  if (parts === 0) return 'Stopped. Nothing saved.'
+  return `Stopped. ${count(parts, 'part')} saved.`
 }
 
-function sameAsBefore(clip: Clip) {
-  const teach = { label: 'Teach a pronunciation', run: () => ui.open({ kind: 'pronounce', word: '' }) }
-  ui.toast(`This part sounds the same as before, as it always does with ${clip.modelName}. Teach a pronunciation to change it.`, teach)
-}
+const sameAsBefore = () => ui.toast('Part unchanged', { label: 'Add pronunciation', run: () => ui.open({ kind: 'pronounce', word: '' }) })
 
 /** The model lost its way, so some of the text may not have been spoken. */
 function wordsMissing(clip: Clip) {
   const first = clip.sections.findIndex((s) => s.incomplete)
   const show = { label: `Show part ${first + 1}`, run: () => player.show(clip, first) }
-  const text = `Words may be missing ${incompleteParts(clip.sections)}. Listen to it, and make it again if they are.`
-  ui.toast(text, clip.sections.length > 1 ? show : undefined)
+  ui.toast(`Words may be missing ${incompleteParts(clip.sections)}`, clip.sections.length > 1 ? show : undefined)
 }
 
 /** The clip being made. */
@@ -48,14 +45,14 @@ class Jobs {
   report = $state.raw<Report>()
   busy = $derived(this.starting || this.current !== undefined)
   /** Why a copied voice cannot say a few words right now, or "". */
-  previewBlocker = $derived(workspace.cloneBlocker || (this.busy ? 'A clip is being made. Wait until it is finished.' : ''))
+  previewBlocker = $derived(workspace.cloneBlocker || (this.busy ? 'Wait for the clip to finish' : ''))
 
   async generate() {
     const request = workspace.request
     if (!request || this.busy) return
     player.stopLive()
     if (request.autoplay) player.pause()
-    await this.run('The clip could not be made', () => api.synth.generate(request))
+    await this.run(makeFailed, () => api.synth.generate(request))
   }
 
   async redo(clip: Clip, section: number, newSeed = true) {
@@ -89,7 +86,7 @@ class Jobs {
       await api.synth.cancel(id)
     } catch (e) {
       this.cancelling = false
-      ui.fail(e, 'The work could not be stopped')
+      ui.fail(e, "Couldn't stop generating")
     }
   }
 
@@ -125,20 +122,17 @@ class Jobs {
     if (deleted) return // whoever deleted the clip knows
     this.describe(j)
     if (j.clip) this.#take(j.clip, j.redo)
-    if (j.clip && j.trace?.unchanged) sameAsBefore(j.clip)
+    if (j.clip && j.trace?.unchanged) sameAsBefore()
     // Both, because a part that could not be saved is in the trace, but not in the clip.
     if (j.clip && j.trace?.sections.some((s) => s.incomplete) && incompleteParts(j.clip.sections)) wordsMissing(j.clip)
     if (j.state === 'cancelled') ui.toast(stopped(j))
-    if (j.state === 'failed') {
-      const message = j.redo ? `${j.error} The clip was not changed.` : j.error
-      ui.showProblem(j.redo ? redoFailed : 'The clip could not be made', { message, details: j.trace?.errorDetail ?? '' })
-    }
+    if (j.state === 'failed') ui.showProblem(j.redo ? redoFailed : makeFailed, { message: j.error, details: j.trace?.errorDetail ?? '' })
   }
 
   /** Puts a finished clip on the screen, unless another one is being heard. */
   #take(clip: Clip, redo: boolean) {
     history.upsert(clip)
-    if (player.playing && player.clip?.id !== clip.id) ui.toast(`${clip.name} is ready.`, { label: 'Play', run: () => void player.play(clip) })
+    if (player.playing && player.clip?.id !== clip.id) ui.toast('Clip ready', { label: 'Play', run: () => void player.play(clip) })
     else player.load(clip)
     // The name was for this clip. The next one would only get a number behind it.
     if (!redo && workspace.draft.filename.trim() === clip.request.filename) workspace.edit({ filename: '' })
@@ -146,7 +140,7 @@ class Jobs {
 
   /** Shows how an older clip was made. */
   async explain(clip: Clip) {
-    const full = clip.trace ? clip : await ui.try('The details of this clip could not be read', () => api.history.get(clip.id))
+    const full = clip.trace ? clip : await ui.try("Couldn't load the debug report", () => api.history.get(clip.id))
     if (full) this.report = { title: full.name, trace: full.trace ?? null, error: '' }
   }
 }

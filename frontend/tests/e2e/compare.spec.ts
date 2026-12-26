@@ -51,7 +51,7 @@ test('says before the start what is missing, and makes the others', async ({ pag
   }
   await header(page).click()
   await expect(card(page, 2).getByRole('button', { name: /^Download \d+ MB/ })).toBeVisible()
-  await expect(card(page, 3)).toContainText('This model needs 8 GB of memory')
+  await expect(card(page, 3)).toContainText('Needs about 8 GB of memory')
   await page.getByRole('button', { name: 'Make 1 clip' }).click()
   await expect(card(page, 1).getByRole('button', { name: 'Play choice 1' })).toBeVisible()
 
@@ -82,7 +82,7 @@ test('one that fails does not stop the others', async ({ page }) => {
   await open(page, 'fails=kitten')
   await collectTwo(page)
   await make(page).click()
-  await expect(card(page, 1).getByRole('alert')).toHaveText('The model stopped with an error. Try shorter sentences.')
+  await expect(card(page, 1).getByRole('alert')).toHaveText('Try again or choose another model')
   await expect(card(page, 2).getByRole('button', { name: 'Play choice 2' })).toBeVisible()
   await expect(page.getByRole('alertdialog')).toHaveCount(0)
 })
@@ -99,7 +99,7 @@ test('stopping keeps what is finished, and one can be left out', async ({ page }
   await card(page, 2).getByRole('button', { name: 'Leave out' }).click()
   await expect(card(page, 2)).not.toContainText('Waiting')
   await expect(card(page, 1).getByRole('button', { name: 'Play choice 1' })).toBeVisible()
-  await expect(card(page, 3)).toContainText('Making part 2 of 2')
+  await expect(card(page, 3)).toContainText('Generating part 2 of 2')
   await pane(page).getByRole('button', { name: 'Stop', exact: true }).click()
   await expect(card(page, 3)).toContainText('Stopped early')
   await expect(card(page, 1).getByRole('button', { name: 'Play choice 1' })).toBeVisible()

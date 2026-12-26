@@ -49,7 +49,7 @@
   <h3 tabindex="-1" {@attach focusFirst}>Read this text aloud</h3>
   <div class="tt-form-row">
     <div>
-      <label for="{id}-language">Language of the text</label>
+      <label for="{id}-language">Language</label>
       <select id="{id}-language" class="form-select form-select-sm" disabled={on} value={script?.language} onchange={(e) => (language = e.currentTarget.value)}>
         {#each recorder.scripts as s (s.language)}<option value={s.language}>{s.name}</option>{/each}
       </select>
@@ -63,7 +63,7 @@
         value={microphone}
         onchange={(e) => (ui.layout.microphone = e.currentTarget.value)}
       >
-        <option value="">{microphones.find((m) => m.default)?.name ?? 'The one the system uses'}</option>
+        <option value="">{microphones.find((m) => m.default)?.name ?? 'System default'}</option>
         {#each microphones.filter((m) => !m.default) as m (m.id)}<option value={m.id}>{m.name}</option>{/each}
       </select>
     </div>
@@ -76,18 +76,13 @@
   {#if recorder.microphones && !usable}
     <MicrophoneHelp access={access ?? ''} />
   {:else}
-    <ul class="tt-mic-tips">
-      <li><Icon name="mute" size={14} />Quiet room, no echo</li>
-      <li><Icon name="mic" size={14} />A hand’s width from the microphone</li>
-      <li><Icon name="speech" size={14} />The tone you want the copy to have</li>
-    </ul>
+    <p class="tt-hint">Quiet room, no echo</p>
     <div class={['tt-recording', { on }]}>
       <span class="time" role="timer" aria-label="Recorded">{clock(recorder.seconds)}</span>
       <LevelMeter level={on ? recorder.level : 0} loud={recorder.loud} />
       <p class={{ loud: recorder.loud, deaf }} role="status">
-        {#if recorder.loud}<Icon name="warning" size={13} />Too loud. Move back a little or speak more softly.
-        {:else if on}{#if deaf}<Icon name="warning" size={13} />{/if}{recordingAdvice(recorder.seconds, recorder.silence)}
-        {:else if script}Takes about {Math.round(script.seconds)} seconds. Nothing is recorded yet.{/if}
+        {#if recorder.loud}<Icon name="warning" size={13} />Too loud. Move back a little.
+        {:else if on}{#if deaf}<Icon name="warning" size={13} />{/if}{recordingAdvice(recorder.seconds, recorder.silence)}{/if}
       </p>
     </div>
   {/if}
@@ -99,7 +94,7 @@
     {/if}
     <!-- One button for both, so that it keeps the focus. -->
     <button type="button" class="btn btn-primary wide" disabled={!usable || recorder.state === 'stopping'} onclick={press}>
-      <Icon name={on ? 'square' : 'mic'} size={14} />{on ? 'Stop' : recorder.state === 'starting' ? 'Starting' : 'Record'}
+      <Icon name={on ? 'square' : 'mic'} size={14} />{on ? 'Stop' : recorder.state === 'starting' ? 'Starting…' : 'Record'}
     </button>
   </div>
 </div>

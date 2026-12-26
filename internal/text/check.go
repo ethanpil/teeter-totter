@@ -3,6 +3,7 @@ package text
 import (
 	"cmp"
 	"fmt"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -40,10 +41,7 @@ func Check(src string, o Options) []core.Issue {
 func Review(src string, o Options) ([]Section, []core.Issue) {
 	p := newPlanner(src, o)
 	sections := p.sections()
-	c := checker{planner: p, byKey: map[string]int{}, model: "This model"}
-	if o.Spec != nil && o.Spec.Name != "" {
-		c.model = o.Spec.Name
-	}
+	c := checker{planner: p, byKey: map[string]int{}}
 	if strings.TrimSpace(p.src) != "" {
 		c.run(sections)
 	}
@@ -54,7 +52,6 @@ type checker struct {
 	*planner
 	issues []core.Issue
 	byKey  map[string]int // merge key -> index in issues
-	model  string
 	// bracketed holds the places that unknownTag reported, in order.
 	bracketed []extent
 }
@@ -74,6 +71,7 @@ func (c *checker) run(sections []Section) {
 		}
 	}
 	c.characters()
+	c.numbers()
 	wrong, sameLetters := c.language()
 	if wrong == "" || sameLetters { // else nearly every letter would be listed
 		c.unreadable(sections)
@@ -115,13 +113,13 @@ func (c *checker) tag(it Item) {
 	case exact:
 	case c.o.KeepTags:
 		c.add("tag:"+it.Tag, it.from, it.to, core.Issue{Kind: kindTag, Severity: warning, OfModel: true,
-			Message: fmt.Sprintf("%s has no “%s” sound, so it may read the tag aloud.", c.model, it.Tag), Fix: "Remove it"})
+			Message: tagMark(it.Tag) + " may be read aloud", Fix: "Remove"})
 	case tag != nil:
 		c.add("tag:"+it.Tag, it.from, it.to, core.Issue{Kind: kindTag, Severity: info, OfModel: true,
-			Message: fmt.Sprintf("%s has no “%s” sound, so it uses “%s” instead.", c.model, it.Tag, tagKey(tag.ID))})
+			Message: tagMark(it.Tag) + " becomes " + tagMark(tag.ID)})
 	default:
 		c.add("tag:"+it.Tag, it.from, it.to, core.Issue{Kind: kindTag, Severity: warning, OfModel: true,
-			Message: fmt.Sprintf("%s has no “%s” sound, so it is left out.", c.model, it.Tag), Fix: "Remove it"})
+			Message: "This model skips " + tagMark(it.Tag), Fix: "Remove"})
 	}
 }
 
@@ -132,7 +130,7 @@ func (c *checker) pause(it Item) {
 	}
 	fixed := "[pause " + strconv.FormatFloat(secs, 'f', -1, 64) + "s]"
 	c.add("pause:"+fixed, it.from, it.to, core.Issue{Kind: kindTag, Severity: warning,
-		Message: "A pause can last from 0.05 to 60 seconds, so this one becomes " + fixed + ".",
+		Message: "Pause must be 0.05–60 s",
 		Fix:     "Change to " + fixed, Replace: fixed})
 }
 
@@ -141,8 +139,8 @@ func (c *checker) phonetic(it Item) {
 		return
 	}
 	c.add("phonetic", it.from, it.to, core.Issue{Kind: kindPronunciation, Severity: info, OfModel: true,
-		Message: c.model + " does not use phonetic spelling, so the plain word is read.",
-		Fix:     "Use the plain word", Replace: it.Word})
+		Message: "This model ignores IPA",
+		Fix:     "Remove IPA", Replace: it.Word})
 }
 
 // brackets looks at bracketed words that Parse did not take for markup.
@@ -183,23 +181,23 @@ func (c *checker) unknownTag(name string, from, to int) {
 	c.bracketed = append(c.bracketed, extent{from, to})
 	if strings.Trim(name, "0123456789,-– ") == "" {
 		c.add("reference", from, to, core.Issue{Kind: kindTag, Severity: info,
-			Message: "Numbers in brackets, such as " + written + ", are read aloud.", Fix: "Remove them"})
+			Message: "Bracketed numbers are read aloud", Fix: "Remove"})
 		return
 	}
 	if strings.HasPrefix(strings.ToLower(name), "pause") {
 		c.add("pause", from, to, core.Issue{Kind: kindTag, Severity: warning,
-			Message: "Write a pause like this: [pause 1s] or [pause 500ms].", Fix: "Change to [pause 1s]", Replace: "[pause 1s]"})
+			Message: "Use [pause 1s] or [pause 500ms]", Fix: "Change to [pause 1s]", Replace: "[pause 1s]"})
 		return
 	}
 	if meant := c.suggestTag(name); meant != "" {
 		mark := tagMark(meant)
 		c.add("tag?"+written, from, to, core.Issue{Kind: kindTag, Severity: warning,
-			Message: fmt.Sprintf("“%s” is not a tag. Did you mean %s?", written, mark),
+			Message: written + " isn't a sound tag",
 			Fix:     "Change to " + mark, Replace: mark})
 		return
 	}
 	c.add("tag?"+written, from, to, core.Issue{Kind: kindTag, Severity: warning,
-		Message: fmt.Sprintf("“%s” is not a tag, so it is read aloud.", clip(written, 40)), Fix: "Remove it"})
+		Message: clip(written, 40) + " is read aloud", Fix: "Remove"})
 }
 
 // suggestTag prefers the tags this model can make.
@@ -217,9 +215,8 @@ func (c *checker) suggestTag(name string) string {
 }
 
 func (c *checker) unclosed(i, end int, bracket string) {
-	is := core.Issue{Kind: kindTag, Severity: warning, Message: "This bracket is never closed.", Fix: "Remove the bracket"}
+	is := core.Issue{Kind: kindTag, Severity: warning, Message: "Closing bracket missing", Fix: "Remove bracket"}
 	if to, id := c.tagAfter(i+1, end); id != "" {
-		is.Message = fmt.Sprintf("The tag “%s” has no closing bracket.", bracket+tagKey(id))
 		is.Fix, is.Replace = "Change to "+tagMark(id), tagMark(id)
 		c.add("open:"+id, i, to, is)
 		return
@@ -248,12 +245,12 @@ func (c *checker) strayBracket(lineFrom, i int) {
 	from := i - len(wordBefore(c.src, i))
 	if id, ok := c.tags.find(c.src[from:i]); ok && from >= lineFrom {
 		c.add("close:"+id, from, i+1, core.Issue{Kind: kindTag, Severity: warning,
-			Message: fmt.Sprintf("The tag “%s]” has no opening bracket.", tagKey(id)),
+			Message: "Opening bracket missing",
 			Fix:     "Change to " + tagMark(id), Replace: tagMark(id)})
 		return
 	}
 	c.add("close", i, i+1, core.Issue{Kind: kindTag, Severity: warning,
-		Message: "This bracket was never opened.", Fix: "Remove the bracket"})
+		Message: "Opening bracket missing", Fix: "Remove bracket"})
 }
 
 func (c *checker) angleBracket(i, end int) int {
@@ -264,7 +261,7 @@ func (c *checker) angleBracket(i, end int) int {
 	if n := htmlTag(s); n > 0 {
 		if !c.o.Tidy {
 			c.add("html", i, i+n, core.Issue{Kind: kindAwkward, Severity: warning,
-				Message: "This is code from a web page and may be read aloud.", Fix: "Remove it"})
+				Message: "Web code may be read aloud", Fix: "Remove"})
 		}
 		return n
 	}
@@ -303,11 +300,10 @@ func (c *checker) stageDirections(it Item) {
 		if !ok {
 			continue
 		}
-		is := core.Issue{Kind: kindTag, Severity: info, Fix: "Remove it",
-			Message: fmt.Sprintf("“%s” is read as a word.", c.src[i:to])}
+		is := core.Issue{Kind: kindTag, Severity: info, Fix: "Remove",
+			Message: fmt.Sprintf("“%s” is read aloud", c.src[i:to])}
 		if tag, _ := modelTag(c.o.Spec, id); tag != nil {
 			mark := tagMark(tag.ID)
-			is.Message += " For the sound, write " + mark + "."
 			is.Fix, is.Replace = "Change to "+mark, mark
 		}
 		c.add("stage:"+id, i, to, is)
@@ -321,12 +317,8 @@ func (c *checker) characters() {
 	if isPlainASCII(c.src) {
 		return
 	}
-	hidden := core.Issue{Kind: kindCharacter, Severity: info, Fix: "Remove them",
-		Message: "Hidden characters, usually from pasted text, are ignored."}
-	emoji := core.Issue{Kind: kindCharacter, Severity: info, Fix: "Remove them", Message: "Emoji are left out."}
-	if !c.o.Tidy {
-		hidden.Severity, hidden.Message = warning, "Hidden characters, usually from pasted text, can confuse the voice."
-		emoji.Severity, emoji.Message = warning, "Emoji may be skipped or read out as words."
+	add := func(key string, from, to int, message string) {
+		c.add(key, from, to, core.Issue{Kind: kindCharacter, Severity: warning, Fix: "Remove", Message: message})
 	}
 	before := rune(0)
 	for i := 0; i < len(c.src); {
@@ -335,12 +327,13 @@ func (c *checker) characters() {
 		case r < utf8.RuneSelf && !isHidden(r):
 		case isEmoji(r):
 			n = emojiLength(c.src[i:])
-			c.add("emoji", i, i+n, emoji)
+			if !c.o.Tidy { // which leaves them out
+				add("emoji", i, i+n, "Emoji may be read aloud")
+			}
 		case r == replacementChar:
-			c.add("lost", i, i+n, core.Issue{Kind: kindCharacter, Severity: warning, Fix: "Remove them",
-				Message: "Some letters were lost before the text got here and show as “\uFFFD”."})
-		case isHidden(r) && !isJoinerInWord(r, before) && !isDirectionMark(r):
-			c.add("hidden", i, i+n, hidden)
+			add("lost", i, i+n, "“\uFFFD” stands for a lost letter")
+		case !c.o.Tidy && isHidden(r) && !isJoinerInWord(r, before) && !isDirectionMark(r):
+			add("hidden", i, i+n, "Hidden characters may cause mistakes")
 		}
 		before = r
 		i += n
@@ -359,6 +352,34 @@ func emojiLength(s string) int {
 	}
 	return len(s)
 }
+
+// numbers warns about digits in the languages where the model misreads them. It
+// names them with "misreadsNumbers" in the options of its description.
+func (c *checker) numbers() {
+	if c.o.Spec == nil {
+		return
+	}
+	misread, _ := c.o.Spec.Options["misreadsNumbers"].([]any)
+	if !slices.ContainsFunc(misread, func(code any) bool { return code == c.o.Language }) {
+		return
+	}
+	for _, it := range c.items {
+		if it.Kind != KindText {
+			continue
+		}
+		at := it.from
+		c.personal.each(c.src[it.from:it.to], func(plain string, _ *core.Pronunciation, word string) {
+			for _, n := range number.FindAllStringIndex(plain, -1) {
+				c.add("number", at+n[0], at+n[1], core.Issue{Kind: kindAwkward, Severity: warning, OfModel: true,
+					Message: "Numbers are often misread. Write them as words."})
+			}
+			at += len(plain) + len(word)
+		})
+	}
+}
+
+// number is a run of digits such as "7", "10 000", "3,50" and "2026-12-25".
+var number = regexp.MustCompile(`\p{Nd}+(?:[.,:/\-\x{A0}\x{202F} ]\p{Nd}+)*`)
 
 const maxUnreadable = 8
 
@@ -384,12 +405,11 @@ func (c *checker) unreadable(sections []Section) {
 		if !bad[r] || isEmoji(r) || isHidden(r) {
 			continue
 		}
-		is := core.Issue{Kind: kindCharacter, Severity: warning, OfModel: true, Fix: "Remove it",
-			Message: fmt.Sprintf("%s cannot read “%c” and will probably skip it.", c.model, r)}
+		is := core.Issue{Kind: kindCharacter, Severity: warning, OfModel: true, Fix: "Remove",
+			Message: fmt.Sprintf("This model can't read “%c”", r)}
 		key := "char:" + string(r)
 		if len(bad) > maxUnreadable {
-			key, is.Fix = "chars", "Remove them"
-			is.Message = c.model + " cannot read some of these characters and will probably skip them."
+			key, is.Message = "chars", "Some characters can't be read"
 		}
 		c.add(key, i, i+utf8.RuneLen(r), is)
 	}
@@ -432,7 +452,7 @@ func (c *checker) language() (wrong string, sameLetters bool) {
 		}
 	}
 	is := core.Issue{Kind: kindLanguage, Severity: warning, OfModel: true,
-		Message: fmt.Sprintf("The text looks like %s, but the voice speaks %s.", wrong, name)}
+		Message: fmt.Sprintf("Text looks like %s, not %s", wrong, name)}
 	c.add("language", 0, 0, is)
 	return wrong, sameLetters
 }
@@ -470,7 +490,7 @@ const (
 func (c *checker) lengths(sections []Section) {
 	if len(sections) == 0 {
 		c.add("nothing", 0, 0, core.Issue{Kind: kindLength, Severity: failure,
-			Message: "There is nothing to read aloud here."})
+			Message: "Nothing to read aloud"})
 		return
 	}
 	limit := shortText
@@ -479,14 +499,14 @@ func (c *checker) lengths(sections []Section) {
 	}
 	if len(sections) == 1 && sections[0].Characters < limit {
 		c.add("short", 0, 0, core.Issue{Kind: kindLength, Severity: info,
-			Message: "Very short text can sound odd. A whole sentence works better."})
+			Message: "Short text can sound odd"})
 	}
 	for _, l := range c.long {
 		if c.noPunctuation(l.extent) || !l.split {
 			continue
 		}
 		c.add("long", l.from, l.to, core.Issue{Kind: kindLength, Severity: warning,
-			Message: fmt.Sprintf("This sentence is too long for %s in one go, so it is split. Shorter sentences sound better.", c.model)})
+			Message: "Long sentence will be split"})
 	}
 }
 
@@ -506,7 +526,7 @@ func (c *checker) noPunctuation(e extent) bool {
 		return false
 	}
 	c.add("unpunctuated", e.from, e.to, core.Issue{Kind: kindAwkward, Severity: warning,
-		Message: "This part has no punctuation, so the voice does not know where to pause."})
+		Message: "Add punctuation for pauses"})
 	return true
 }
 

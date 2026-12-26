@@ -9,18 +9,18 @@ func licence() core.Licence {
 		Name: "BigScience Open RAIL-M",
 		URL:  licenceURL,
 		Attribution: "Supertonic 3, Copyright (c) 2026 Supertone Inc., https://huggingface.co/Supertone/supertonic-3. " +
-			"The small version was compressed to 4 bits by nadare, https://huggingface.co/nadare/supertonic-3-onnx-q4. " +
+			"Small size compressed to 4 bits by nadare, https://huggingface.co/nadare/supertonic-3-onnx-q4. " +
 			"This app is not affiliated with or endorsed by Supertone Inc.",
 		Summary: []string{
-			"You may use the model for free, also for paid work.",
-			"Wherever you share the speech, say clearly that a computer made it.",
-			"Do not use it to break the law, or to exploit or harm children.",
-			"Do not use it to hurt people with false information or with their personal details.",
-			"Do not use it to defame, insult or harass anyone, or to imitate a person who has not agreed.",
-			"Do not use it to discriminate, or to take advantage of vulnerable people.",
-			"Do not use it for medical advice, for automatic decisions about people's rights, or for the work of courts, police, immigration or asylum offices.",
-			"If you pass the model on, pass on these rules with it.",
-			"You are responsible for what you make.",
+			"Free to use, also for paid work.",
+			"Say clearly that shared speech is computer-made.",
+			"Don't break the law, or exploit or harm children.",
+			"Don't hurt people with false information or personal details.",
+			"Don't defame, insult or harass anyone, or imitate anyone without permission.",
+			"Don't discriminate or take advantage of vulnerable people.",
+			"No medical advice, automatic decisions about people's rights, or court, police, immigration or asylum work.",
+			"If you share the model, include these terms.",
+			"You're responsible for what you generate.",
 		},
 		Terms: terms,
 	}
@@ -67,27 +67,25 @@ func controls() []core.Control {
 	return []core.Control{
 		{
 			ID: "speed", Label: "Speed", Type: "range", Shared: "speed",
-			Help: "1 is the voice's normal pace, and 2 is twice as fast. Words go missing above about 1.3. At 2, nearly half of them did in our test.",
+			Help: "Above about 1.3x, words may go missing",
 			Min:  0.7, Max: 2, Step: 0.05, Default: 1.05, Unit: "x",
 		},
 		{
-			ID: "steps", Label: "Quality steps", Type: "range",
-			Help: "How often the model improves the sound. The time to make it grows with every step, and above 6 the difference is small.",
+			ID: "steps", Label: "Steps", Type: "range",
+			Help: "More steps take longer",
 			Min:  5, Max: 12, Step: 1, Default: 8,
 		},
 		{
 			ID: "section_silence", Label: "Pause between parts", Type: "range",
-			Help: "Silence between the parts of a long text. New paragraphs get twice as much.",
-			Min:  0, Max: 2, Step: 0.05, Default: 0.3, Unit: "s",
+			Min: 0, Max: 2, Step: 0.05, Default: 0.3, Unit: "s",
 		},
 		{
 			ID: "section_length", Label: "Longest part", Type: "range", Advanced: true,
-			Help: "Longer text is divided into parts of at most this many letters, or 120 in Japanese and Korean. Short parts are ready sooner, and long ones flow better.",
-			Min:  50, Max: 300, Step: 10, Default: 300, Unit: "letters",
+			Min: 50, Max: 300, Step: 10, Default: 300, Unit: "characters",
 		},
 		{
-			ID: "prepare", Label: "Prepare the text", Type: "toggle", Advanced: true,
-			Help: "Changes symbols that the model cannot read, such as # and @, ends the text with a full stop, and starts anew after a sound tag so that it is heard. Off hands your text over as it is.",
+			ID: "prepare", Label: "Prepare text", Type: "toggle", Advanced: true,
+			Help: "Adapts punctuation to the model",
 			Min:  0, Max: 1, Step: 1, Default: 1,
 		},
 	}
@@ -99,34 +97,20 @@ func tags() []core.Tag {
 	return []core.Tag{
 		{
 			ID: "laugh", Text: "<laugh>", Label: "Laugh", Tested: true,
-			Tip: "A short laugh between two sentences. A program that recognises sounds found it in about 8 of 10 tries. It is weakest with voice M3.",
 		},
 		{
 			ID: "breath", Text: "<breath>", Label: "Breath", Tested: true,
-			Tip: "Weak. Put it after a sentence. A program that recognises sounds found a breath in 6 to 9 of 10 tries, but the model may say the word \"breath\" instead.",
+			Tip: "May be read as a word",
 		},
 		{
 			ID: "sigh", Text: "<sigh>", Label: "Sigh",
-			Tip: "Experimental. Put it after a sentence. Works about half the time in Japanese and Korean. In other languages you will mostly hear nothing.",
 		},
-	}
-}
-
-func tips() []string {
-	return []string{
-		"If a part stops too suddenly or a word sounds wrong, make that part again with another seed. About 1 in 50 parts stops short.",
-		"Very short sentences in a row, such as \"Yes. No.\", can lose a word. Join them with others, or make the part again.",
-		"Every voice speaks every language. Choose the language of your text, or \"Not sure, or mixed\" for several at once.",
-		"Digits are often misread in Arabic, Hindi, Hungarian, Finnish, Czech, Polish, Russian, Greek and Turkish. Write those numbers as words.",
-		"In Japanese, some words in kanji are misread. Write those in hiragana.",
-		"Words in Thai or Hebrew letters cannot be read, even inside another language.",
-		"This model cannot copy your own voice, and it does not take phonetic spellings.",
 	}
 }
 
 func variants() []core.Variant {
 	return []core.Variant{
-		{ID: small, Label: "Small", Help: "A third of the download and much less memory, with nearly the same sound and speed.", PeakMemoryMB: 400, RTF: 0.35, Recommended: true},
-		{ID: full, Label: "Full quality", Help: "The makers' original.", PeakMemoryMB: 700, RTF: 0.38},
+		{ID: small, Label: "Small", PeakMemoryMB: 400, RTF: 0.35, Recommended: true},
+		{ID: full, Label: "Full", PeakMemoryMB: 700, RTF: 0.38},
 	}
 }

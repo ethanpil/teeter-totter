@@ -39,10 +39,9 @@ type TakeCheck struct {
 
 // ReadingScript is a text to read aloud for a recording.
 type ReadingScript struct {
-	Language string  `json:"language"`
-	Name     string  `json:"name"` // name of the language
-	Text     string  `json:"text"`
-	Seconds  float64 `json:"seconds"` // at an ordinary pace
+	Language string `json:"language"`
+	Name     string `json:"name"` // name of the language
+	Text     string `json:"text"`
 }
 
 type Microphone struct {

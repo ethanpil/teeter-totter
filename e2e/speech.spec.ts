@@ -10,7 +10,7 @@ for (const { name, speaker, models, quality } of [
   { name: 'Piper', speaker: 'Kristin', models: [piper] },
   { name: 'Kokoro', speaker: 'Heart', models: [kokoro] },
   { name: 'Supertonic', speaker: 'F1', models: [supertonic] },
-  { name: 'Pocket', speaker: 'Vera', models: [pocket], quality: 'Light' },
+  { name: 'Pocket', speaker: 'Vera', models: [pocket], quality: 'Small' },
   { name: 'Phonon', speaker: 'Reuben', models: [phonon] },
   { name: 'Chatterbox', speaker: 'Stuart Bell', models: [chatterbox] },
   { name: 'Qwen3-TTS', speaker: 'Ryan', models: [qwen] },
@@ -21,9 +21,9 @@ for (const { name, speaker, models, quality } of [
     test(`${name} says what was typed`, async ({ page, app }) => {
       await choose(model(page, name))
       if (speaker) await choose(voice(page, speaker))
-      if (quality) await page.getByLabel('Quality').selectOption(quality)
+      if (quality) await page.getByLabel('Model size').selectOption(quality)
       await write(page, story)
-      await expect(page.getByText(/ of speech · about /)).toBeVisible()
+      await expect(page.getByText(/^About .+ long · about .+ to generate · /)).toBeVisible()
       await generate(page, 'lighthouse')
 
       const file = app.clip('lighthouse.wav')
@@ -49,11 +49,11 @@ async function swear(page: Page, app: App, names: string[]) {
   await write(page, joke)
   for (const name of names) {
     await choose(model(page, name))
-    if (name === 'Pocket') await page.getByLabel('Quality').selectOption('Light')
-    await page.getByRole('tab', { name: 'What the model receives' }).click()
+    if (name === 'Pocket') await page.getByLabel('Model size').selectOption('Small')
+    await page.getByRole('tab', { name: 'Model input' }).click()
     await expect(page.getByRole('tabpanel')).toHaveText(joke)
     await page.getByRole('tab', { name: 'Text check' }).click()
-    await expect(page.getByRole('tabpanel')).toContainText('Nothing to fix')
+    await expect(page.getByRole('tabpanel')).toContainText('No issues found')
     await generate(page, name)
     expectWords(app.clip(`${name}.wav`), joke)
   }
@@ -105,10 +105,10 @@ test.describe('sound tags', () => {
     await write(page, words.join(' '))
     await generate(page, 'plain')
     await write(page, `${words[0]} `)
-    await page.getByRole('toolbar', { name: 'Sounds you can insert' }).getByRole('button', { name: 'Shush' }).click()
+    await page.getByRole('toolbar', { name: 'Sound tags' }).getByRole('button', { name: 'Shush' }).click()
     await page.keyboard.insertText(` ${words[1]}`)
     await expect(editor(page)).toHaveText(words.join(' [shush] '))
-    await page.getByRole('tab', { name: 'What the model receives' }).click()
+    await page.getByRole('tab', { name: 'Model input' }).click()
     await expect(page.getByRole('tabpanel')).toContainText('[shush]')
     await generate(page, 'shush')
     const [plain, shush] = ['plain', 'shush'].map((name) => readWav(app.clip(`${name}.wav`)))
@@ -121,7 +121,7 @@ test.describe('sound tags', () => {
 
     await choose(model(page, 'Phonon'))
     await page.getByRole('tab', { name: 'Text check' }).click()
-    await expect(page.getByRole('tabpanel')).toContainText('Phonon 31M has no “shush” sound, so it is left out.')
+    await expect(page.getByRole('tabpanel')).toContainText('This model skips [shush]')
     await generate(page, 'left out')
     expectWords(app.clip('left out.wav'), words.join(' '), 0.1)
   })
@@ -134,10 +134,10 @@ test.describe('Chatterbox in trouble', () => {
   test('loading a large model is stopped at once, and works the next time', async ({ page }) => {
     await choose(model(page, 'Chatterbox'))
     await write(page, 'Good morning.')
-    await page.getByRole('button', { name: 'Generate' }).click()
-    await expect(page.getByText('Loading the model')).toBeVisible()
-    await page.getByRole('button', { name: 'Cancel' }).click()
-    await expect(page.getByText('Stopped. Nothing was saved.')).toBeVisible({ timeout: 1000 })
+    await page.getByRole('button', { name: 'Generate', exact: true }).click()
+    await expect(page.getByText('Loading model…')).toBeVisible()
+    await page.getByRole('button', { name: 'Stop', exact: true }).click()
+    await expect(page.getByText('Stopped. Nothing saved.')).toBeVisible({ timeout: 1000 })
     await generate(page, 'morning')
   })
 
@@ -162,9 +162,9 @@ test.describe('Phonon in trouble', () => {
     await page.getByRole('slider', { name: 'Length limit' }).fill('0.5')
     await write(page, 'Red. Green. Blue. Black. White. Brown. Gold. Grey.') // takes long for so few letters
     await generate(page, 'cut off')
-    await expect(page.getByText('Words may be missing in this clip. Listen to it, and make it again if they are.')).toBeVisible()
+    await expect(page.getByText('Words may be missing in this clip')).toBeVisible()
     await expect(page.getByRole('region', { name: 'Player' })).toContainText('Words may be missing')
-    await expect(page.getByRole('region', { name: 'History' })).toContainText('words may be missing')
+    await expect(page.getByRole('region', { name: 'History' })).toContainText('Words may be missing')
   })
 })
 
@@ -175,7 +175,7 @@ test.describe('numbers', () => {
     await choose(model(page, 'Supertonic'))
     await page.getByLabel('Language', { exact: true }).selectOption('German')
     await write(page, 'Am 3. Mai kommen 25 Gäste, und das Essen kostet 340 Euro.')
-    await page.getByRole('tab', { name: 'What the model receives' }).click()
+    await page.getByRole('tab', { name: 'Model input' }).click()
     await expect(page.getByRole('tabpanel')).toHaveText('Am dritten Mai kommen fünfundzwanzig Gäste, und das Essen kostet dreihundertvierzig Euro.')
     await generate(page, 'zahlen')
     expectWords(app.clip('zahlen.wav'), 'Am 3. Mai kommen 25 Gäste, und das Essen kostet 340 Euro.', 0.1, 'de')

@@ -77,7 +77,7 @@ type Checker struct {
 func Open(file string, read func() (core.Machine, error)) (*Checker, error) {
 	m, err := read()
 	if err != nil {
-		return nil, core.Userf(err, "The memory and processor of this computer could not be read.")
+		return nil, core.Userf(err, "Couldn't read this computer's memory and processor. Open the app again.")
 	}
 	c := &Checker{file: file, read: read, features: m.Features}
 	if err := store.ReadJSON(file, &c.rec); err != nil {
@@ -118,7 +118,7 @@ func (c *Checker) open(h hardware) {
 }
 
 func (c *Checker) save() error {
-	return store.SaveError(store.WriteJSON(c.file, c.rec), "the speed test results", filepath.Dir(c.file))
+	return store.SaveError(store.WriteJSON(c.file, c.rec), filepath.Dir(c.file))
 }
 
 // Machine reads the present state of the computer.
@@ -135,7 +135,7 @@ func (c *Checker) Changed() bool {
 func (c *Checker) Recheck() (core.Machine, error) {
 	m, err := c.read()
 	if err != nil {
-		return m, core.Userf(err, "The memory and processor of this computer could not be read.")
+		return m, core.Userf(err, "Couldn't read the memory and processor. Try again.")
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()

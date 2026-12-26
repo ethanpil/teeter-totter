@@ -70,7 +70,7 @@ func (c *Catalog) check(ctx context.Context, path string, f core.File) (bool, er
 		return false, ctx.Err()
 	}
 	if err != nil {
-		return false, core.Userf(err, "The file %s cannot be read.", path)
+		return false, core.Userf(err, "Can't read %s. Check its permissions.", path)
 	}
 	c.remember(path, record{before.Size(), before.ModTime().UnixNano(), sum})
 	c.saveRecords()

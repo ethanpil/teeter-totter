@@ -36,5 +36,5 @@ export function closeGap(edit: Edit, text: string): Edit {
 export function fixHint(issue: Issue): string {
   if (issue.count < 2) return ''
   const places = issue.more.length + 1
-  return places < issue.count ? `Changes the first ${places} places.` : `Changes all ${places} places.`
+  return places < issue.count ? `Changes the first ${places} places` : `Changes all ${places} places`
 }

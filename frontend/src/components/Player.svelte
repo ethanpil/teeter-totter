@@ -16,27 +16,21 @@
   /** While a clip is made, this part of the screen is about that clip, unless an older one is heard. */
   const making = $derived(jobs.busy && !player.playing)
   const canPlay = $derived(live !== null || (!making && clip !== undefined && !clip.missing))
-  const playTip = $derived.by(() => {
-    if (playing) return 'Pause'
-    return making && !live ? 'There is no sound to hear yet. You can play older clips from the history.' : 'Play'
-  })
   const parts = $derived(clip?.sections ?? [])
   const fixed = $derived(workspace.models.find((m) => m.spec.id === clip?.request.model)?.spec.capabilities.fixed)
   const redoTip = $derived.by(() => {
-    if (!player.section?.part.canRedo) return 'The sound of this part was not kept, so it cannot be replaced.'
-    return fixed
-      ? `${clip?.modelName} always says the same words the same way. Teach a pronunciation first, then make this part again to hear it.`
-      : 'Make only this part again. The rest of the clip stays the same.'
+    if (!player.section?.part.canRedo) return "This clip's parts weren't saved"
+    return fixed ? 'This model never varies. Add a pronunciation first.' : ''
   })
 
   const progress = $derived.by(() => {
-    if (!job) return 'Starting'
-    if (jobs.cancelling) return 'Stopping'
+    if (!job) return 'Starting…'
+    if (jobs.cancelling) return 'Stopping…'
     return job.group ? `${compare.progress}. ${jobStep(job)}` : jobStep(job)
   })
   const remaining = $derived.by(() => {
     const left = job?.group ? compare.remaining : job?.state === 'running' && job.remainSecs >= 0 ? job.remainSecs : undefined
-    return left === undefined ? '' : `about ${duration(left)} left`
+    return left === undefined ? '' : `About ${duration(left)} left`
   })
 
   let loud = 1
@@ -53,10 +47,7 @@
       <span>{remaining}</span>
     {:else if clip}
       <strong>{clip.name}</strong>
-      <span>{clip.modelName}{clip.voiceName ? `, ${clip.voiceName}` : ''}{clip.partial ? ', stopped early' : ''}</span>
-    {:else}
-      <strong>No clip yet</strong>
-      <span>Your clips appear here</span>
+      <span>{[clip.modelName, clip.voiceName, clip.partial && 'Stopped early'].filter(Boolean).join(' · ')}</span>
     {/if}
   </div>
 
@@ -66,8 +57,7 @@
       class="tt-play"
       aria-disabled={!canPlay}
       aria-label={playing ? 'Pause' : 'Play'}
-      onclick={() => canPlay && player.toggle()}
-      {@attach tip(playTip)}><Icon name={playing ? 'pause' : 'play'} size={22} /></button
+      onclick={() => canPlay && player.toggle()}><Icon name={playing ? 'pause' : 'play'} size={22} /></button
     >
     {#if jobs.busy}
       <div class="making">
@@ -116,25 +106,21 @@
   <div class="part">
     {#if jobs.busy && player.playing}
       <span class="words">Playing {clip?.name}</span>
-    {:else if jobs.busy}
-      <span>{job ? `${duration(job.audioSecs)} of sound so far` : ''}</span>
-    {:else if clip?.missing}
-      <span class="warn">This file was moved or deleted outside the app.</span>
-    {:else if player.section}
+    {:else if !jobs.busy && clip?.missing}
+      <span class="warn">File not found</span>
+    {:else if !jobs.busy && player.section}
       {const { index, part } = $derived(player.section)}
-      <span class="where">Part {index + 1} of {parts.length}</span>
+      {#if parts.length > 1}<span class="where">Part {index + 1} of {parts.length}</span>{/if}
       {#if part.incomplete}
-        <span class="warn" {@attach tip('The model lost its way here. Listen to this part, and make it again if something is missing.')}>
-          <Icon name="warning" size={12} />Words may be missing
-        </span>
+        <span class="warn"><Icon name="warning" size={12} />Words may be missing</span>
       {/if}
       <span class="words">{part.text}</span>
       <button
         type="button"
-        class="btn btn-sm btn-soft"
-        disabled={!part.canRedo}
-        onclick={() => jobs.redo(clip!, index)}
-        {@attach tip(redoTip)}><Icon name="arrowRepeat" size={12} />Make this part again</button
+        class={['btn btn-sm btn-soft', { disabled: !part.canRedo }]}
+        aria-disabled={!part.canRedo}
+        onclick={() => part.canRedo && jobs.redo(clip!, index)}
+        {@attach tip(redoTip)}><Icon name="arrowRepeat" size={12} />Regenerate part</button
       >
     {/if}
   </div>

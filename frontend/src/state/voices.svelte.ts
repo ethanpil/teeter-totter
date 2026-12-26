@@ -15,7 +15,7 @@ export class Voices {
       this.problem = undefined
     } catch (e) {
       console.warn('The cloned voices could not be read:', e)
-      this.problem = problem(e, 'Your voices could not be read.')
+      this.problem = problem(e, "Couldn't load your voices")
     }
   }
 
@@ -24,7 +24,7 @@ export class Voices {
   }
 
   async rename(v: ClonedVoice, name: string): Promise<boolean> {
-    const renamed = await ui.try('The voice could not be renamed', () => api.voices.rename(v.id, name))
+    const renamed = await ui.try("Couldn't rename the voice", () => api.voices.rename(v.id, name))
     if (renamed) await this.load()
     return renamed !== undefined
   }
@@ -33,7 +33,7 @@ export class Voices {
     try {
       await api.voices.remove(v.id)
     } catch (e) {
-      ui.fail(e, 'The voice could not be deleted')
+      ui.fail(e, "Couldn't delete the voice")
       return false
     }
     await this.load()

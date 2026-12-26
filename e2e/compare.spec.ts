@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import fs from 'node:fs'
-import { choose, expect, fixSeed, generate, model, restart, test, voice, write } from './app.ts'
+import { choose, expect, fixSeed, generate, model, open, restart, test, voice, write } from './app.ts'
 import { cloning, have, kokoro, piper, qwen } from './models.ts'
 import { addVoice, openSound, openTake, readAloud, save, usePocket } from './own-voice.ts'
 import { level, readWav } from './sound.ts'
@@ -63,12 +63,28 @@ test('stopping keeps the clips that are finished', async ({ page, app }) => {
   await collect(page, 'Piper', 'Kokoro')
   await button(page, 'Make the clips').click()
   await expect(button(page, 'Play choice 1')).toBeVisible({ timeout: 2 * 60_000 })
-  await expect(card(page, 2)).toContainText(/Making part/)
+  await expect(card(page, 2)).toContainText(/Generating part/)
   const start = Date.now()
   await button(page, 'Stop').click()
   await expect(button(page, 'Make 1 clip')).toBeVisible()
   expect(Date.now() - start).toBeLessThan(3000)
   expect(fs.readdirSync(app.history).some((f) => f.startsWith('Piper'))).toBe(true)
+})
+
+test('a crash in the middle leaves every clip on its card', async ({ page, app }) => {
+  await write(page, 'A rather long sentence keeps the slow model busy for a while, so that there is time to stop it. '.repeat(12))
+  await collect(page, 'Piper', 'Kokoro')
+  await button(page, 'Make the clips').click()
+  await expect(card(page, 2)).toContainText(/Generating part [2-9]/, { timeout: 2 * 60_000 })
+  await page.goto('about:blank')
+  await app.crash()
+  await app.start()
+  await open(page, app)
+  await openPane(page)
+  await expect(button(page, 'Play choice 1')).toBeVisible()
+  await expect(card(page, 2)).toContainText('Stopped early')
+  await expect(button(page, 'Play choice 2')).toBeVisible()
+  await expect(button(page, 'Make 1 clip')).toBeVisible()
 })
 
 test.describe('with an own voice and the largest model', () => {

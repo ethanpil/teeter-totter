@@ -45,7 +45,7 @@ func (s *SystemService) Info() AppInfo {
 func (s *SystemService) Machine() (core.Machine, error) {
 	m, err := s.a.fit.Machine()
 	if err != nil {
-		return m, core.Userf(err, "The memory and processor of this computer could not be read.")
+		return m, core.Userf(err, "Couldn't read this computer's memory and processor")
 	}
 	s.a.announce.Do(func() {
 		if s.a.fit.Changed() {
@@ -71,7 +71,7 @@ type TextFile struct {
 
 // OpenText shows the open dialog; nil means it was closed. Markdown symbols are removed.
 func (s *SystemService) OpenText() (*TextFile, error) {
-	path, err := s.a.shell.OpenFile("Open a text file", "Text files", "*.txt;*.text;*.md;*.markdown")
+	path, err := s.a.shell.OpenFile("Open file", "Text files", "*.txt;*.text;*.md;*.markdown")
 	if err != nil || path == "" {
 		return nil, err
 	}
@@ -87,7 +87,7 @@ func (s *SystemService) ReadText(path string) (*TextFile, error) {
 	case ".md", ".markdown":
 		markdown = true
 	default:
-		return nil, core.Userf(nil, "Only text files (.txt and .md) can be opened.")
+		return nil, core.Userf(nil, "Use a .txt or .md file")
 	}
 	b, err := readLimited(path)
 	if err != nil {
@@ -107,19 +107,19 @@ func readLimited(path string) ([]byte, error) {
 	name := filepath.Base(path)
 	st, err := os.Stat(path)
 	if err != nil {
-		return nil, core.Userf(err, "%s could not be opened.", name)
+		return nil, core.Userf(err, "Check that %s still exists and try again", name)
 	}
 	if !st.Mode().IsRegular() {
-		return nil, core.Userf(nil, "%s is not a file.", name)
+		return nil, core.Userf(nil, "Use a .txt or .md file")
 	}
 	f, err := os.Open(path)
 	if err != nil {
-		return nil, core.Userf(err, "%s could not be opened.", name)
+		return nil, core.Userf(err, "Can't read %s. Check its permissions.", name)
 	}
 	defer f.Close()
 	b, err := io.ReadAll(io.LimitReader(f, maxTextFile+1))
 	if err != nil {
-		return nil, core.Userf(err, "%s could not be read.", name)
+		return nil, core.Userf(err, "Can't read %s. Check its permissions.", name)
 	}
 	if len(b) > maxTextFile {
 		return nil, core.Userf(nil, "%s is larger than %s. Split it into smaller files.", name, core.Size(maxTextFile))
@@ -131,7 +131,7 @@ func readLimited(path string) ([]byte, error) {
 func (s *SystemService) OpenLink(address string) error {
 	u, err := url.Parse(address)
 	if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil {
-		return core.Userf(err, "This link cannot be opened. Only https addresses are allowed.")
+		return core.Userf(err, "Only https links can be opened")
 	}
 	return s.a.shell.OpenURL(u.String())
 }

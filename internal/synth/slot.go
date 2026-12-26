@@ -20,7 +20,7 @@ type slot struct {
 	mu     sync.Mutex
 	engine core.Engine
 	key    engineKey
-	base   uint64 // memory of the app before the model was loaded
+	base   uint64 // memory of the app before the last model was loaded
 }
 
 // engineKey says what an engine was loaded for. A description that was read
@@ -67,6 +67,13 @@ func (s *slot) memory() int64 {
 	return max(0, int64(now)-int64(base))
 }
 
+// added is how much of the app's memory use came with the last loaded model.
+func (s *slot) added(use uint64) int64 {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return max(0, int64(use)-int64(s.base))
+}
+
 func (s *slot) holds(k engineKey) bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -96,6 +103,7 @@ func (s *slot) load(ctx context.Context, o core.LoadOptions, t core.EngineType) 
 	})
 	if err != nil {
 		sysinfo.ReleaseMemory() // whatever a failed attempt left behind
+		s.changed(o.Spec.ID)    // perhaps a file is gone
 		return nil, 0, err
 	}
 	s.mu.Lock()
@@ -113,6 +121,9 @@ func (s *slot) speak(ctx context.Context, in core.Input, emit func([]float32) er
 		tr, err = s.engine.Speak(ctx, in, emit)
 		return err
 	})
+	if err != nil && ctx.Err() == nil {
+		s.changed(s.key.spec.ID) // perhaps a file is gone
+	}
 	if _, crashed := err.(*panicError); crashed {
 		s.unload()
 	}

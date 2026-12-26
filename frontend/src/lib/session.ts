@@ -1,4 +1,4 @@
-import { capital, sentenceList } from './format'
+import { sentenceList } from './format'
 import {
   closestVoice,
   controlDefault,
@@ -225,33 +225,16 @@ export function shares(blend: VoiceMix[]): VoiceMix[] {
 }
 
 /**
- * Short sentences about what the person had set that the new model cannot use.
- * Nothing is lost: it all comes back with a model that can.
+ * What changes with the new model that the settings on the screen do not show.
+ * Nothing is lost: it all comes back with a model that can use it.
  */
 export function switchNotes(s: Session, from: Spec, to: Spec, cloneName = ''): string[] {
   const notes: string[] = []
-  const mem = memoryOf(s, from.id)
-  const kept: string[] = []
-  if (cloneOf(s, from) && !to.capabilities.cloning) kept.push(`your voice ${cloneName}`.trim())
-  if (designsVoice(from, mem.variant)) {
-    if (mem.description.trim() && !to.variants.some((v) => designsVoice(to, v.id))) kept.push('voice description')
-  } else if (mem.instruction.trim() && from.capabilities.instructions && !to.capabilities.instructions) kept.push('instructions')
-  if (isBlending(from, mem) && !to.capabilities.blend) kept.push('voice blend')
-  const controls = from.controls.filter((c) => (c.shared === 'speed' ? s.speed !== null : mem.controls[c.id] !== undefined))
-  for (const c of controls) if (!to.controls.some((t) => t.id === c.id || (c.shared && t.shared === c.shared))) kept.push(c.label.toLowerCase())
-  if (mem.seed !== null && from.capabilities.seed && !to.capabilities.seed) kept.push('seed')
-  if (kept.length) notes.push(keptNote(kept, to.name))
-
+  if (cloneOf(s, from) && !to.capabilities.cloning) notes.push(`${to.name} can't use your voice ${cloneName}`.trim())
   if (matchLanguage(to, s.language, '') === undefined) {
-    const wanted = languageName(from, s.language)
-    notes.push(`${wanted}: not available in ${to.name}, so ${languageName(to, to.defaultLanguage)} is used.`)
+    notes.push(`${languageName(from, s.language)} isn't available. Using ${languageName(to, to.defaultLanguage)}.`)
   }
   return notes
-}
-
-function keptNote(kept: string[], user: string): string {
-  const it = kept.length > 1 || kept[0] === 'instructions' ? 'them' : 'it'
-  return `${capital(sentenceList(kept))}: kept, but ${user} does not use ${it}.`
 }
 
 /** The same as switchNotes for two versions of a model. A style is not a voice, so neither takes over the words of the other. */
@@ -260,8 +243,8 @@ export function variantNotes(s: Session, spec: Spec, from: string, to: string): 
   if (designsVoice(spec, from) === designs) return []
   const { instruction, description } = memoryOf(s, spec.id)
   const label = findVariant(spec, to)?.label ?? to
-  if (designs) return instruction.trim() ? [keptNote(['instructions'], label)] : []
-  return description.trim() ? [keptNote(['voice description'], label)] : []
+  const kept = designs ? instruction.trim() && 'Speaking style' : description.trim() && 'Voice description'
+  return kept ? [`${kept}: kept, but ${label} does not use it.`] : []
 }
 
 /** Names the voice or voices that will speak. */

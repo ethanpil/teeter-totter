@@ -14,10 +14,6 @@ import (
 
 func TestMedia(t *testing.T) {
 	a, _ := newTestApp(t)
-	a.samples = t.TempDir()
-	write(t, filepath.Join(a.samples, "piper", "laugh one.mp3"), "ha ha")
-	write(t, filepath.Join(filepath.Dir(a.samples), "secret.mp3"), "secret")
-
 	body := make([]byte, maxRange+1000)
 	for i := range body {
 		body[i] = byte(i * 7)
@@ -55,8 +51,6 @@ func TestMedia(t *testing.T) {
 		{"backwards", "GET", url, "bytes=5-4", 416, -1, 0, "bytes */2098152"},
 		{"unknown clip", "GET", "/media/ffff/1.wav", "", 404, -1, 0, ""},
 		{"post", "POST", url, "", 405, -1, 0, ""},
-		{"no folder listing", "GET", "/samples/piper", "", 404, -1, 0, ""},
-		{"sample outside", "GET", "/samples/../secret.mp3", "", 404, -1, 0, ""},
 		{"page", "GET", "/index.html", "", 418, -1, 0, ""},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -74,11 +68,5 @@ func TestMedia(t *testing.T) {
 				t.Fatalf("wrong body, %d bytes", w.Body.Len())
 			}
 		})
-	}
-
-	w := httptest.NewRecorder()
-	h.ServeHTTP(w, httptest.NewRequest("GET", "/samples/piper/laugh%20one.mp3", nil))
-	if w.Code != 200 || w.Body.String() != "ha ha" || w.Header().Get("Content-Type") != "audio/mpeg" {
-		t.Error("sample:", w.Code, w.Body, w.Header())
 	}
 }

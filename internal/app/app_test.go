@@ -109,7 +109,7 @@ func TestTermsComeBeforeTheDownload(t *testing.T) {
 	if err != nil || st.TermsAccepted || len(st.Fit) != 1 {
 		t.Fatalf("%+v %v", st, err)
 	}
-	wantUserError(t, a.Models.Download("strict", choice), "accept the terms")
+	wantUserError(t, a.Models.Download("strict", choice), "Accept the terms")
 	if err := errors.Join(a.Models.AcceptTerms("strict"), a.Models.AcceptTerms("strict")); err != nil {
 		t.Fatal(err)
 	}
@@ -178,7 +178,7 @@ func TestDownloadsAndMovingExcludeEachOther(t *testing.T) {
 	asked := false
 	shell.during = func() { asked = true }
 	_, err := a.Settings.ChooseModelsFolder(true)
-	wantUserError(t, err, "being downloaded")
+	wantUserError(t, err, "Wait for the download")
 	if asked {
 		t.Error("asked for a folder in vain")
 	}
@@ -194,7 +194,7 @@ func TestDownloadsAndMovingExcludeEachOther(t *testing.T) {
 		}
 	}
 	_, err = a.Settings.ChooseModelsFolder(true)
-	wantUserError(t, err, "being downloaded")
+	wantUserError(t, err, "Wait for the download")
 	if a.catalog.ModelsDir() != before {
 		t.Error("the folder changed under a download")
 	}
@@ -234,7 +234,7 @@ func TestReadText(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name, want := range map[string]string{
-		"big.txt": "larger than", "folder.txt": "not a file", "gone.txt": "could not be opened", "x.docx": "Only text files",
+		"big.txt": "larger than", "folder.txt": "Use a .txt", "gone.txt": "gone.txt still exists", "x.docx": "Use a .txt",
 	} {
 		_, err := a.System.ReadText(filepath.Join(dir, name))
 		wantUserError(t, err, want)

@@ -34,7 +34,7 @@ type Recordings[Voice any] struct {
 func (r *Recordings[Voice]) Voice(ctx context.Context, clone *core.Clone, pcm []float32) (v Voice, note string, err error) {
 	encoder := r.encoder()
 	if encoder == nil {
-		return v, "", core.Userf(nil, "%s cannot copy voices in this version. Choose one of its ready-made voices.", r.Options.Spec.Name)
+		return v, "", core.Userf(nil, "%s can't clone voices. Choose a ready-made voice.", r.Options.Spec.Name)
 	}
 	key := recordingKey(r.Name, encoder.SHA256, pcm)
 	file := filepath.Join(clone.CacheDir, fmt.Sprintf("%s-%.16s.bin", r.Name, encoder.SHA256))
@@ -72,7 +72,7 @@ func (r *Recordings[Voice]) encoder() *core.File {
 func (r *Recordings[Voice]) encode(ctx context.Context, path string, pcm []float32) (stored []byte, err error) {
 	file, err := r.Options.File(path)
 	if err != nil {
-		return nil, core.Userf(err, "Your own voices need one more download for %s. Choose the voice again to see it.", r.Options.Spec.Name)
+		return nil, core.Userf(err, "%s needs one more download for voice cloning. Choose the voice again.", r.Options.Spec.Name)
 	}
 	sysinfo.ReleaseMemory() // the encoder can be as large as the model
 	encoder, err := ort.Open(ctx, file, ort.Options{Threads: r.Options.Threads})

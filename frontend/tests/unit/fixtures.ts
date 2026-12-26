@@ -25,11 +25,11 @@ export function model(id: string, spec: Partial<Spec>, status: Partial<Model> = 
       languages: [{ code: 'en-US', name: 'English (US)' }], defaultLanguage: 'en-US',
       capabilities: { cloning: false, instructions: false, voiceDesign: false, phonemes: false, blend: false, seed: false, fixed: false, streaming: false },
       controls: [], tags: [], tips: [], voices: [], sources: {}, files: [], options: {}, custom: false,
-      variants: [{ id: 'full', label: 'Full quality', help: '', peakMemoryMB: 100, rtf: 0.5, recommended: true, languages: [], needs: [], defaults: {} }],
+      variants: [{ id: 'full', label: 'Full', help: '', peakMemoryMB: 100, rtf: 0.5, recommended: true, languages: [], needs: [], defaults: {} }],
       chunk: { target: 300, max: 400, gap: 0.2 },
       ...spec,
     },
-    fit: {}, measured: {}, bestVariant: '', installed: [], diskBytes: 0, bundled: false, termsAccepted: false, loaded: false, problem: '',
+    fit: {}, measured: {}, bestVariant: '', installed: [], partial: {}, diskBytes: 0, bundled: false, termsAccepted: false, loaded: false, problem: '',
     tagNames: [],
     ...status,
   } // prettier-ignore
@@ -58,7 +58,7 @@ export const supertonic = model('supertonic', {
   languages: [{ code: 'en', name: 'English' }, { code: 'de', name: 'German' }],
   defaultLanguage: 'en',
   capabilities: { ...can, seed: true },
-  controls: [speed(0.7, 1.5), { ...slider('steps', 'Quality steps', 8, 1), min: 5, max: 12 }],
+  controls: [speed(0.7, 1.5), { ...slider('steps', 'Steps', 8, 1), min: 5, max: 12 }],
   tags: [{ id: 'laugh', text: '<laugh>', label: 'Laugh', tip: '', tested: true }],
   voices: [voice('F1', 'female', [], { default: true }), voice('M1', 'male', [])],
 }, { tagNames: ['laugh', 'laughs'] }) // prettier-ignore
@@ -75,5 +75,5 @@ export const qwen = model('qwen', {
 
 export const settings: Settings = {
   theme: 'auto', modelsDir: '', historyDir: '', format: 'mp3', mp3Bitrate: 128, tidy: true, keepTags: false, autoplay: false, threads: 0,
-  checkUpdates: false, hideNonCommercial: false, keepSections: true, keepSilence: false, noGaps: false, pronunciations: [], acceptedTerms: [], firstRunDone: true,
+  checkUpdates: false, hideNonCommercial: false, keepSections: true, keepSilence: false, noGaps: false, pronunciations: [], acceptedTerms: [], firstRunDone: true, debugTab: false,
 } // prettier-ignore

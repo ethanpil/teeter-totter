@@ -16,7 +16,7 @@ interface ClipParts {
 /** How fast each model speaks and works, and how much memory it takes. */
 const figures: Record<string, { pace: number; rtf: number; memory: number }> = {
   kitten: { pace: 1, rtf: 0.24, memory: 171 },
-  piper: { pace: 1.08, rtf: 0.11, memory: 278 },
+  piper: { pace: 1.08, rtf: 0.11, memory: 290 },
   kokoro: { pace: 0.94, rtf: 0.6, memory: 585 },
 }
 

@@ -15,17 +15,18 @@
   const problems = $derived(result?.issues.length ?? 0)
   const tabs = $derived<{ id: PanelTab; label: string; count?: number }[]>([
     { id: 'check', label: 'Text check', count: problems },
-    { id: 'preview', label: 'What the model receives' },
-    { id: 'debug', label: 'Debug' },
+    { id: 'preview', label: 'Model input' },
+    ...(workspace.settings.debugTab ? [{ id: 'debug' as const, label: 'Debug' }] : []),
   ])
+  const chosen = $derived(tabs.some((t) => t.id === ui.layout.panelTab) ? ui.layout.panelTab : 'check')
 
   function choose(tab: PanelTab) {
-    ui.layout.panelOpen = tab !== ui.layout.panelTab || !ui.layout.panelOpen
+    ui.layout.panelOpen = tab !== chosen || !ui.layout.panelOpen
     ui.layout.panelTab = tab
   }
 
   function onkeydown(e: KeyboardEvent) {
-    const at = tabs.findIndex((t) => t.id === ui.layout.panelTab)
+    const at = tabs.findIndex((t) => t.id === chosen)
     const to = { ArrowRight: at + 1, ArrowLeft: at - 1 }[e.key]
     if (to === undefined) return
     e.preventDefault()
@@ -35,20 +36,19 @@
   }
 
   const estimate = $derived.by(() => {
-    if (!result || !workspace.draft.text.trim()) return 'Length, time and file size appear here when there is text.'
-    const parts = [`${duration(result.audioSecs)} of speech`]
-    if (result.spentSecs >= 0) parts.push(`about ${duration(result.spentSecs)} to make${result.measured ? '' : ' (estimate)'}`)
-    const kept = result.workBytes - result.fileBytes
-    parts.push(bytes(result.fileBytes) + (kept > 0 ? `, plus ${bytes(kept)} for its parts` : ''))
+    if (!result || !workspace.draft.text.trim()) return ''
+    const parts = [`About ${duration(result.audioSecs)} long`]
+    if (result.spentSecs >= 0) parts.push(`about ${duration(result.spentSecs)} to generate`)
+    parts.push(bytes(result.fileBytes))
     return parts.join(' · ')
   })
 </script>
 
-<section class="tt-panel" aria-label="Text check and details">
+<section class="tt-panel" aria-label="Text check and model input">
   <div class="tt-tabs">
-    <div role="tablist" aria-label="Text check and details" tabindex="-1" {onkeydown}>
+    <div role="tablist" aria-label="Text check and model input" tabindex="-1" {onkeydown}>
       {#each tabs as t (t.id)}
-        {const selected = $derived(ui.layout.panelTab === t.id)}
+        {const selected = $derived(chosen === t.id)}
         <button
           type="button"
           role="tab"
@@ -81,14 +81,13 @@
       id="{id}-panel"
       role="tabpanel"
       tabindex="0"
-      aria-labelledby="{id}-{ui.layout.panelTab}"
+      aria-labelledby="{id}-{chosen}"
       style:height="{height}px"
     >
-      {#if ui.layout.panelTab === 'check'}
+      {#if chosen === 'check'}
         <IssueList {result} text={checker.text} error={checker.error} empty={!workspace.draft.text.trim()} />
-      {:else if ui.layout.panelTab === 'preview'}
-        {#if result?.preview}<p class="tt-preview">{result.preview}</p>
-        {:else}<p class="tt-empty">The exact text for the model appears here once there is something to say.</p>{/if}
+      {:else if chosen === 'preview'}
+        {#if result?.preview}<p class="tt-preview">{result.preview}</p>{/if}
       {:else}
         <DebugReport report={jobs.report} />
       {/if}
@@ -97,7 +96,7 @@
   <p class="tt-estimate">
     {estimate}
     {#if result && !result.fits}
-      <strong><Icon name="warning" size={12} />Needs {bytes(result.workBytes)}, only {bytes(result.freeBytes)} free</strong>
+      <strong><Icon name="warning" size={12} />Needs {bytes(result.workBytes)} · {bytes(result.freeBytes)} free</strong>
     {/if}
   </p>
 </section>

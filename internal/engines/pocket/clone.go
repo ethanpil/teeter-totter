@@ -59,16 +59,16 @@ func (c *cloner) load(file string, r recording) ([]float32, error) {
 	pcm, err := readWAV(file, c.bundle.SampleRate)
 	if err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
-			return nil, core.Userf(err, "The recording of this voice is missing. Make the voice again.")
+			return nil, core.Userf(err, "The recording is missing. Add the voice again.")
 		}
-		return nil, core.Userf(err, "The recording of this voice could not be read. Make the voice again.")
+		return nil, core.Userf(err, "The recording can't be read. Add the voice again.")
 	}
 	pcm = shorten(pcm, c.bundle.SampleRate, r.seconds)
 	if r.tidyEnd {
 		pcm = endOnPause(pcm, c.bundle.SampleRate)
 	}
 	if len(pcm) == 0 {
-		return nil, core.Userf(nil, "The recording of this voice is empty. Make the voice again.")
+		return nil, core.Userf(nil, "The recording is empty. Add the voice again.")
 	}
 	frame := c.bundle.SamplesPerFrame
 	return append(slices.Clip(pcm), make([]float32, (frame-len(pcm)%frame)%frame)...), nil

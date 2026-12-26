@@ -104,12 +104,11 @@ func (w *wordChecker) address(from, to int) bool {
 	if kind == fileName {
 		return true
 	}
-	is := core.Issue{Kind: kindAwkward, Severity: info, Fix: "Remove it"}
+	is := core.Issue{Kind: kindAwkward, Severity: info, Fix: "Remove"}
 	if w.o.Tidy && w.lang.english() {
-		is.Message = fmt.Sprintf("This address is read as “%s”.", clip(speakAddress(raw, kind), 60))
+		is.Message = fmt.Sprintf("Read as “%s”", clip(speakAddress(raw, kind), 60))
 	} else {
-		is.Severity = warning
-		is.Message = "Addresses are read letter by letter or as odd words. Say it in your own words instead."
+		is.Severity, is.Message = warning, "Address may be misread"
 	}
 	w.add("address:"+raw, from, from+len(raw), is)
 	return true
@@ -150,9 +149,9 @@ func (w *wordChecker) capitals(from, to int, word string) {
 		return
 	}
 	is := core.Issue{Kind: kindAwkward, Severity: warning, Fix: "Use small letters", Replace: strings.ToLower(word),
-		Message: "Words in capitals may be spelled out letter by letter, and do not sound louder."}
+		Message: "Capitals may be spelled out"}
 	if w.english && w.o.Tidy {
-		is.Severity, is.Message = info, "Words in capitals are read like any other word, not louder."
+		is.Severity, is.Message = info, "Capitals don't add emphasis"
 	}
 	if strings.HasPrefix(is.Replace, "i'") {
 		is.Replace = "I" + is.Replace[1:]
@@ -166,11 +165,11 @@ func (w *wordChecker) lookUp(from, to int, word string) {
 	}
 	w.misses++
 	is := core.Issue{Kind: kindPronunciation, Severity: info,
-		Message: fmt.Sprintf("“%s” is not in the dictionary, so the voice will guess. Listen to it, and teach the pronunciation if it sounds wrong.", word)}
+		Message: fmt.Sprintf("“%s” may be mispronounced", word)}
 	key := "word:" + strings.ToLower(word)
 	if !w.unknown[key] {
 		if len(w.unknown) == maxUnknownWords {
-			is.Message = "More words are not in the dictionary."
+			is.Message = "More words may be mispronounced"
 			key = "words"
 		} else {
 			w.unknown[key] = true

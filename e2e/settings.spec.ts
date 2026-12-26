@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import fs from 'node:fs'
 import path from 'node:path'
-import { choose, expect, generate, model, restart, test, write, type App } from './app.ts'
+import { choose, expect, generate, model, quiet, restart, test, write, type App } from './app.ts'
 import { piper } from './models.ts'
 
 const settings = (page: Page) => page.getByRole('dialog', { name: 'Settings' })
@@ -27,14 +27,14 @@ test('the theme follows the system until one is chosen', async ({ page, app }) =
 
 test('switches reach the text and the file', async ({ page, app }) => {
   await write(page, 'It cost $5.')
-  await page.getByRole('tab', { name: 'What the model receives' }).click()
+  await page.getByRole('tab', { name: 'Model input' }).click()
   await expect(page.getByRole('tabpanel')).toHaveText('It cost five dollars.')
   await openSettings(page, 'General')
-  await settings(page).getByLabel('Tidy English text before speaking').uncheck()
-  await settings(page).getByLabel('Shorten the silence around each part').uncheck()
-  await settings(page).getByLabel('Leave a short pause between parts').uncheck()
+  await settings(page).getByLabel('Tidy text').uncheck()
+  await settings(page).getByLabel('Trim silence').uncheck()
+  await settings(page).getByLabel('Pause between parts').uncheck()
   await settings(page).getByRole('tab', { name: 'Files and folders' }).click()
-  await settings(page).getByLabel('File format').selectOption('MP3, small files')
+  await settings(page).getByLabel('File format').selectOption('MP3 · Small files')
   await settings(page).getByLabel('MP3 quality').selectOption('64 kbps')
   await expect.poll(() => saved(app)).toMatchObject({ tidy: false, keepSilence: true, noGaps: true, format: 'mp3', mp3Bitrate: 64 })
   await page.keyboard.press('Escape')
@@ -46,6 +46,21 @@ test('switches reach the text and the file', async ({ page, app }) => {
   expect(file.includes(Buffer.from('Kitten TTS 2 Nano', 'utf16le'))).toBe(true)
 })
 
+test.describe('without the switch for testers', () => {
+  test.use({ before: { settings: { ...quiet, debugTab: false } } })
+
+  test('the debug report comes with its switch, also after a restart', async ({ page, app }) => {
+    const report = page.getByRole('tab', { name: 'Debug' })
+    await expect(page.getByRole('tab', { name: 'Text check' })).toBeVisible()
+    await expect(report).toHaveCount(0)
+    await openSettings(page, 'About')
+    await settings(page).getByLabel('Debug tab').check()
+    await expect.poll(() => saved(app)).toMatchObject({ debugTab: true })
+    await restart(page, app)
+    await expect(report).toBeVisible()
+  })
+})
+
 test.describe('with another folder', () => {
   test.use({ before: { models: [piper], dialogs: (app) => ({ TT_DIALOG_FOLDER: path.join(app.home, 'Neuer Ordner') }) } })
 
@@ -55,9 +70,9 @@ test.describe('with another folder', () => {
     await write(page, 'Hello.')
     await generate(page, 'before')
     await openSettings(page, 'Files and folders')
-    await settings(page).getByRole('button', { name: 'Choose another folder' }).click()
+    await settings(page).getByRole('button', { name: 'Change folder' }).first().click()
     await expect(settings(page)).toContainText('0 clips')
-    await settings(page).getByRole('button', { name: 'Move to another folder' }).click()
+    await settings(page).getByRole('button', { name: 'Move models' }).click()
     await expect.poll(() => saved(app)).toMatchObject({ historyDir: folder, modelsDir: folder })
     expect(fs.existsSync(path.join(folder, 'piper', piper.voice, `${piper.voice}.onnx`))).toBe(true)
     await expect.poll(() => fs.existsSync(path.join(app.models, 'piper'))).toBe(false) // deleted once the setting is saved
@@ -70,14 +85,25 @@ test.describe('with another folder', () => {
   })
 })
 
+test.describe('with a folder that cannot be used', () => {
+  test.use({ before: { models: [piper], dialogs: () => ({ TT_DIALOG_FOLDER: '/proc/1' }) }, expectedProblems: ["Couldn't change the folder", 'Failed to load resource'] })
+
+  test('models that cannot be moved say why', async ({ page }) => {
+    await openSettings(page, 'Files and folders')
+    await settings(page).getByRole('button', { name: 'Move models' }).click()
+    const problem = page.getByRole('alertdialog', { name: "Couldn't change the folder" })
+    await expect(problem).toHaveAccessibleDescription(/^Can't find \/proc\/1\. Check that its drive is connected\./)
+  })
+})
+
 test('the computer is measured and everything inside is credited', async ({ page, app }) => {
-  await page.getByRole('button', { name: 'Test the speed' }).click()
-  await expect(page.getByText('Measured on this computer.')).toBeVisible({ timeout: 120_000 })
+  await page.getByRole('button', { name: 'Test speed' }).click()
+  await expect(page.getByText(/^10 s clip in \d/)).toBeVisible({ timeout: 120_000 })
   await openSettings(page, 'This computer')
   await expect(settings(page)).toContainText('Processor')
-  await settings(page).getByRole('button', { name: 'Check this computer again' }).click()
-  await settings(page).getByRole('tab', { name: 'Updates and about' }).click()
-  await settings(page).getByRole('button', { name: 'Licences of everything inside' }).click()
+  await settings(page).getByRole('button', { name: 'Check again' }).click()
+  await settings(page).getByRole('tab', { name: 'About' }).click()
+  await settings(page).getByRole('button', { name: 'View licences' }).click()
   const licences = page.getByRole('dialog', { name: 'Licences' })
   for (const name of ['espeak-ng', 'LAME', 'ONNX Runtime', 'svelte']) await expect(licences).toContainText(name)
   expect(app.internet.hits).toEqual([])

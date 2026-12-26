@@ -13,7 +13,7 @@
   let name = $state(dot > 0 ? clip.name.slice(0, dot) : clip.name)
   // svelte-ignore state_referenced_locally
   const ending = dot > 0 ? clip.name.slice(dot) : ''
-  const problem = $derived(/[<>:"/\\|?*]/.test(name) ? 'A file name cannot contain < > : " / \\ | ? *' : '')
+  const problem = $derived(/[<>:"/\\|?*]/.test(name) ? 'File name can\'t contain < > : " / \\ | ? *' : '')
 
   async function save(e: SubmitEvent) {
     e.preventDefault()
@@ -24,7 +24,7 @@
 
 <Dialog title="Rename clip" onclose={() => ui.close()} size="small">
   <form {id} onsubmit={save}>
-    <label class="form-label" for="{id}-name">Name</label>
+    <label class="form-label" for="{id}-name">File name</label>
     <div class="input-group">
       <input id="{id}-name" class="form-control" maxlength="120" data-autofocus bind:value={name} aria-describedby="{id}-problem" />
       {#if ending}<span class="input-group-text">{ending}</span>{/if}

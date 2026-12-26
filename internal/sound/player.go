@@ -60,7 +60,7 @@ func (s *System) NewPlayer(o PlayerOptions) (*Player, error) {
 	p := newPlayer(o)
 	dev, err := s.openSpeakers(o.SampleRate, p.fill, p.stopped)
 	if err != nil {
-		return nil, core.Userf(err, "No speakers or headphones could be used. Connect some and try again.")
+		return nil, core.Userf(err, "Check your speakers or headphones")
 	}
 	p.system, p.dev = s, dev
 	return p, nil
@@ -175,7 +175,7 @@ func (p *Player) Play() error {
 		p.mu.Lock()
 		p.playing = false
 		p.mu.Unlock()
-		return core.Userf(err, "The sound could not be played. Check your speakers or headphones.")
+		return core.Userf(err, "Check your speakers or headphones")
 	}
 	return nil
 }

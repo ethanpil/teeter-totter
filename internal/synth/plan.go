@@ -56,7 +56,7 @@ func (r *Runner) newPlan(req core.SynthRequest) (*plan, error) {
 }
 
 func nothingToRead() error {
-	return core.Userf(nil, "There is nothing to read aloud. Type or paste some text first.")
+	return core.Userf(nil, "There's nothing to read aloud. Add some text.")
 }
 
 // planVoice is newPlan without the text.
@@ -86,7 +86,7 @@ func (r *Runner) planVoice(req core.SynthRequest) (*plan, error) {
 }
 
 func cannotRun(spec *core.ModelSpec) error {
-	return core.Userf(nil, "This version of the app cannot run %s.", spec.Name)
+	return core.Userf(nil, "This app version can't run %s. Choose another model.", spec.Name)
 }
 
 func choiceOf(req core.SynthRequest) core.Choice {
@@ -103,12 +103,12 @@ func (r *Runner) findClone(p *plan) error {
 	if err != nil {
 		return err
 	}
-	p.clone, p.voiceName = &c, ownName(p.spec, name)
+	p.clone, p.voiceName = &c, OwnName(p.spec, name)
 	return nil
 }
 
-// ownName tells a copied voice apart from a ready-made one with the same name.
-func ownName(spec *core.ModelSpec, name string) string {
+// OwnName tells a copied voice apart from a ready-made one with the same name.
+func OwnName(spec *core.ModelSpec, name string) string {
 	if slices.ContainsFunc(spec.Voices, func(v core.Voice) bool { return strings.EqualFold(v.Name, name) }) {
 		return name + " (my voice)"
 	}
@@ -116,16 +116,10 @@ func ownName(spec *core.ModelSpec, name string) string {
 }
 
 func (r *Runner) cannotClone(spec *core.ModelSpec) error {
-	var able []string
-	for _, m := range r.opt.Catalog.Models() {
-		if m.Capabilities.Cloning {
-			able = append(able, m.Name)
-		}
+	if slices.ContainsFunc(r.opt.Catalog.Models(), func(m *core.ModelSpec) bool { return m.Capabilities.Cloning }) {
+		return core.Userf(nil, "%s can't clone voices. Choose a ready-made voice or another model.", spec.Name)
 	}
-	if len(able) == 0 {
-		return core.Userf(nil, "%s cannot copy voices. Choose one of its ready-made voices.", spec.Name)
-	}
-	return core.Userf(nil, "%s cannot copy voices. Choose one of its ready-made voices, or use %s.", spec.Name, strings.Join(able, " or "))
+	return core.Userf(nil, "%s can't clone voices. Choose a ready-made voice.", spec.Name)
 }
 
 // checkRequest refuses what the model cannot do. The screen only offers what
@@ -136,37 +130,37 @@ func checkRequest(spec *core.ModelSpec, req core.SynthRequest) error {
 	designs := spec.DesignsVoice(req.Variant)
 	switch {
 	case spec.Variant(req.Variant) == nil:
-		return core.Userf(nil, "%s no longer has the version %q. Choose another one.", spec.Name, req.Variant)
+		return core.Userf(nil, "This model size isn't available. Choose another one.")
 	case language == nil:
-		return core.Userf(nil, "%s does not speak this language (%s).", spec.Name, req.Language)
+		return core.Userf(nil, "%s doesn't speak this language. Choose another language or model.", spec.Name)
 	case req.Clone != "":
 		return nil
 	case designs && strings.TrimSpace(req.Instruction) == "":
-		return core.Userf(errNoDescription, "Describe the voice you want first.")
+		return core.Userf(errNoDescription, "Describe the voice")
 	case designs:
 		return nil
 	case len(req.Blend) > 0:
 		return checkBlend(spec, req.Blend)
 	case req.Voice == "":
-		return core.Userf(nil, "Choose a voice first.")
+		return core.Userf(nil, "Choose a voice")
 	case voice == nil:
-		return core.Userf(nil, "%s has no voice called %q. Choose another voice.", spec.Name, req.Voice)
+		return core.Userf(nil, "This voice isn't available. Choose another voice.")
 	case !voice.Speaks(req.Language):
-		return core.Userf(nil, "%s does not speak %s. Choose another voice or language.", voice.Name, language.Name)
+		return core.Userf(nil, "%s doesn't speak %s. Choose another voice or language.", voice.Name, language.Name)
 	}
 	return nil
 }
 
 func checkBlend(spec *core.ModelSpec, blend []core.VoiceMix) error {
 	if !spec.Capabilities.Blend {
-		return core.Userf(nil, "%s cannot blend voices.", spec.Name)
+		return core.Userf(nil, "%s can't blend voices. Choose one voice.", spec.Name)
 	}
 	for _, m := range blend {
 		if spec.Voice(m.Voice) == nil {
-			return core.Userf(nil, "%s has no voice called %q. Choose another voice for the blend.", spec.Name, m.Voice)
+			return core.Userf(nil, "A voice in the blend isn't available. Choose another voice.")
 		}
 		if !(m.Weight > 0) || math.IsInf(m.Weight, 0) {
-			return core.Userf(nil, "Every voice of a blend needs a share above 0.")
+			return core.Userf(nil, "Set every voice in the blend above 0%%")
 		}
 	}
 	return nil
@@ -247,7 +241,7 @@ func speed(spec *core.ModelSpec, settings map[string]float64) float64 {
 }
 
 // voiceName is what the history shows: "Heart", "VCTK (p225)" or
-// "Heart 60 %, Bella 40 %".
+// "Heart 60%, Bella 40%".
 func voiceName(spec *core.ModelSpec, req core.SynthRequest) string {
 	if len(req.Blend) > 0 {
 		total := 0.0
@@ -256,7 +250,7 @@ func voiceName(spec *core.ModelSpec, req core.SynthRequest) string {
 		}
 		parts := make([]string, len(req.Blend))
 		for i, m := range req.Blend {
-			parts[i] = fmt.Sprintf("%s %.0f %%", spec.Voice(m.Voice).Name, 100*m.Weight/total)
+			parts[i] = fmt.Sprintf("%s %.0f%%", spec.Voice(m.Voice).Name, 100*m.Weight/total)
 		}
 		return strings.Join(parts, ", ")
 	}
@@ -272,14 +266,16 @@ func voiceName(spec *core.ModelSpec, req core.SynthRequest) string {
 	return voice.Name
 }
 
-// checkFiles refuses a request whose model files are not all there.
+// checkFiles refuses a request whose model files are not all there. The screen
+// only asks for what it thinks is there, so it has to look again.
 func (r *Runner) checkFiles(ctx context.Context, p *plan) error {
 	bytes, err := r.missingBytes(ctx, p)
 	if err != nil {
 		return err
 	}
 	if bytes > 0 {
-		return core.Userf(nil, "%s is not completely downloaded for this choice: %s are missing. Download them first.", p.spec.Name, core.Size(bytes))
+		r.opt.ModelChanged(p.spec.ID)
+		return core.Userf(nil, "%s of %s is missing. Download it first.", core.Size(bytes), p.spec.Name)
 	}
 	return nil
 }
@@ -294,7 +290,7 @@ func (r *Runner) missingBytes(ctx context.Context, p *plan) (int64, error) {
 			return 0, err
 		}
 		for _, f := range files {
-			missing[f.Path] = f.Bytes
+			missing[f.Path] = r.opt.Catalog.Remaining(p.spec, f)
 		}
 	}
 	var bytes int64
@@ -335,7 +331,7 @@ func (p *plan) describe() string {
 		parts = append(parts, c.Label+": "+controlText(c, p.req.Settings[c.ID]))
 	}
 	if p.req.Instruction != "" {
-		label := "Instructions: "
+		label := "Speaking style: "
 		if p.spec.DesignsVoice(p.choice.Variant) {
 			label = "Description of the voice: "
 		}

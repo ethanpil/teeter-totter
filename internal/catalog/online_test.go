@@ -31,7 +31,7 @@ func TestOnline(t *testing.T) {
 		if u.Done > 1<<20 {
 			moving <- struct{}{}
 		}
-		if u.State != "running" && u.State != "verifying" {
+		if u.Ended() {
 			final <- u
 		}
 	}, func(string) (uint64, error) { return 1 << 40, nil })

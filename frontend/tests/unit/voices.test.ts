@@ -45,9 +45,9 @@ describe('takes', () => {
   ])('makes a name of %s', (file, name) => expect(suggestName(file)).toBe(name))
 
   it('gives advice while recording', () => {
-    expect(recordingAdvice(4)).toMatch(/^Read the text/)
+    expect(recordingAdvice(4)).toMatch(/^Record at least/)
     expect(recordingAdvice(12, 2)).toMatch(/^Long enough/)
-    expect(recordingAdvice(12, 5)).toMatch(/^No sound arrives/)
+    expect(recordingAdvice(12, 5)).toMatch(/^No sound\./)
   })
 
   it('draws the peaks with any number of bars', () => {

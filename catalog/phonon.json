@@ -3,8 +3,8 @@
   "name": "Phonon 31M",
   "engine": "phonon",
   "order": 60,
-  "tagline": "Speaks almost at once",
-  "description": "A very small English model that speaks clearly and with feeling, even on modest computers. 42 voices, among them a pirate and a dragon.",
+  "tagline": "Fast · English only · Voice blending",
+  "description": "Fast · English only · Voice blending",
   "homepage": "https://huggingface.co/gradium/phonon-31m-en",
   "licence": {
     "name": "Apache 2.0",
@@ -33,7 +33,7 @@
     {
       "id": "speed",
       "label": "Speed",
-      "help": "How fast it speaks. This model cannot go slower or faster than the ends of the slider.",
+      "help": "",
       "type": "range",
       "min": 0.85,
       "max": 1.35,
@@ -46,7 +46,7 @@
     {
       "id": "temperature",
       "label": "Variety",
-      "help": "Low values sound even, and high values more varied. 0 gives the same sound every time.",
+      "help": "How much results differ",
       "type": "range",
       "min": 0,
       "max": 1,
@@ -56,8 +56,8 @@
     },
     {
       "id": "normalize",
-      "label": "Write out numbers and symbols",
-      "help": "Turns numbers, dates, prices and addresses into words with the rules of the makers. Without it, the model gets them as you typed them. It often manages, but may skip a symbol.",
+      "label": "Write out numbers",
+      "help": "",
       "type": "toggle",
       "min": 0,
       "max": 1,
@@ -68,7 +68,7 @@
     {
       "id": "section_silence",
       "label": "Pause between parts",
-      "help": "Silence between the parts that a long text is divided into.",
+      "help": "",
       "type": "range",
       "min": 0,
       "max": 2,
@@ -79,8 +79,8 @@
     },
     {
       "id": "tail",
-      "label": "Sound after the last word",
-      "help": "How long the model goes on after it has found the end. Try more if last words are cut off.",
+      "label": "Extra ending",
+      "help": "Raise it if last words are cut off",
       "type": "select",
       "min": 0,
       "max": 0,
@@ -97,27 +97,27 @@
         },
         {
           "value": 1,
-          "label": "0.08 seconds"
+          "label": "0.08 s"
         },
         {
           "value": 2,
-          "label": "0.16 seconds"
+          "label": "0.16 s"
         },
         {
           "value": 3,
-          "label": "0.24 seconds"
+          "label": "0.24 s"
         },
         {
           "value": 5,
-          "label": "0.40 seconds"
+          "label": "0.40 s"
         },
         {
           "value": 7,
-          "label": "0.56 seconds"
+          "label": "0.56 s"
         },
         {
           "value": 10,
-          "label": "0.80 seconds"
+          "label": "0.80 s"
         }
       ],
       "advanced": true
@@ -125,7 +125,7 @@
     {
       "id": "end_later",
       "label": "Stop later",
-      "help": "How sure the model must be that it has finished. It nearly always is, so small changes do nothing. Far below 0 it can stop too early, and at 5 it may not stop by itself.",
+      "help": "Below 0 stops sooner, above 0 later",
       "type": "range",
       "min": -10,
       "max": 5,
@@ -136,7 +136,7 @@
     {
       "id": "length_limit",
       "label": "Length limit",
-      "help": "The model is stopped if it speaks much longer than the text should take. Raise this if slow speech is cut off.",
+      "help": "Raise it if slow speech is cut off",
       "type": "range",
       "min": 0.5,
       "max": 3,
@@ -147,20 +147,20 @@
     },
     {
       "id": "part_length",
-      "label": "Longest group",
-      "help": "Short sentences are spoken together, up to this many word pieces. The makers use 50. Try fewer if words go missing.",
+      "label": "Longest part",
+      "help": "Lower it if words go missing",
       "type": "range",
       "min": 10,
       "max": 200,
       "step": 10,
       "default": 50,
-      "unit": "pieces",
+      "unit": "tokens",
       "advanced": true
     },
     {
       "id": "noise_limit",
-      "label": "Limit surprises",
-      "help": "Leaves out the most extreme random values, for a steadier sound. 0 turns it off, as the makers do.",
+      "label": "Randomness limit",
+      "help": "0 turns it off",
       "type": "range",
       "min": 0,
       "max": 3,
@@ -170,8 +170,8 @@
     },
     {
       "id": "prepare",
-      "label": "Tidy each part",
-      "help": "Starts every part with a capital letter and ends it with a full stop, the way the model learned it.",
+      "label": "Prepare text",
+      "help": "Adapts punctuation to the model",
       "type": "toggle",
       "min": 0,
       "max": 1,
@@ -182,7 +182,7 @@
     {
       "id": "fade_in",
       "label": "Soft start",
-      "help": "Fades in the first 20 thousandths of a second, because the model begins with a click.",
+      "help": "",
       "type": "toggle",
       "min": 0,
       "max": 1,
@@ -192,75 +192,68 @@
     }
   ],
   "tags": [],
-  "tips": [
-    "This model speaks English only. Text in other languages comes out as nonsense.",
-    "Every result is a little different. If a word sounds wrong, make that part again.",
-    "Commas and full stops make pauses. Capital letters made no difference in our tests.",
-    "Sound tags such as [laugh] do not work with this model, so the app leaves them out.",
-    "For the mood, choose another voice: each one has a manner of its own.",
-    "It cannot copy a voice from a recording, because the makers have not published that part."
-  ],
+  "tips": null,
   "variants": [
     {
       "id": "full",
       "label": "Full",
-      "help": "The makers' model, with almost no loss when it was made smaller.",
+      "help": "",
       "peakMemoryMB": 500,
       "rtf": 0.27,
       "recommended": true
     },
     {
       "id": "compact",
-      "label": "Compact",
-      "help": "A smaller download that needs less memory and is faster. In our measurements the sound differs a little.",
+      "label": "Small",
+      "help": "",
       "peakMemoryMB": 370,
       "rtf": 0.18,
       "recommended": false
     }
   ],
   "voices": [
-    {"id":"marlowe","name":"Marlowe","languages":null,"gender":"female","description":"American, young adult. Warm and bubbly","nonCommercial":false,"licenceUnsure":false,"default":true,"featured":true},
-    {"id":"harper","name":"Harper","languages":null,"gender":"female","description":"American, adult. Modern, confident and friendly","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":true},
-    {"id":"russell","name":"Russell","languages":null,"gender":"male","description":"American, adult. Energetic and encouraging","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":true},
-    {"id":"delia","name":"Delia","languages":null,"gender":"female","description":"American, middle-aged. Low, calm and sincere","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":true},
-    {"id":"pippa","name":"Pippa","languages":null,"gender":"female","description":"British, adult. Confident and upbeat","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":true},
-    {"id":"reuben","name":"Reuben","languages":null,"gender":"male","description":"British, middle-aged. Confident and upbeat","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":true},
-    {"id":"hugh","name":"Hugh","languages":null,"gender":"male","description":"British, middle-aged. Soft, close and sincere","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":true},
-    {"id":"captain-silas-blackwater","name":"Captain Silas Blackwater","languages":null,"gender":"","description":"Character: an old pirate, deep and hearty","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":true},
-    {"id":"zoey","name":"Zoey","languages":null,"gender":"female","description":"American, adult. Playful and upbeat","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"juniper","name":"Juniper","languages":null,"gender":"female","description":"American, young adult. Cheerful, with depth","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"everly","name":"Everly","languages":null,"gender":"female","description":"American, middle-aged. Soft and relaxed","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"hadley","name":"Hadley","languages":null,"gender":"female","description":"American, middle-aged. Even and kind","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"easton","name":"Easton","languages":null,"gender":"male","description":"American, young adult. Punchy and crisp","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"micah","name":"Micah","languages":null,"gender":"male","description":"American, young adult. Lively and playful","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"trevor","name":"Trevor","languages":null,"gender":"male","description":"American, middle-aged. Lively, with a fairly low voice","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"preston","name":"Preston","languages":null,"gender":"male","description":"American, middle-aged. Focused, steady and low","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"miles","name":"Miles","languages":null,"gender":"male","description":"American, young adult. Full and decisive","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"sterling","name":"Sterling","languages":null,"gender":"male","description":"American, middle-aged. Warm and theatrical","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"brooklyn","name":"Brooklyn","languages":null,"gender":"female","description":"American, young adult. Warm and very cheerful","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"maeve","name":"Maeve","languages":null,"gender":"female","description":"British, adult. Quick and attentive","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"freya","name":"Freya","languages":null,"gender":"female","description":"British, young. Confident and chatty","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"elodie-rose","name":"Elodie-Rose","languages":null,"gender":"female","description":"British, young. Bright and crisp","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"imogen","name":"Imogen","languages":null,"gender":"female","description":"British, adult. Bubbly and friendly","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"lottie","name":"Lottie","languages":null,"gender":"female","description":"British, young adult. Energetic and to the point","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"alfie","name":"Alfie","languages":null,"gender":"male","description":"British, young adult. Punchy and crisp","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"edwin","name":"Edwin","languages":null,"gender":"male","description":"British, middle-aged. Firm and tidy","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"spencer","name":"Spencer","languages":null,"gender":"male","description":"British, middle-aged. Light, slow and patient","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"toby","name":"Toby","languages":null,"gender":"male","description":"British, adult. Quick and attentive","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"teddy","name":"Teddy","languages":null,"gender":"male","description":"British, young adult. Lively and quick","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"bryony","name":"Bryony","languages":null,"gender":"female","description":"British, middle-aged. Rich, soft and close","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"tilly","name":"Tilly","languages":null,"gender":"female","description":"British, middle-aged. Bright and welcoming","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"morwenna-of-the-deep","name":"Morwenna of the Deep","languages":null,"gender":"","description":"Character: a siren, low and almost whispering","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"old-mortlake","name":"Old Mortlake","languages":null,"gender":"","description":"Character: an old gravedigger, raspy and sad","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"azgorath","name":"Azgorath","languages":null,"gender":"","description":"Character: an ancient demon, very deep and slow","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"fennick-the-young-elf","name":"Fennick the Young Elf","languages":null,"gender":"","description":"Character: a curious elf boy","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"the-thing-under-the-stairs","name":"The Thing Under the Stairs","languages":null,"gender":"","description":"Character: a quiet, growling monster","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"vyrmathrax-the-ancient","name":"Vyrmathrax the Ancient","languages":null,"gender":"","description":"Character: a dragon, very low and slow","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"grub-the-ogre","name":"Grub the Ogre","languages":null,"gender":"","description":"Character: a gruff, friendly ogre","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"master-aldric","name":"Master Aldric","languages":null,"gender":"","description":"Character: a wise old wizard, warm and calm","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"the-snow-queen","name":"The Snow Queen","languages":null,"gender":"","description":"Character: a cold and elegant queen","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"sir-bramwell","name":"Sir Bramwell","languages":null,"gender":"","description":"Character: a pompous knight, loud and theatrical","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"fairy-godmother","name":"Fairy Godmother","languages":null,"gender":"","description":"Character: a kind older woman, warm and slow","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false}
+    {"id":"marlowe","name":"Marlowe","languages":null,"gender":"female","description":"American · Young adult · Warm and bubbly","nonCommercial":false,"licenceUnsure":false,"default":true,"featured":true},
+    {"id":"harper","name":"Harper","languages":null,"gender":"female","description":"American · Adult · Confident and friendly","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":true},
+    {"id":"russell","name":"Russell","languages":null,"gender":"male","description":"American · Adult · Energetic and encouraging","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":true},
+    {"id":"delia","name":"Delia","languages":null,"gender":"female","description":"American · Middle-aged · Low and calm","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":true},
+    {"id":"pippa","name":"Pippa","languages":null,"gender":"female","description":"British · Adult · Confident and upbeat","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":true},
+    {"id":"reuben","name":"Reuben","languages":null,"gender":"male","description":"British · Middle-aged · Confident and upbeat","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":true},
+    {"id":"hugh","name":"Hugh","languages":null,"gender":"male","description":"British · Middle-aged · Soft and close","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":true},
+    {"id":"captain-silas-blackwater","name":"Captain Silas Blackwater","languages":null,"gender":"","description":"Old pirate · Deep and hearty","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":true},
+    {"id":"zoey","name":"Zoey","languages":null,"gender":"female","description":"American · Adult · Playful and upbeat","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"juniper","name":"Juniper","languages":null,"gender":"female","description":"American · Young adult · Cheerful","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"everly","name":"Everly","languages":null,"gender":"female","description":"American · Middle-aged · Soft and relaxed","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"hadley","name":"Hadley","languages":null,"gender":"female","description":"American · Middle-aged · Even and kind","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"easton","name":"Easton","languages":null,"gender":"male","description":"American · Young adult · Punchy and crisp","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"micah","name":"Micah","languages":null,"gender":"male","description":"American · Young adult · Lively and playful","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"trevor","name":"Trevor","languages":null,"gender":"male","description":"American · Middle-aged · Lively and fairly low","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"preston","name":"Preston","languages":null,"gender":"male","description":"American · Middle-aged · Steady and low","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"miles","name":"Miles","languages":null,"gender":"male","description":"American · Young adult · Full and decisive","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"sterling","name":"Sterling","languages":null,"gender":"male","description":"American · Middle-aged · Warm and theatrical","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"brooklyn","name":"Brooklyn","languages":null,"gender":"female","description":"American · Young adult · Warm and very cheerful","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"maeve","name":"Maeve","languages":null,"gender":"female","description":"British · Adult · Quick and attentive","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"freya","name":"Freya","languages":null,"gender":"female","description":"British · Young · Confident and chatty","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"elodie-rose","name":"Elodie-Rose","languages":null,"gender":"female","description":"British · Young · Bright and crisp","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"imogen","name":"Imogen","languages":null,"gender":"female","description":"British · Adult · Bubbly and friendly","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"lottie","name":"Lottie","languages":null,"gender":"female","description":"British · Young adult · Energetic and to the point","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"alfie","name":"Alfie","languages":null,"gender":"male","description":"British · Young adult · Punchy and crisp","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"edwin","name":"Edwin","languages":null,"gender":"male","description":"British · Middle-aged · Firm and tidy","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"spencer","name":"Spencer","languages":null,"gender":"male","description":"British · Middle-aged · Light and slow","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"toby","name":"Toby","languages":null,"gender":"male","description":"British · Adult · Quick and attentive","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"teddy","name":"Teddy","languages":null,"gender":"male","description":"British · Young adult · Lively and quick","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"bryony","name":"Bryony","languages":null,"gender":"female","description":"British · Middle-aged · Rich and soft","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"tilly","name":"Tilly","languages":null,"gender":"female","description":"British · Middle-aged · Bright and welcoming","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"morwenna-of-the-deep","name":"Morwenna of the Deep","languages":null,"gender":"","description":"Siren · Low and almost whispering","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"old-mortlake","name":"Old Mortlake","languages":null,"gender":"","description":"Old gravedigger · Raspy and sad","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"azgorath","name":"Azgorath","languages":null,"gender":"","description":"Ancient demon · Very deep and slow","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"fennick-the-young-elf","name":"Fennick the Young Elf","languages":null,"gender":"","description":"Curious elf boy","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"the-thing-under-the-stairs","name":"The Thing Under the Stairs","languages":null,"gender":"","description":"Monster · Quiet and growling","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"vyrmathrax-the-ancient","name":"Vyrmathrax the Ancient","languages":null,"gender":"","description":"Dragon · Very low and slow","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"grub-the-ogre","name":"Grub the Ogre","languages":null,"gender":"","description":"Ogre · Gruff and friendly","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"master-aldric","name":"Master Aldric","languages":null,"gender":"","description":"Wise old wizard · Warm and calm","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"the-snow-queen","name":"The Snow Queen","languages":null,"gender":"","description":"Queen · Cold and elegant","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"sir-bramwell","name":"Sir Bramwell","languages":null,"gender":"","description":"Pompous knight · Loud and theatrical","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"fairy-godmother","name":"Fairy Godmother","languages":null,"gender":"","description":"Kind older woman · Warm and slow","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false}
   ],
   "sources": {
     "model": {

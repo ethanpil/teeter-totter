@@ -99,7 +99,7 @@ func folders(dir string) ([]string, error) {
 		return nil, nil
 	}
 	if err != nil {
-		return nil, core.Userf(err, "The folder %s with your voices cannot be opened.", dir)
+		return nil, core.Userf(err, "Can't open %s. Check its permissions.", dir)
 	}
 	var ids []string
 	for _, e := range entries {
@@ -174,11 +174,11 @@ func readJSON(path string, v any) error {
 
 func (s *Shelf) find(id string) (core.ClonedVoice, error) {
 	if !validID.MatchString(id) || !exists(filepath.Join(s.voice(id), voiceFile)) {
-		return core.ClonedVoice{}, core.Userf(fmt.Errorf("%w: %q", ErrNoVoice, id), "This voice is no longer there. Choose another voice.")
+		return core.ClonedVoice{}, core.Userf(fmt.Errorf("%w: %q", ErrNoVoice, id), "This voice isn't available. Choose another voice.")
 	}
 	v, err := s.read(id)
 	if err != nil {
-		return v, core.Userf(err, "This voice is damaged and cannot be used.")
+		return v, core.Userf(err, "This voice is damaged. Choose another voice.")
 	}
 	return v, nil
 }
@@ -193,10 +193,10 @@ func (s *Shelf) Create(n core.NewVoice) (core.ClonedVoice, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if !n.Agreed {
-		return core.ClonedVoice{}, core.Userf(nil, "Confirm first that this is your voice, or that you may use it.")
+		return core.ClonedVoice{}, core.Userf(nil, "Confirm that this is your voice or you may use it")
 	}
 	if !validLanguage.MatchString(n.Language) {
-		return core.ClonedVoice{}, core.Userf(nil, "Choose the language that is spoken in the recording.")
+		return core.ClonedVoice{}, core.Userf(nil, "Choose the language")
 	}
 	name, err := s.freeName(n.Name, "")
 	if err != nil {
@@ -212,7 +212,7 @@ func (s *Shelf) Create(n core.NewVoice) (core.ClonedVoice, error) {
 	now := time.Now().UnixMilli()
 	v := core.ClonedVoice{ID: newID(), Name: name, Language: n.Language, Created: now, Agreed: now, Level: n.Level}
 	if err := s.build(&v, s.take(n.Take)); err != nil {
-		return core.ClonedVoice{}, errors.Join(store.SaveError(err, "the voice", s.voices), os.RemoveAll(s.voice(v.ID)))
+		return core.ClonedVoice{}, errors.Join(store.SaveError(err, s.voices), os.RemoveAll(s.voice(v.ID)))
 	}
 	if err := remove(s.take(n.Take)); err != nil { // the voice is what counts
 		slog.Warn("take not removed", "error", err)
@@ -245,7 +245,7 @@ func makeModelFile(dir, recording string, level bool) (float64, error) {
 	}
 	h := listen(c)
 	if h.empty {
-		return 0, core.Userf(nil, "No voice could be made out in this recording. Choose another one.")
+		return 0, core.Userf(nil, "No voice found in this recording. Choose another one.")
 	}
 	c = forModels(c, h, level)
 	return c.Seconds(), saveWAV(filepath.Join(dir, modelFile), c)
@@ -262,7 +262,7 @@ func (s *Shelf) write(v core.ClonedVoice) error {
 func (s *Shelf) freeName(typed, id string) (string, error) {
 	name := store.CleanTitle(typed)
 	if name == "" {
-		return "", core.Userf(nil, "Type a name for the voice.")
+		return "", core.Userf(nil, "Enter a name")
 	}
 	if utf8.RuneCountInString(name) > maxName {
 		return "", core.Userf(nil, "This name is too long. Use %d characters at most.", maxName)
@@ -272,7 +272,7 @@ func (s *Shelf) freeName(typed, id string) (string, error) {
 		return "", err
 	}
 	if slices.ContainsFunc(all, func(v core.ClonedVoice) bool { return v.ID != id && strings.EqualFold(store.CleanTitle(v.Name), name) }) {
-		return "", core.Userf(nil, "You already have a voice called %s. Choose another name.", name)
+		return "", core.Userf(nil, "%s already exists. Choose another name.", name)
 	}
 	return name, nil
 }
@@ -287,7 +287,7 @@ func (s *Shelf) Rename(id, name string) (core.ClonedVoice, error) {
 	}
 	old := v.Name
 	if v.Name, err = s.freeName(name, id); err == nil {
-		err = store.SaveError(s.write(v), "the new name", s.voices)
+		err = store.SaveError(s.write(v), s.voices)
 	}
 	if err != nil {
 		v.Name = old
@@ -303,7 +303,7 @@ func (s *Shelf) Delete(id string) error {
 		return err
 	}
 	if err := remove(s.voice(id)); err != nil { // also a damaged one
-		return core.Userf(err, "The voice could not be deleted, because it is being used. Wait until the clip is finished and try again.")
+		return core.Userf(err, "The voice is in use. Wait for the clip to finish.")
 	}
 	return nil
 }
@@ -340,7 +340,7 @@ func (s *Shelf) Clone(ref string) (c core.Clone, name string, err error) {
 		return core.Clone{}, "", err
 	}
 	if v.Missing {
-		return core.Clone{}, "", core.Userf(nil, "The recording of the voice %s is gone, so it cannot be used any more. Choose another voice, or record it again.", v.Name)
+		return core.Clone{}, "", core.Userf(nil, "The recording of %s is missing. Choose or add another voice.", v.Name)
 	}
 	dir := s.voice(ref)
 	c, err = prepared(ref, dir, dir, v.Level)
@@ -352,7 +352,7 @@ func (s *Shelf) Clone(ref string) (c core.Clone, name string, err error) {
 func prepared(id, dir, originalDir string, level bool) (core.Clone, error) {
 	c := core.Clone{ID: id, WAV: filepath.Join(dir, modelFile), CacheDir: filepath.Join(dir, cacheFolder)}
 	if err := os.MkdirAll(c.CacheDir, 0o755); err != nil {
-		return core.Clone{}, store.SaveError(err, "the voice", dir)
+		return core.Clone{}, store.SaveError(err, dir)
 	}
 	if exists(c.WAV) {
 		return c, nil
@@ -362,7 +362,7 @@ func prepared(id, dir, originalDir string, level bool) (core.Clone, error) {
 		_, err = makeModelFile(dir, from, level)
 	}
 	if err != nil {
-		return core.Clone{}, store.SaveError(err, "the voice", dir)
+		return core.Clone{}, store.SaveError(err, dir)
 	}
 	return c, nil
 }

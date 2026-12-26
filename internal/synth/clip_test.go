@@ -65,7 +65,7 @@ func TestGenerate(t *testing.T) {
 		near(t, "gap", gaps[i], want, 0.001)
 	}
 	checkSilences(t, c, l.load(c.Path))
-	if tr := u.Trace; len(tr.Sections) != 3 || tr.Sections[2].Sent == "" || tr.PeakMemory == 0 || !strings.Contains(tr.Settings, "Steps: Many") {
+	if tr := u.Trace; len(tr.Sections) != 3 || tr.Sections[2].Sent == "" || !strings.Contains(tr.Settings, "Steps: Many") {
 		t.Errorf("trace: %+v", tr)
 	}
 	if u.Percent != 100 || u.AudioSecs == 0 {
@@ -159,9 +159,9 @@ func TestFailures(t *testing.T) {
 		name, text, message, detail string
 		clip                        bool
 	}{
-		{"error", "It is broken.", "went wrong", "bad node", false},
-		{"error after a good part", "The first sentence is about this long. The second one is broken by a fault.", "finished before are saved", "bad node", true},
-		{"panic", "Do not panic.", "went wrong", "index out of range", false},
+		{"error", "It is broken.", "Try again or choose another model", "bad node", false},
+		{"error after a good part", "The first sentence is about this long. The second one is broken by a fault.", "another model. Finished parts were saved.", "bad node", true},
+		{"panic", "Do not panic.", "Try again or choose another model", "index out of range", false},
 		{"no sound", "Be silent.", "no sound", "", false},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -187,15 +187,15 @@ func TestRefusedAtOnce(t *testing.T) {
 		change  func(*core.SynthRequest)
 	}{
 		{"nothing to read", func(r *core.SynthRequest) { r.Text = " [pause 1s] " }},
-		{"not available", func(r *core.SynthRequest) { r.Model = "gone" }},
-		{"no longer has the version", func(r *core.SynthRequest) { r.Variant = "tiny" }},
-		{"does not speak this language", func(r *core.SynthRequest) { r.Language = "fr" }},
-		{"no voice called", func(r *core.SynthRequest) { r.Voice = "zoe" }},
-		{"5 MB are missing", func(r *core.SynthRequest) { r.Voice = "b" }},
-		{"5 MB are missing", func(r *core.SynthRequest) {
+		{"model isn't available", func(r *core.SynthRequest) { r.Model = "gone" }},
+		{"model size isn't available", func(r *core.SynthRequest) { r.Variant = "tiny" }},
+		{"doesn't speak this language", func(r *core.SynthRequest) { r.Language = "fr" }},
+		{"voice isn't available", func(r *core.SynthRequest) { r.Voice = "zoe" }},
+		{"5 MB of Tone is missing", func(r *core.SynthRequest) { r.Voice = "b" }},
+		{"5 MB of Tone is missing", func(r *core.SynthRequest) {
 			r.Blend = []core.VoiceMix{{Voice: "a", Weight: 1}, {Voice: "b", Weight: 1}}
 		}},
-		{"share above 0", func(r *core.SynthRequest) { r.Blend = []core.VoiceMix{{Voice: "a", Weight: math.NaN()}} }},
+		{"above 0%", func(r *core.SynthRequest) { r.Blend = []core.VoiceMix{{Voice: "a", Weight: math.NaN()}} }},
 	} {
 		req := request("Hello there.")
 		c.change(&req)
@@ -210,7 +210,7 @@ func TestRefusedAtOnce(t *testing.T) {
 func TestNotEnoughDisk(t *testing.T) {
 	l := newLab(t)
 	l.free = 50 << 20
-	if u := l.speak(request("Hello there.")); u.State != core.JobFailed || !strings.Contains(u.Error, "is free on the drive") {
+	if u := l.speak(request("Hello there.")); u.State != core.JobFailed || !strings.Contains(u.Error, "is free. Free some space") {
 		t.Errorf("%+v", u)
 	}
 	check, err := l.Check(request("Hello there."))
@@ -370,7 +370,7 @@ func TestRedoWithADamagedPart(t *testing.T) {
 		t.Fatal(err)
 	}
 	u := l.end()
-	if u.State != core.JobFailed || !strings.Contains(u.Error, "part 3 is damaged") || !strings.Contains(u.Trace.ErrorDetail, "wav:") {
+	if u.State != core.JobFailed || !strings.Contains(u.Error, "Part 3 is damaged") || !strings.Contains(u.Trace.ErrorDetail, "wav:") {
 		t.Errorf("%+v %+v", u, u.Trace)
 	}
 	if got := l.workFiles(old.ID); len(got) != 4 || l.load(old.Path).Seconds() != before.Seconds() {
@@ -421,6 +421,9 @@ func TestFailedRedoKeepsTheClip(t *testing.T) {
 func TestMeasure(t *testing.T) {
 	l := newLab(t)
 	l.speak(request("Hello there."))
+	for l.Busy() { // the last news comes a moment before the end
+		time.Sleep(time.Millisecond)
+	}
 	loads := engineLoads
 	m, err := l.Measure(t.Context(), "tone", core.Choice{Variant: "full", Language: "en-US", Voice: "a"})
 	if err != nil || m.RTF <= 0 || m.FirstSound <= 0 || m.When == 0 {

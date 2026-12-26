@@ -147,15 +147,15 @@ func (u *updateCheck) fetch(ctx context.Context) ([]release, error) {
 	req.Header.Set("User-Agent", "teeter-totter") // GitHub refuses requests without one
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return nil, core.Userf(err, "GitHub could not be reached to look for a new version.")
+		return nil, core.Userf(err, "Check your internet connection and try again")
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
-		return nil, core.Userf(fmt.Errorf("%s: %s", u.api, resp.Status), "GitHub did not answer the question for a new version.")
+		return nil, core.Userf(fmt.Errorf("%s: %s", u.api, resp.Status), "GitHub isn't available right now. Try again later.")
 	}
 	var out []release
 	if err := json.NewDecoder(io.LimitReader(resp.Body, maxAnswer)).Decode(&out); err != nil {
-		return nil, core.Userf(err, "The answer from GitHub about new versions could not be read.")
+		return nil, core.Userf(err, "GitHub isn't available right now. Try again later.")
 	}
 	return out, nil
 }

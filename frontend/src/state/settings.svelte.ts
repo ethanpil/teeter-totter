@@ -47,7 +47,7 @@ export class SavedSettings {
       this.#saved = await api.settings.save({ ...this.#saved, ...this.#sending })
     } catch (e) {
       saved = false
-      ui.fail(e, 'The setting could not be saved')
+      ui.fail(e, "Couldn't save the setting")
     }
     this.#sending = {} // saved, or taken back
     this.#show()

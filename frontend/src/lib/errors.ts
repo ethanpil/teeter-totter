@@ -8,7 +8,7 @@ export interface Problem {
  * arrives as an Error whose cause is {Message}; its own message is the sentence
  * followed by the technical cause.
  */
-export function problem(e: unknown, fallback = 'Something went wrong.'): Problem {
+export function problem(e: unknown, fallback = 'Try again. If it keeps failing, see the details.'): Problem {
   const text = e instanceof Error ? e.message : String(e)
   const plain = (e as { cause?: { Message?: unknown } } | null)?.cause?.Message
   if (typeof plain === 'string' && plain) return { message: plain, details: text === plain ? '' : text }

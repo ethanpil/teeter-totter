@@ -44,7 +44,7 @@ func withExtension(path, ext string) (string, error) {
 	}
 	path += ext
 	if _, err := os.Lstat(path); err == nil {
-		return "", core.Userf(nil, "There is already a file called %s. Choose another name.", filepath.Base(path))
+		return "", core.Userf(nil, "%s already exists. Choose another name.", filepath.Base(path))
 	}
 	return path, nil
 }

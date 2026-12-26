@@ -2,7 +2,6 @@
   import { api } from '../lib/api'
   import { resetControls, isChanged } from '../lib/session'
   import { controlDefault, findVariant, languageName, speaks, variantsDiffer, variantsFor } from '../lib/spec'
-  import { tip } from '../lib/tip'
   import type { Control, Model } from '../lib/types'
   import { player } from '../state/player.svelte'
   import { ui } from '../state/ui.svelte'
@@ -25,11 +24,13 @@
   const different = $derived(variantsDiffer(spec))
   /** Some variants exist for some languages only. */
   const variantChoice = $derived(variantsFor(spec, selection.choice.language).length > 1)
+  /** A slow model is only worth a note when another size of it is faster. */
+  const note = $derived(workspace.fit?.level === 'slow' && !workspace.fit.suggestion ? '' : (workspace.fit?.message ?? ''))
   const heard = $derived(player.clip?.request.model === spec.id ? player.clip.sections[0]?.seed : undefined)
   let showAdvanced = $state(false)
   const unknownLanguage = 'und' // the code for text that nobody named the language of
 
-  const open = (url: string) => ui.try('The link could not be opened', () => api.system.openLink(url))
+  const open = (url: string) => ui.try("Couldn't open the link", () => api.system.openLink(url))
 </script>
 
 {#snippet field(c: Control)}
@@ -44,22 +45,22 @@
 
 {#snippet versions()}
   <div class="tt-control">
-    <label for="{id}-variant">{different ? 'Version' : 'Quality'}</label>
+    <label for="{id}-variant">{different ? 'Version' : 'Model size'}</label>
     <select
       id="{id}-variant"
       class="form-select form-select-sm"
       value={selection.choice.variant}
-      aria-describedby="{id}-variant-help"
+      aria-describedby={different ? `${id}-variant-help` : undefined}
       onchange={(e) => workspace.chooseVariant(e.currentTarget.value)}
     >
       {#each spec.variants as v (v.id)}
         {const able = $derived(speaks(v, selection.choice.language))}
         <option value={v.id} disabled={!able}>
-          {v.label}{!able ? ' (not for this language)' : !different && v.id === model.bestVariant ? ' (best for this computer)' : ''}
+          {v.label}{!able ? ' (not for this language)' : !different && v.id === model.bestVariant ? ' (recommended)' : ''}
         </option>
       {/each}
     </select>
-    <small id="{id}-variant-help">{variant?.help}</small>
+    {#if different}<small id="{id}-variant-help">{variant?.help}</small>{/if}
   </div>
 {/snippet}
 
@@ -70,15 +71,14 @@
       type="button"
       class="btn btn-quiet"
       disabled={!isChanged(workspace.session, spec)}
-      onclick={() => workspace.update((s) => resetControls(s, spec))}
-      {@attach tip('Put all settings of this model back to normal')}><Icon name="undo" size={13} />Reset</button
+      onclick={() => workspace.update((s) => resetControls(s, spec))}><Icon name="undo" size={13} />Reset</button
     >
   </header>
   <p class="about">{spec.description}</p>
 
   {#if model.problem}<p class="tt-note bad"><Icon name="stop" size={14} /><span>{model.problem}</span></p>{/if}
-  {#if workspace.fit && workspace.fit.level !== 'good'}
-    <p class="tt-note {workspace.fit.level === 'slow' ? '' : 'bad'}"><Icon name="warning" size={14} /><span>{workspace.fit.message}</span></p>
+  {#if note}
+    <p class="tt-note {workspace.fit?.level === 'slow' ? '' : 'bad'}"><Icon name="warning" size={14} /><span>{note}</span></p>
   {/if}
   {#if spec.notice}<p class="tt-notice"><Icon name="info" size={12} /><span>{spec.notice}</span></p>{/if}
   {#if workspace.notes.length}
@@ -93,13 +93,12 @@
 
   {#if can.instructions || designing}
     <div class="tt-control">
-      <label for="{id}-instruction">{designing ? 'Describe the voice' : 'Instructions'}</label>
+      <label for="{id}-instruction">{designing ? 'Describe the voice' : 'Speaking style'}</label>
       <textarea
         id="{id}-instruction"
         class="form-control"
         rows="3"
         maxlength="1000"
-        placeholder={designing ? 'A warm, low voice of an older man, speaking slowly' : 'Say it slowly and calmly, like a bedtime story'}
         value={designing ? workspace.memory.description : workspace.memory.instruction}
         oninput={(e) => workspace.remember({ [designing ? 'description' : 'instruction']: e.currentTarget.value })}
       ></textarea>
@@ -141,15 +140,11 @@
 
   <ModelFacts {model} {variant} />
 
-  {#if spec.tips.length}
-    <h3>Tips</h3>
-    <ul class="tips">{#each spec.tips as t (t)}<li>{t}</li>{/each}</ul>
-  {/if}
-
-  <h3>Licence and links</h3>
-  <p class="links">
-    <button type="button" class="btn btn-link" onclick={() => open(spec.licence.url)}>{spec.licence.name}</button>
-    {#if spec.homepage}<button type="button" class="btn btn-link" onclick={() => open(spec.homepage)}>Model page</button>{/if}
-  </p>
-  {#if spec.licence.attribution}<p class="small">{spec.licence.attribution}</p>{/if}
+  <div class="block">
+    <p class="links">
+      <button type="button" class="btn btn-link" onclick={() => open(spec.licence.url)}>{spec.licence.name}</button>
+      {#if spec.homepage}<button type="button" class="btn btn-link" onclick={() => open(spec.homepage)}>Model page</button>{/if}
+    </p>
+    {#if spec.licence.attribution}<p class="small">{spec.licence.attribution}</p>{/if}
+  </div>
 </aside>

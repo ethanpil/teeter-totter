@@ -1,18 +1,18 @@
 <script lang="ts">
   import { api } from '../lib/api'
-  import type { Spec, Voice } from '../lib/types'
+  import type { Voice } from '../lib/types'
   import { ui } from '../state/ui.svelte'
   import { workspace } from '../state/workspace.svelte'
   import Icon from './Icon.svelte'
 
-  let { spec, voice, speaker }: { spec: Spec; voice: Voice; speaker: number } = $props()
+  let { voice, speaker }: { voice: Voice; speaker: number } = $props()
 
   const speakers = $derived(voice.speakers.length > 1 ? voice.speakers : [])
 
   function setSpeaker(id: number) {
     workspace.remember({ speakers: { ...workspace.memory.speakers, [voice.id]: id } })
   }
-  const open = (url: string) => ui.try('The link could not be opened', () => api.system.openLink(url))
+  const open = (url: string) => ui.try("Couldn't open the link", () => api.system.openLink(url))
 </script>
 
 {#if voice.description || speakers.length || voice.sampleUrl || voice.licence}
@@ -30,21 +30,17 @@
         </select>
       </label>
     {/if}
-    <p class="links">
-      {#if voice.sampleUrl}
-        <button type="button" class="btn btn-link" onclick={() => open(voice.sampleUrl!)}>
-          <Icon name="headphones" size={12} />Hear a sample online
-        </button>
-      {/if}
-      {#if voice.licence}
-        {#if voice.licenceUrl}
-          <button type="button" class="btn btn-link" onclick={() => open(voice.licenceUrl!)}>Licence: {voice.licence}</button>
-        {:else}
-          <span>Licence: {voice.licence}</span>
+    {#if voice.sampleUrl || voice.licence}
+      <p class="links">
+        {#if voice.sampleUrl}
+          <button type="button" class="btn btn-link" onclick={() => open(voice.sampleUrl!)}><Icon name="headphones" size={12} />Play sample</button>
         {/if}
-      {:else}
-        <span>Licence: {spec.licence.name}</span>
-      {/if}
-    </p>
+        {#if voice.licence && voice.licenceUrl}
+          <button type="button" class="btn btn-link" onclick={() => open(voice.licenceUrl!)}>{voice.licence}</button>
+        {:else if voice.licence}
+          <span>{voice.licence}</span>
+        {/if}
+      </p>
+    {/if}
   </div>
 {/if}

@@ -14,7 +14,7 @@ test('a language is downloaded from the second address when the first is down, a
   await expect(dialog).toContainText('German')
   await expect(dialog).toContainText('Apache 2.0')
   await dialog.getByRole('button', { name: /^Download/ }).click()
-  await expect(page.getByText('Kitten TTS 2 Nano is ready to use.')).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByText('Kitten TTS 2 Nano downloaded')).toBeVisible({ timeout: 60_000 })
   expect(app.internet.hits.some((h) => h.url.startsWith('https://github.com/ethanpil/teeter-totter/releases/download/models-v1/') && h.status === 200)).toBe(true)
 
   await generate(page, 'deutsch')
@@ -27,22 +27,22 @@ test('terms are shown and accepted once', async ({ page, app }) => {
   const start = page.getByRole('button', { name: /^Download \d+ MB/ })
   const dialog = page.getByRole('dialog', { name: 'Download Supertonic 3' })
   const agree = dialog.getByRole('button', { name: /^Download/ })
-  const ready = page.getByText('Supertonic 3 is ready to use.')
+  const ready = page.getByText('Supertonic 3 downloaded')
   await start.click()
-  await expect(dialog.getByRole('listitem').filter({ hasText: 'say clearly that a computer made it' })).toBeVisible()
+  await expect(dialog.getByRole('listitem').filter({ hasText: 'computer-made' })).toBeVisible()
   await expect(dialog.getByRole('region', { name: 'Terms of BigScience Open RAIL-M' })).toContainText('Use restrictions')
   await expect(agree).toBeDisabled()
-  await dialog.getByLabel('I have read these terms and accept them').check()
+  await dialog.getByLabel('I have read and accept the terms').check()
   await agree.click()
   await expect(ready).toBeVisible({ timeout: 60_000 })
   expect(app.internet.hits.every((h) => h.url.startsWith('https://github.com/')), 'our copy comes first').toBe(true)
   await generate(page, 'hello')
 
-  await page.getByRole('button', { name: 'Remove files' }).click()
-  await page.getByRole('alertdialog').getByRole('button', { name: /^Remove/ }).click()
+  await page.getByRole('button', { name: 'Delete files' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: /^Delete/ }).click()
   await start.click()
   await expect(agree).toBeEnabled()
-  await expect(dialog.getByText('I have read these terms')).toBeHidden()
+  await expect(dialog.getByText('I have read and accept the terms')).toBeHidden()
 })
 
 test('a stopped download goes on where it was, and the files can be removed', async ({ page, app }) => {
@@ -60,17 +60,20 @@ test('a stopped download goes on where it was, and the files can be removed', as
   const voiceFile = path.join(app.models, 'piper', filesOf(piper)[0].path)
   const arrived = fs.statSync(`${voiceFile}.part`).size
   expect(arrived).toBeGreaterThan(5e6)
+  const left = await start.textContent()
+  expect(Number(/\d+/.exec(left!)![0])).toBeLessThan(filesOf(piper).reduce((n, f) => n + f.bytes, 0) / 1e6 - 4)
 
   app.internet.rate = 0
   app.internet.hits = []
   await start.click()
+  await expect(agree).toHaveText(left!) // the same size in both places
   await agree.click()
-  await expect(page.getByText('Piper is ready to use.')).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByText('Piper downloaded')).toBeVisible({ timeout: 60_000 })
   expect(app.internet.hits.map((h) => h.range)).toContain(`bytes=${arrived}-`)
   await generate(page, 'hello')
 
-  await page.getByRole('button', { name: 'Remove files' }).click()
-  await page.getByRole('alertdialog').getByRole('button', { name: /^Remove all/ }).click()
+  await page.getByRole('button', { name: 'Delete files' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: /^Delete all/ }).click()
   await expect(start).toBeVisible()
   expect(fs.existsSync(voiceFile)).toBe(false)
 })
@@ -80,18 +83,48 @@ test('files that we made ourselves come from our release', async ({ page, app })
   await choose(model(page, 'Phonon'))
   await page.getByRole('button', { name: /^Download \d+ MB/ }).click()
   await page.getByRole('dialog').getByRole('button', { name: /^Download/ }).click()
-  await expect(page.getByText('Phonon 31M is ready to use.')).toBeVisible({ timeout: 60_000 })
+  await expect(page.getByText('Phonon 31M downloaded')).toBeVisible({ timeout: 60_000 })
   expect(app.internet.hits.every((h) => h.url.startsWith('https://github.com/') && h.status === 200)).toBe(true)
   expect(app.internet.hits).toHaveLength(filesOf(phonon).length)
   await generate(page, 'hello')
 })
 
+test('a download says that nothing arrives, and goes on by itself', async ({ page, app }) => {
+  for (const host of ['huggingface.co', 'github.com']) app.internet.broken.set(host, 503)
+  await write(page, 'Hello.')
+  await choose(model(page, 'Phonon'))
+  await page.getByRole('button', { name: /^Download \d+ MB/ }).click()
+  await page.getByRole('dialog').getByRole('button', { name: /^Download/ }).click()
+  await expect(page.getByText("Can't reach the server. Trying again…")).toBeVisible({ timeout: 10_000 })
+  await expect(model(page, 'Phonon').locator('..')).toContainText('Waiting…')
+  app.internet.broken.clear()
+  await expect(page.getByText('Phonon 31M downloaded')).toBeVisible({ timeout: 90_000 })
+})
+
+test.describe('with a voice whose file goes away', () => {
+  test.use({ before: { models: [piper] }, expectedProblems: ["Couldn't generate", 'status of 422'] })
+
+  test('it can be downloaded again at once', async ({ page, app }) => {
+    await write(page, 'Hello.')
+    await choose(model(page, 'Piper'))
+    await choose(voice(page, 'Kristin'))
+    await expect(page.getByRole('button', { name: 'Generate', exact: true })).toBeVisible()
+    fs.rmSync(path.join(app.models, 'piper', filesOf(piper)[0].path))
+    await page.getByRole('button', { name: 'Generate', exact: true }).click()
+    await page.getByRole('alertdialog').getByText('Close').click()
+    await page.getByRole('button', { name: /^Download \d+ MB/ }).click()
+    await page.getByRole('dialog').getByRole('button', { name: /^Download/ }).click()
+    await expect(page.getByText('Piper downloaded')).toBeVisible({ timeout: 60_000 })
+    await generate(page, 'hello')
+  })
+})
+
 test.describe('offline', () => {
-  test.use({ expectedProblems: ['Kokoro 82M was not downloaded'] })
+  test.use({ expectedProblems: ["Couldn't download Kokoro 82M"] })
 
   for (const [status, words] of [
-    [403, 'Check the internet connection and try again.'],
-    [404, 'This is not a problem with your connection.'],
+    [403, 'Check your internet connection and try again'],
+    [404, "The file isn't available right now."],
   ] as const) {
     test(`a download that cannot work says so in plain words (${status})`, async ({ page, app }) => {
       for (const host of ['huggingface.co', 'github.com']) app.internet.broken.set(host, status)
@@ -99,7 +132,7 @@ test.describe('offline', () => {
       await choose(model(page, 'Kokoro'))
       await page.getByRole('button', { name: /^Download \d+ MB/ }).click()
       await page.getByRole('dialog').getByRole('button', { name: /^Download/ }).click()
-      const failed = page.getByRole('alertdialog', { name: 'Kokoro 82M was not downloaded' })
+      const failed = page.getByRole('alertdialog', { name: "Couldn't download Kokoro 82M" })
       await expect(failed).toContainText(words)
       await failed.getByText('Close').click()
       await expect(page.getByRole('button', { name: /^Download \d+ MB/ })).toBeVisible()

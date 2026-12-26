@@ -52,19 +52,19 @@ Teeter Totter
 | Model | Why it's in | Languages | Download | Special controls | Watch out for |
 |---|---|---|---|---|---|
 | **Kitten TTS 2 Nano** | Tiny; comes with the installer (English) | 8 | 9–17 MB per language | Voice, speed | No tags or cloning |
-| **Piper** | Fast, widest choice of voices | 59 language folders | 63–79 MB per typical voice | Speed, variation, sentence pauses, speaker, phonetic spelling | Voice licences vary |
-| **Kokoro 82M** | 41 voices, voice blending; its Japanese and Chinese voices are left out | 7 | 347 MB; the small version 104 MB | Speed, blending, phonetic spelling | Took about 3x the audio length on a Raspberry Pi 4 |
-| **Supertonic 3** | 31 languages, sound tags | 31 | 136 MB; the full version 401 MB | Quality steps, speed, blending, tags `[laugh]` and `[breath]` | Discontinued. We measured about 400 MB of memory (full: 700 MB); the maker reports 2 GB |
-| **Pocket TTS** | Voice cloning | 7 | 136 MB per language; light English versions 39 and 19 MB; 20 MB more for cloning | Cloning, blending, variety, steps, how it ends | No speed control or tags. We measured up to 700 MB of memory (light: 500 MB, very light: 400 MB) |
-| **Phonon 31M** | Speaks almost at once; 42 voices with a manner of their own | English | 92 MB; the compact version 69 MB | Speed from 0.85 to 1.35, blending, variety, seed | No tags or cloning. About 500 MB of memory (compact: 370 MB) and 0.3 times the audio length. A second processor thread makes it slower, so it gets one |
-| **Chatterbox Nano** | Sound tags and cloning | English | 702 MB; the full version 1.3 GB. For cloning 167 MB more (full: 552 MB) | Cloning, seven tags, variety, faster decoding, seed | No longer updated. The slowest: 1.5 times the audio length (full: 1.8). 1.4 GB of memory (full: 2.4 GB), also while it takes in a new recording. Most tags work only now and then; `[shush]` and `[sigh]` are the best |
+| **Piper** | Fast, widest choice of voices | 59 language folders | 63–79 MB per typical voice | Speed, variety, sentence pauses, speaker, phonetic spelling | Voice licences vary |
+| **Kokoro 82M** | 41 voices, voice blending; its Japanese and Chinese voices are left out | 6 | 347 MB; the small one 104 MB | Speed, blending, phonetic spelling | Took about 3x the audio length on a Raspberry Pi 4 |
+| **Supertonic 3** | 31 languages, sound tags | 31 | 136 MB; the full one 401 MB | Steps, speed, blending, tags `[laugh]` and `[breath]` | Discontinued. We measured about 400 MB of memory (full: 700 MB); the maker reports 2 GB |
+| **Pocket TTS** | Voice cloning | 7 | 136 MB per language; the small and tiny ones (English only) 39 and 19 MB; 20 MB more for cloning | Cloning, blending, variety, steps, how it ends | No speed control or tags. We measured up to 700 MB of memory (small: 500 MB, tiny: 400 MB) |
+| **Phonon 31M** | Speaks almost at once; 42 voices with a manner of their own | English | 92 MB; the small one 69 MB | Speed from 0.85 to 1.35, blending, variety, seed | No tags or cloning. About 500 MB of memory (small: 370 MB) and 0.3 times the audio length. A second processor thread makes it slower, so it gets one |
+| **Chatterbox Nano** | Sound tags and cloning | English | 702 MB; the full one 1.3 GB. For cloning 167 MB more (full: 552 MB) | Cloning, seven tags, variety, fast mode, seed | No longer updated. The slowest: 1.5 times the audio length (full: 1.8). 1.4 GB of memory (full: 2.4 GB), also while it takes in a new recording. Most tags work only now and then. `[shush]` is the best; `[sigh]` fails about half of the time |
 | **Qwen3-TTS 1.7B** | Follows written instructions | 10 | 2.9 GB; both versions 5.3 GB | Instructions or a description of the voice, variety, seed | No tags or cloning. 2.7 GB of memory, so a computer with 4 GB cannot run it. About 3 times the audio length. No live sound: a part is heard when it is finished |
 
 - **Qwen3-TTS** comes in two versions, which share some files. CustomVoice (9 voices that follow instructions) is suggested first; VoiceDesign invents a voice from a description. It invents it again for every part of a long text, so it suits short texts. The app keeps the instructions and the description apart. The language model and the decoder are loaded in turn, because both together would need much more memory.
 - **Chatterbox Nano stays only if** it takes no more than three times the audio length on your i5 and its main tags sound right to you. Both are still to be tried.
-- **The compressed Chatterbox** needs a processor with AVX2 (Intel and AMD, from about 2013 to 2015) or DOTPROD (Apple silicon). On others the app recommends the full version, which is faster there.
-- **Full or compressed files:** the app recommends one from speed results on that computer, and you can override it. Compressed files are smaller but not always faster.
-- **Non-commercial voices** (at least 22 of Piper's 190) carry a "personal use only" badge and can be filtered out. Four voices of Pocket are left out, because their licences do not clearly allow every use.
+- **The small Chatterbox** needs a processor with AVX2 (Intel and AMD, from about 2013 to 2015) or DOTPROD (Apple silicon). On others the app recommends the full one, which is faster there.
+- **Model size:** Full, Small or Tiny. The app recommends one from speed results on that computer, and you can choose another. Small files are not always faster.
+- **Non-commercial voices** (at least 22 of Piper's 190) carry a "Personal use only" badge and can be filtered out. Four voices of Pocket are left out, because their licences do not clearly allow every use.
 - **Piper covers Hebrew** through one voice (personal use only). Hebrew is written without vowels, so the app downloads a 21 MB helper model with that voice to add them. Seven Japanese, Chinese, Thai and Lithuanian Piper voices stay hidden, because each needs its own language tool.
 - **Supertonic's licence** has use restrictions that must be passed on, so its terms appear before download.
 
@@ -78,18 +78,18 @@ Teeter Totter
 ### Will it run on this computer?
 
 - **Not enough total memory:** blocked, with the reason and a model that fits. No override. The rule is the model's peak memory plus 2 GB must fit in total RAM.
-- **Not enough free memory right now:** paused, with "close some apps and try again".
+- **Not enough free memory right now:** paused, with how much is needed and free, and "Close some apps."
 - **Slow processor:** allowed, with an honest time estimate.
-- The speed and memory test is **built into the app**, not a separate program. Until a model has been measured on that computer, the app uses the published figure and labels it an estimate. A test can raise the memory figure but never lowers it below the published one, because the test text is short and memory of an earlier model is reused.
-- Settings has a **"Re-check this computer"** button. The app also offers a re-check if it notices at launch that memory or processor has changed.
+- The speed and memory test is **built into the app**, not a separate program. Until a model has been measured on that computer, the app uses the published figure and puts "about" in front of it. A test can raise the memory figure but never lowers it below the published one, because the test text is short and memory of an earlier model is reused.
+- Settings has a **"Check again"** button for this computer. The app also offers it if it notices at launch that memory or processor has changed.
 
 ### Adding models later
 
-Each model has a description file listing its downloads, memory needs, voices, controls, tags and tips. The screen builds itself from that file. A new voice or version of a known model needs only a file, which can be dropped into a folder. A new type of model also needs Go code.
+Each model has a description file listing its downloads, memory needs, voices, controls and tags. The screen builds itself from that file. A new voice or version of a known model needs only a file, which can be dropped into a folder. A new type of model also needs Go code.
 
 ## 4. Main screen
 
-- **Left:** models and voices. **Middle:** text, with the text check panel below. **Right:** the current model's controls and tips. **Bottom:** player and history.
+- **Left:** models and voices. **Middle:** text, with the text check panel below. **Right:** the current model's controls, speed, memory and licence. **Bottom:** player and history.
 - **Logo:** `assets/teeter-totter-icon.svg` is the app icon on Windows and Mac, and the logo inside the app.
 - Customised Bootstrap 5, built with Svelte. Theme is **Auto, Light or Dark**. English only in v1.
 - A filename box sits beside Generate. Blank means an automatic name from the model, voice and first few words.
@@ -100,22 +100,22 @@ Each model has a description file listing its downloads, memory needs, voices, c
 - Model-only settings are remembered per model and come back when you return.
 - The last voice used with that model is restored; otherwise the closest match by language and gender is picked.
 - A cloned voice stays chosen when you visit a model that cannot clone and come back. It also comes back after a blend is switched off. It carries over between Pocket and Chatterbox.
-- Anything not in use gets a short note, such as "Instructions: kept, but Kokoro doesn't use them".
+- A short note tells what the screen does not show by itself: an own voice that the new model cannot use, or a language it lacks.
 
 ### Every setting is reachable, nothing is filtered
 
 - **No word filter.** The app never blocks, bleeps, softens or warns about profanity or any other wording, and neither does the text check. The pronunciation check must not single out swear words.
-- If a model or its reference code limits or alters what is said (a word filter, a safety rule, a watermark), the app leaves that step out, or offers it as a switch and says what it does. A model that simply never learned a word cannot be fixed by a switch; the model's tips say so where we have measured it.
+- If a model or its reference code limits or alters what is said (a word filter, a safety rule, a watermark), the app leaves that step out, or offers it as a switch and says what it does. A model that simply never learned a word cannot be fixed by a switch; the tips in its description file say so where we have measured it. The screen does not show those tips.
 - **Every knob a model has becomes a control**, including the ones upstream hides in command-line flags or constants (temperature, top-k, top-p, repetition penalty, steps, end-of-speech threshold, noise, length limits, seed). Common ones are shown first, the rest under Advanced, each with its default, a safe range and a reset.
-- **Everything the app itself does to text or sound has a switch**: tidying text, converting tags, trimming silence, gaps between sections, and levelling a cloning recording. Off means the model gets exactly what was typed.
+- **Everything the app itself does to text or sound has a switch**: tidying text, converting tags, trimming silence, pauses between parts, and evening out the volume of a cloning recording. Off means the model gets exactly what was typed.
 
 ### Tags, pauses and pronunciation
 
 - Typed tags are only for things that happen mid-sentence. Everything else is a control.
-- Helper buttons insert tags at the cursor, with a tip and a sample sound. Only tags heard working are shown.
+- Helper buttons insert tags at the cursor, with a tip where one is needed. Only tags heard working are shown.
 - On switching models, tags with an equivalent are converted for the model. The rest are highlighted and left out of the speech, but never deleted from the text.
 - `[pause 1s]` works with every model.
-- A personal pronunciation list applies to every model. Piper and Kokoro also accept phonetic spelling.
+- A personal pronunciation list applies to every model. Piper and Kokoro also accept phonetic spelling (IPA).
 - English text is tidied before speaking (prices, dates, abbreviations, web addresses). This can be turned off.
 
 ### Text check panel
@@ -129,7 +129,7 @@ Updates as you type, needs no LLM, offers one-click fixes where possible, and wa
 - **Awkward text:** web addresses, ALL CAPS, missing punctuation, too short or too long
 - **Estimates:** audio length, time to generate, file size
 
-A **Debug** tab shows exactly what the model received, plus phonemes, settings, timing, memory and errors.
+A **Debug** tab shows exactly what the model received, plus phonemes, settings, timing, memory and errors. It is for testers, so a switch in Settings turns it on, together with "Show debug report" for a clip, the folder for own model files and the switch "Keep sound tags".
 
 ### Compare and presets
 
@@ -141,22 +141,22 @@ A **Debug** tab shows exactly what the model received, plus phonemes, settings, 
 
 ### Long texts
 
-Split at sentences, playing as soon as the first part is ready, with progress and time remaining. Cancelling keeps finished parts, and so does a crash: the next start saves them. One bad section can be redone alone. When a model does not find the end of a part, or says nothing, the part and its clip are marked "Words may be missing" until that part is made again.
+Split at sentences, playing as soon as the first part is ready, with progress and time remaining. Stopping keeps finished parts, and so does a crash: the next start saves them. One bad part can be regenerated alone. When a model does not find the end of a part, or says nothing, the part and its clip are marked "Words may be missing" until that part is regenerated.
 
 ## 5. Voice cloning
 
 1. Record from the microphone, or upload a WAV or MP3 of about 10–30 seconds.
 2. The app checks for noise, clipping, low volume and cut-off endings.
 3. Tick a box confirming the voice is yours or you have permission.
-4. Name it, and hear a preview. Up to three takes can be compared.
+4. Name it, and play a preview. Up to three recordings can be compared.
 
-The original recording is kept so one voice works in both Pocket and Chatterbox. Voices stay on the computer and can be renamed or deleted. No watermark is added. Takes that were not saved are kept until they are discarded, also when the app closes during a recording.
+The original recording is kept so one voice works in both Pocket and Chatterbox. Voices stay on the computer and can be renamed or deleted. No watermark is added. Recordings that were not saved are kept until they are deleted, also when the app closes during a recording.
 
 **English script (about 25 seconds):**
 
 > Every morning I walk down to the harbor with a hot coffee and watch the fishing boats come in. The air is usually cool, and the gulls make quite a noise. Do I ever get tired of it? Not really. There's something joyful about a small, ordinary routine, and I think you'd enjoy it too. Come along next week, and I'll show you.
 
-Translated scripts cover Pocket's other six languages. Tips shown: quiet room, about a hand's width from the mic, and use the tone you want the clone to have.
+Translated scripts cover Pocket's other six languages. One tip is shown: "Quiet room, no echo".
 
 ## 6. Files and saving
 
@@ -198,4 +198,4 @@ You test on the 2019 MacBook Pro (Intel) and the Core i5 Windows 10 PC, and we a
 
 ## 10. Left open on purpose
 
-**Several speakers in one script.** Either smart markup in the editor or a dropdown per block. It is not in v1. Text is handled in sections internally, so either can be added without a rewrite.
+**Several speakers in one script.** Either smart markup in the editor or a dropdown per block. It is not in v1. Text is handled in parts internally, so either can be added without a rewrite.

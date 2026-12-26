@@ -6,7 +6,6 @@ import (
 	"cmp"
 	"context"
 	"errors"
-	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -22,7 +21,8 @@ import (
 
 const (
 	parallel     = 2                      // files at once, all models together
-	stallTimeout = 30 * time.Second       // without a single byte
+	stallTimeout = 30 * time.Second       // without a single byte, for one try
+	quietTime    = 5 * time.Second        // without a single byte, before the screen says so
 	reportEvery  = 200 * time.Millisecond // at most five updates a second
 	spare        = 100 << 20              // disk space left alone
 )
@@ -53,6 +53,7 @@ type Manager struct {
 	freeDisk func(folder string) (uint64, error)
 	client   *http.Client
 	stall    time.Duration
+	quiet    time.Duration
 	backoff  func(fails int) time.Duration
 	slots    chan struct{}
 
@@ -73,7 +74,7 @@ type queue struct {
 func New(notify func(core.DownloadUpdate), freeDisk func(folder string) (uint64, error)) *Manager {
 	return &Manager{
 		notify: notify, freeDisk: freeDisk, client: newClient(),
-		stall: stallTimeout, backoff: backoff,
+		stall: stallTimeout, quiet: quietTime, backoff: backoff,
 		slots: make(chan struct{}, parallel), queues: map[string]*queue{},
 	}
 }
@@ -176,7 +177,7 @@ func (m *Manager) Close() {
 
 // run does one job and returns its last update.
 func (m *Manager) run(ctx context.Context, j Job) core.DownloadUpdate {
-	p := &progress{update: core.DownloadUpdate{Model: j.Model, Choice: j.Choice, State: "running"}}
+	p := &progress{quiet: m.quiet, update: core.DownloadUpdate{Model: j.Model, Choice: j.Choice, State: "running"}}
 	stop := p.report(m.notify)
 	err := m.fetchAll(ctx, j, p)
 	stop()
@@ -264,10 +265,10 @@ func (m *Manager) checkSpace(items []Item) error {
 	folder := filepath.Dir(items[0].Path)
 	free, err := m.freeDisk(folder)
 	if err != nil {
-		return core.Userf(err, "The models folder cannot be reached. If it is on a removable drive, connect the drive and try again.")
+		return core.Userf(err, "Can't open the Models folder. Check that its drive is connected.")
 	}
 	if uint64(need+spare) > free {
-		return core.Userf(nil, "This download needs %s, but only %s is free on the drive with the models folder. Free some space, or move the models folder in Settings.", core.Size(need+spare), core.Size(int64(free)))
+		return core.Userf(nil, "%s is needed, but only %s is free. Free some space.", core.Size(need+spare), core.Size(int64(free)))
 	}
 	return nil
 }
@@ -276,35 +277,39 @@ func (m *Manager) checkSpace(items []Item) error {
 func friendly(err error) string {
 	var local localError
 	if errors.As(err, &local) {
-		folder := "the models folder"
+		folder := "the Models folder"
 		var pe *os.PathError
 		if errors.As(err, &pe) {
 			folder = filepath.Dir(pe.Path)
 		}
-		err = store.SaveError(local.error, "the download", folder)
+		err = store.SaveError(local.error, folder)
 	}
 	var u *core.UserError
 	if errors.As(err, &u) {
 		return u.Message
 	}
-	return fmt.Sprintf("The download stopped because of an unexpected problem: %v", err)
+	return "The download stopped unexpectedly. Try again."
 }
 
 // progress collects numbers from several files and reports them at a steady pace.
 type progress struct {
 	done, total atomic.Int64
+	quiet       time.Duration
 
 	mu        sync.Mutex
 	active    []Item
 	verifying int
 	update    core.DownloadUpdate
 	speed     speedometer
+	seen      int64     // done, when it last changed
+	changed   time.Time // when that was, or when a file was begun
 }
 
 func (p *progress) begin(it Item) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	p.active = append(p.active, it)
+	p.changed = time.Now()
 }
 
 func (p *progress) end(it Item) {
@@ -338,10 +343,17 @@ func (p *progress) snapshot() core.DownloadUpdate {
 	defer p.mu.Unlock()
 	u := p.update
 	u.Done, u.Total, u.File = p.done.Load(), p.total.Load(), p.file()
+	now := time.Now()
+	if u.Done != p.seen || p.verifying > 0 {
+		p.seen, p.changed = u.Done, now
+	}
 	if p.verifying > 0 {
 		u.State = "verifying"
-	} else {
-		u.Rate = p.speed.add(time.Now(), u.Done)
+		return u
+	}
+	u.Rate = p.speed.add(now, u.Done)
+	if len(p.active) > 0 && now.Sub(p.changed) >= p.quiet {
+		u.State = "waiting"
 	}
 	return u
 }

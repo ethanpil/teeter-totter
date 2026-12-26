@@ -232,7 +232,7 @@ export interface DownloadUpdate {
     "choice": Choice;
 
     /**
-     * "running", "verifying", "done", "cancelled", "failed"
+     * "running", "waiting" (nothing arrives, it goes on trying), "verifying", "done", "cancelled", "failed"
      */
     "state": string;
     "done": number;
@@ -381,7 +381,7 @@ export interface JobTrace {
     "firstSound": number;
 
     /**
-     * bytes, whole app
+     * bytes, without what the app used before it loaded the model
      */
     "peakMemory": number;
     "threads": number;
@@ -561,12 +561,12 @@ export interface ModelSpec {
     "order": number;
 
     /**
-     * a few words under the name
+     * facts in a few words, such as "Fast · 8 languages", a tip in the list of models
      */
     "tagline": string;
 
     /**
-     * one or two plain sentences
+     * the same facts, or a sentence, above the controls
      */
     "description": string;
     "homepage": string;
@@ -588,6 +588,10 @@ export interface ModelSpec {
     "capabilities": Capabilities;
     "controls": Control[] | null;
     "tags": Tag[] | null;
+
+    /**
+     * advice for users; the screen has no place for it now
+     */
     "tips": string[] | null;
 
     /**
@@ -640,6 +644,11 @@ export interface ModelStatus {
      * File.Path of every verified file
      */
     "installed": string[] | null;
+
+    /**
+     * bytes that an interrupted download already has, by File.Path
+     */
+    "partial": { [_ in string]?: number } | null;
 
     /**
      * used by downloads
@@ -801,11 +810,6 @@ export interface ReadingScript {
      */
     "name": string;
     "text": string;
-
-    /**
-     * at an ordinary pace
-     */
-    "seconds": number;
 }
 
 /**
@@ -869,9 +873,9 @@ export interface SectionTrace {
     "incomplete"?: boolean;
 
     /**
-     * PrepareSecs went into work that is only done when the voice changes, such as
-     * taking in a recording. Like loading the model, it says nothing about the
-     * speed. It is part of the time that Speak took.
+     * PrepareSecs went into work that does not depend on the length of the text,
+     * such as taking in a recording, or loading networks that take turns. It says
+     * nothing about the speed. It is part of the time that Speak took.
      */
     "prepareSecs"?: number;
     "source": string;
@@ -920,6 +924,11 @@ export interface Settings {
     "pronunciations": Pronunciation[] | null;
     "acceptedTerms": string[] | null;
     "firstRunDone": boolean;
+
+    /**
+     * show what only testers need: how a clip was made, and the person's own model files
+     */
+    "debugTab": boolean;
 }
 
 /**
@@ -1024,11 +1033,6 @@ export interface Tag {
      * changed the audio in our automatic tests
      */
     "tested": boolean;
-
-    /**
-     * file under /samples
-     */
-    "sample"?: string;
 }
 
 /**

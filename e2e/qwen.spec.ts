@@ -4,7 +4,7 @@ import { have, qwen, qwenDesign } from './models.ts'
 import { pitch, readWav } from './sound.ts'
 import { expectWords, joke, story } from './words.ts'
 
-const instructions = (page: Page) => page.getByRole('textbox', { name: 'Instructions' })
+const instructions = (page: Page) => page.getByRole('textbox', { name: 'Speaking style' })
 const description = (page: Page) => page.getByRole('textbox', { name: 'Describe the voice' })
 const version = (page: Page, name: string) => page.getByLabel('Version').selectOption(name)
 
@@ -25,13 +25,13 @@ test('instructions and descriptions are kept apart, and both versions say what w
   expectWords(app.clip('ready voice.wav'), joke)
   await expect(player).toContainText('Ryan')
   await page.getByRole('tab', { name: 'Debug' }).click()
-  await expect(debug).toContainText(`Instructions: ${calm}`)
+  await expect(debug).toContainText(`Speaking style: ${calm}`)
 
   await version(page, 'VoiceDesign')
-  await expect(page.getByText('Instructions: kept, but VoiceDesign does not use them.')).toBeVisible()
+  await expect(page.getByText('Speaking style: kept, but VoiceDesign does not use it.')).toBeVisible()
   await expect(description(page)).toHaveValue('')
   await expect(instructions(page)).toBeHidden()
-  await expect(page.getByRole('button', { name: 'Generate' })).toBeDisabled()
+  await expect(page.getByRole('button', { name: 'Generate', exact: true })).toBeDisabled()
   await description(page).fill('A bright, high-pitched voice of a young girl, excited.')
   await generate(page, 'girl')
   await description(page).fill(captain)
@@ -56,8 +56,8 @@ test('it is stopped at once in every phase, and gives its memory back', async ({
   await choose(model(page, 'Qwen3-TTS'))
   await write(page, story)
   const phases: [string, () => Promise<void>][] = [
-    ['loading', () => expect(page.getByText('Loading the model')).toBeVisible()],
-    ['writing', () => expect(page.getByText('Making the clip')).toBeVisible().then(() => page.waitForTimeout(1500))],
+    ['loading', () => expect(page.getByText('Loading model…')).toBeVisible()],
+    ['writing', () => expect(page.getByText('Generating…')).toBeVisible().then(() => page.waitForTimeout(1500))],
     // The language model leaves the memory before the decoder comes in.
     [
       'decoding',
@@ -68,12 +68,12 @@ test('it is stopped at once in every phase, and gives its memory back', async ({
     ],
   ]
   for (const [phase, begun] of phases) {
-    await page.getByRole('button', { name: 'Generate' }).click()
+    await page.getByRole('button', { name: 'Generate', exact: true }).click()
     await begun()
-    await page.getByRole('button', { name: 'Cancel' }).click()
-    await expect(page.getByRole('button', { name: 'Generate' }), phase).toBeVisible({ timeout: 1000 })
-    await expect(page.getByText('Stopped. Nothing was saved.')).toBeVisible()
-    await expect(page.getByText('Stopped. Nothing was saved.')).toBeHidden({ timeout: 20_000 })
+    await page.getByRole('button', { name: 'Stop', exact: true }).click()
+    await expect(page.getByRole('button', { name: 'Generate', exact: true }), phase).toBeVisible({ timeout: 1000 })
+    await expect(page.getByText('Stopped. Nothing saved.')).toBeVisible()
+    await expect(page.getByText('Stopped. Nothing saved.')).toBeHidden({ timeout: 20_000 })
   }
   await generate(page, 'after all')
   expectWords(app.clip('after all.wav'), story)

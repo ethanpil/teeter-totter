@@ -20,8 +20,8 @@ func describe() core.ModelSpec {
 		Name:        "Supertonic 3",
 		Engine:      "supertonic",
 		Order:       40,
-		Tagline:     "31 languages, and it can laugh",
-		Description: "Clear speech in 31 languages with ten voices, each of which speaks every language. Mix two or more voices to make a new one.",
+		Tagline:     "31 languages · Sound tags · Voice blending",
+		Description: "31 languages · Sound tags · Voice blending",
 		Homepage:    "https://huggingface.co/Supertone/supertonic-3",
 		Licence:     licence(),
 		SampleRate:  44100, PreferMirror: true,
@@ -29,14 +29,17 @@ func describe() core.ModelSpec {
 		Capabilities: core.Capabilities{Blend: true, Seed: true},
 		Controls:     controls(),
 		Tags:         tags(),
-		Tips:         tips(),
 		Variants:     variants(),
 		Voices:       voices(),
 		Chunk:        core.Chunk{Target: 200, Max: 300, Gap: 0.3},
 		// In six languages 22 of 72 clips with digits had a wrong number, and only 4
 		// with the numbers as words. The euro sign is not spoken either.
-		Options: map[string]any{"spellNumbers": true},
-		Notice:  "The maker, Supertone, stopped work on this model in September 2026, so faults in it will not be fixed.",
+		Options: map[string]any{
+			"spellNumbers": true,
+			// The model misreads digits in these too, and internal/text/numbers cannot
+			// spell them.
+			"misreadsNumbers": []string{"ar", "cs", "el", "fi", "hi", "hu", "pl", "ru", "tr"},
+		},
 	}
 }
 
@@ -53,22 +56,22 @@ func languages() []core.Language {
 		code, name, _ := strings.Cut(line, " ")
 		out = append(out, core.Language{Code: code, Name: name, ChunkMax: shorter[code]})
 	}
-	return append(out, core.Language{Code: "und", Name: "Not sure, or mixed", Native: "na"})
+	return append(out, core.Language{Code: "und", Name: "Mixed or unknown", Native: "na"})
 }
 
 func voices() []core.Voice {
 	var out []core.Voice
 	for _, v := range []struct{ id, description string }{ // from docs/voices.md of the makers' Python package
-		{"M1", "Lively and confident, with a clear, standard tone"},
-		{"M2", "Deep, calm and serious"},
-		{"M3", "Polished and trustworthy, for presentations. The fastest speaker"},
-		{"M4", "Soft, youthful and friendly"},
-		{"M5", "Warm and soft-spoken, for storytelling"},
-		{"F1", "Calm and steady, slightly low"},
-		{"F2", "Bright, cheerful and youthful"},
-		{"F3", "Clear, professional announcer"},
-		{"F4", "Crisp, confident and expressive"},
-		{"F5", "Kind, gentle and soothing"},
+		{"M1", "Lively and confident"},
+		{"M2", "Deep and calm"},
+		{"M3", "Polished · Fastest speaker"},
+		{"M4", "Soft and youthful"},
+		{"M5", "Warm and soft-spoken"},
+		{"F1", "Calm and slightly low"},
+		{"F2", "Bright and cheerful"},
+		{"F3", "Professional announcer"},
+		{"F4", "Crisp and confident"},
+		{"F5", "Gentle and soothing"},
 	} {
 		gender := map[byte]string{'F': "female", 'M': "male"}[v.id[0]]
 		out = append(out, core.Voice{ID: v.id, Name: v.id, Gender: gender, Description: v.description, Default: v.id == "M1"})

@@ -25,7 +25,7 @@
     try {
       await api.models.remove(id, choice)
     } catch (e) {
-      ui.fail(e, 'The files could not be removed')
+      ui.fail(e, "Couldn't delete the files")
       working = false
       return
     }
@@ -35,17 +35,17 @@
   }
 </script>
 
-<Dialog title="Remove files of {model.spec.name}?" onclose={() => ui.close()} size="small" alert>
-  <p>The downloaded files are deleted from this computer. You can download them again at any time. Your clips and settings stay.</p>
+<Dialog title="Delete {model.spec.name} files?" onclose={() => ui.close()} size="small" alert>
+  <p>You can download them again.</p>
   {#snippet footer()}
     <button type="button" class="btn btn-soft" data-autofocus onclick={() => ui.close()}>Keep</button>
     {#if voiceBytes > 0 && voiceBytes < model.diskBytes}
       <button type="button" class="btn btn-outline-danger" disabled={working} onclick={() => remove(chosen.choice)}>
-        Only {chosen.voice?.name} ({bytes(voiceBytes)})
+        Delete {chosen.voice?.name} · {bytes(voiceBytes)}
       </button>
     {/if}
     <button type="button" class="btn btn-danger" disabled={working} onclick={() => remove({ variant: '', language: '', voice: '' })}>
-      Remove all ({bytes(model.diskBytes)})
+      Delete all · {bytes(model.diskBytes)}
     </button>
   {/snippet}
 </Dialog>

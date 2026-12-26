@@ -4,7 +4,7 @@
   import FitBadge from '../components/FitBadge.svelte'
   import Icon from '../components/Icon.svelte'
   import { api } from '../lib/api'
-  import { bytes, capital, count } from '../lib/format'
+  import { bytes } from '../lib/format'
   import { cloningDownload, filePerVoice, findVoice, fitOf, languageName, licencesOf } from '../lib/spec'
   import type { Choice, DownloadPlan, Model } from '../lib/types'
   import { downloads } from '../state/downloads.svelte'
@@ -23,13 +23,13 @@
   /** What this download is for, when the model comes in pieces. */
   const covers = $derived(
     [
-      voiceFiles && voice ? `voice ${voice.name}` : '',
-      copying > 0 ? `speaking with your own voices (${bytes(copying)})` : '',
+      voiceFiles && voice ? voice.name : '',
+      copying > 0 ? `Voice cloning (${bytes(copying)})` : '',
       voiceFiles || spec.files.some((f) => f.languages.length) ? languageName(spec, choice.language) : '',
-      spec.variants.length > 1 ? variant?.label.toLowerCase() : '',
+      spec.variants.length > 1 ? variant?.label : '',
     ]
       .filter(Boolean)
-      .join(', '),
+      .join(' · '),
   )
   const askTerms = $derived(Boolean(spec.licence.terms) && !model.termsAccepted)
 
@@ -38,7 +38,7 @@
   let working = $state(false)
 
   onMount(async () => {
-    plan = await ui.try('The download could not be prepared', () => api.models.plan(spec.id, choice))
+    plan = await ui.try("Couldn't prepare the download", () => api.models.plan(spec.id, choice))
     if (!plan) ui.close()
   })
 
@@ -49,7 +49,7 @@
         await api.models.acceptTerms(spec.id)
       } catch (e) {
         working = false
-        ui.fail(e, 'Your answer could not be saved')
+        ui.fail(e, "Couldn't accept the terms")
         return
       }
       await workspace.refreshModel(spec.id)
@@ -61,20 +61,15 @@
 </script>
 
 <Dialog title="Download {spec.name}" onclose={() => ui.close()} size={askTerms ? 'large' : 'small'}>
-  <p>{spec.description}</p>
   <dl class="tt-facts">
-    {#if covers}<dt>For</dt><dd>{capital(covers)}</dd>{/if}
-    <dt>Size</dt>
-    <dd>{plan ? `${bytes(plan.bytes)} in ${count(plan.files, 'file')}` : 'Checking'}</dd>
-    <dt>Free space</dt>
-    <dd>{plan ? bytes(plan.freeBytes) : 'Checking'}</dd>
+    {#if covers}<dt>For</dt><dd>{covers}</dd>{/if}
     <dt>This computer</dt>
     <dd><FitBadge fit={fitOf(model, choice.variant)} /></dd>
     {#each licencesOf(spec, voice) as { title, name, url, warning } (title)}
       <dt>{title}</dt>
       <dd>
         {#if url}
-          <button type="button" class="btn btn-link" onclick={() => ui.try('The link could not be opened', () => api.system.openLink(url))}>{name}</button>
+          <button type="button" class="btn btn-link" onclick={() => ui.try("Couldn't open the link", () => api.system.openLink(url))}>{name}</button>
         {:else}{name}{/if}
         {#if warning}<span class="tt-badge warm">{warning}</span>{/if}
       </dd>
@@ -83,7 +78,7 @@
   {#if plan && !plan.fits}
     <p class="tt-note bad">
       <Icon name="warning" size={14} />
-      <span>There is not enough free space. Free some up, or choose another models folder in Settings.</span>
+      <span>Only {bytes(plan.freeBytes)} free. Free some space or change the Models folder.</span>
     </p>
   {/if}
   {#if askTerms}
@@ -93,10 +88,10 @@
     {#if askTerms}
       <div class="form-check first">
         <input id="agree" class="form-check-input" type="checkbox" bind:checked={agreed} />
-        <label class="form-check-label" for="agree">I have read these terms and accept them</label>
+        <label class="form-check-label" for="agree">I have read and accept the terms</label>
       </div>
     {/if}
-    <button type="button" class="btn btn-soft" onclick={() => ui.close()}>Not now</button>
+    <button type="button" class="btn btn-soft" onclick={() => ui.close()}>Cancel</button>
     <button
       type="button"
       class="btn btn-primary"

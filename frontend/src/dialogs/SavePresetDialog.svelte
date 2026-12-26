@@ -14,7 +14,7 @@
   const maxName = 60 // same as in Go
   const spec = $derived(workspace.models.find((m) => m.spec.id === setup.model)?.spec)
   const holds = $derived([modelName, voiceName, ...(spec ? [languageName(spec, setup.language), ...changesOf(setup, spec)] : [])].join(', '))
-  const words = $derived(!setup.instruction ? '' : spec && designsVoice(spec, setup.variant) ? ' and your description of the voice' : ' and your instructions')
+  const words = $derived(!setup.instruction ? '' : spec && designsVoice(spec, setup.variant) ? ' and your description of the voice' : ' and your speaking style')
   let name = $state(untrack(() => `${voiceName}, ${modelName}`.slice(0, maxName)))
   let working = $state(false)
 

@@ -23,8 +23,8 @@
   }
 </script>
 
-<Dialog title="Delete this voice?" onclose={() => ui.close()} size="small" alert>
-  <p><strong>{voice.name}</strong> and its recording will be deleted from this computer. This cannot be undone. Clips you made with it stay.</p>
+<Dialog title="Delete {voice.name}?" onclose={() => ui.close()} size="small" alert>
+  <p>Its recording is deleted too. This can't be undone.</p>
   {#if users.length}
     <p>{users.length > 1 ? 'The presets' : 'The preset'} {sentenceList(users)} {users.length > 1 ? 'use' : 'uses'} this voice and will need another one.</p>
   {/if}

@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Clip, HistoryInfo, Settings } from '../../src/lib/types'
+import type { Clip, DownloadUpdate, HistoryInfo, Preset, Settings } from '../../src/lib/types'
 import { settings } from './fixtures'
 
-const api = vi.hoisted(() => ({ settings: { save: vi.fn() }, history: { list: vi.fn(), info: vi.fn(), get: vi.fn() } }))
+const api = vi.hoisted(() => ({ settings: { save: vi.fn() }, history: { list: vi.fn(), info: vi.fn(), get: vi.fn() }, presets: { list: vi.fn(), save: vi.fn(), remove: vi.fn() } }))
 vi.mock('../../src/lib/api', () => ({ api }))
 vi.mock('../../src/state/theme.svelte', () => ({ theme: { set: vi.fn() } }))
 const { SavedSettings } = await import('../../src/state/settings.svelte')
 const { History } = await import('../../src/state/history.svelte')
+const { Presets } = await import('../../src/state/presets.svelte')
+const { downloads } = await import('../../src/state/downloads.svelte')
 const { ui } = await import('../../src/state/ui.svelte')
 
 beforeEach(() => {
@@ -73,7 +75,7 @@ describe('SavedSettings', () => {
     void s.save({ keepTags: true, format: 'mp3' })
     await calls[0].refuse()
     expect(s.current).toMatchObject({ tidy: true, keepTags: true, format: 'mp3' })
-    expect(ui.error?.title).toBe('The setting could not be saved')
+    expect(ui.error?.title).toBe("Couldn't save the setting")
     expect(calls[1].sent).toEqual({ ...settings, keepTags: true, format: 'mp3' })
     await calls[1].answer()
     expect(s.current).toEqual({ ...settings, keepTags: true })
@@ -104,7 +106,7 @@ describe('SavedSettings', () => {
 describe('History', () => {
   const clip = (id: string, created = 0) => ({ id, name: id, created }) as Clip
   const info: HistoryInfo = { folder: 'E:\\', bytes: 1, clips: 1, freeBytes: 1e12 }
-  const away = Object.assign(new Error('x'), { cause: { Message: 'The history folder E:\\ cannot be opened.' } })
+  const away = Object.assign(new Error('x'), { cause: { Message: "Can't open E:\\. Check that its drive is connected." } })
 
   it('says quietly that the folder is away and recovers with the next look', async () => {
     api.history.info.mockResolvedValue(info)
@@ -113,7 +115,7 @@ describe('History', () => {
     await h.load()
     expect(h.clips.map((c) => c.id)).toEqual(['b', 'a'])
     await h.load()
-    expect(h.problem?.message).toBe('The history folder E:\\ cannot be opened.')
+    expect(h.problem?.message).toBe("Can't open E:\\. Check that its drive is connected.")
     expect(h.info, 'old numbers would mislead').toBeUndefined()
     expect(ui.error).toBeNull()
     await h.load()
@@ -141,4 +143,26 @@ describe('History', () => {
     expect(h.space).toBe('fine')
     expect(ui.error).toBeNull()
   })
+})
+
+it('looks at the presets again when one could not be changed', async () => {
+  const p = { id: 'a', name: 'A' } as Preset
+  api.presets.list.mockResolvedValueOnce({ list: [p], damaged: [] }).mockResolvedValue({ list: [], damaged: [] })
+  api.presets.save.mockRejectedValue(new Error('no such file'))
+  const presets = new Presets()
+  await presets.load()
+  expect(await presets.rename(p, 'B')).toBe(false)
+  expect(ui.error?.title).toBe('The preset could not be renamed')
+  expect(presets.list, 'its file is gone').toEqual([])
+})
+
+it('says once that nothing arrives', () => {
+  ui.toasts = []
+  const news = (state: string) => downloads.onUpdate({ model: 'm', choice: {}, state, done: 5, total: 9, rate: 0, file: '', error: '' } as DownloadUpdate)
+  for (const state of ['running', 'waiting', 'waiting']) news(state)
+  expect(ui.toasts.map((t) => t.text)).toEqual(["Can't reach the server. Trying again…"])
+  expect(downloads.active.m.state).toBe('waiting')
+  news('running')
+  news('waiting')
+  expect(ui.toasts).toHaveLength(2)
 })

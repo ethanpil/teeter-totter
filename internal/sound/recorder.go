@@ -49,12 +49,12 @@ func (s *System) Record(o RecordOptions) (*Recorder, error) {
 	r := &Recorder{system: s, rate: o.SampleRate, max: int(o.Limit.Seconds() * float64(o.SampleRate))}
 	dev, err := s.openMicrophone(o.Microphone, o.SampleRate, r.take, r.stopped)
 	if err != nil {
-		return nil, core.Userf(err, "The microphone could not be opened. Check that it is connected and that this app may use it.")
+		return nil, core.Userf(err, "Check that the microphone is connected and Teeter Totter may use it")
 	}
 	r.dev, r.heard = dev, time.Now()
 	if err := dev.Start(); err != nil {
 		s.release(dev)
-		return nil, core.Userf(err, "The microphone could not be started. Another program may be using it.")
+		return nil, core.Userf(err, "Another app may be using the microphone. Close it and try again.")
 	}
 	return r, nil
 }

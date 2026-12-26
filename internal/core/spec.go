@@ -12,8 +12,8 @@ type ModelSpec struct {
 	Name        string `json:"name"`   // shown to people
 	Engine      string `json:"engine"` // which registered engine runs it
 	Order       int    `json:"order"`
-	Tagline     string `json:"tagline"`     // a few words under the name
-	Description string `json:"description"` // one or two plain sentences
+	Tagline     string `json:"tagline"`     // facts in a few words, such as "Fast · 8 languages", a tip in the list of models
+	Description string `json:"description"` // the same facts, or a sentence, above the controls
 	Homepage    string `json:"homepage"`
 
 	Licence      Licence `json:"licence"`
@@ -29,7 +29,7 @@ type ModelSpec struct {
 	Capabilities Capabilities `json:"capabilities"`
 	Controls     []Control    `json:"controls"`
 	Tags         []Tag        `json:"tags"`
-	Tips         []string     `json:"tips"`
+	Tips         []string     `json:"tips"` // advice for users; the screen has no place for it now
 
 	Variants []Variant         `json:"variants"` // at least one
 	Voices   []Voice           `json:"voices"`
@@ -109,8 +109,7 @@ type Tag struct {
 	Text   string `json:"text"` // "<laugh>"
 	Label  string `json:"label"`
 	Tip    string `json:"tip"`
-	Tested bool   `json:"tested"`           // changed the audio in our automatic tests
-	Sample string `json:"sample,omitempty"` // file under /samples
+	Tested bool   `json:"tested"` // changed the audio in our automatic tests
 }
 
 type Variant struct {

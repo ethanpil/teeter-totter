@@ -22,7 +22,7 @@
   }}
 >
   <div class="who">
-    <p>Voice: <strong>{workspace.speaker}</strong></p>
+    <p>{workspace.speaker}</p>
     <PresetMenu />
     <button
       type="button"
@@ -34,7 +34,7 @@
   </div>
   <input
     class="form-control"
-    placeholder="File name (automatic)"
+    placeholder="File name"
     aria-label="File name"
     maxlength="120"
     value={workspace.draft.filename}
@@ -51,7 +51,7 @@
   </select>
   {#if jobs.busy}
     <button type="button" class="btn btn-outline-secondary main" disabled={!jobs.current || jobs.cancelling} onclick={() => jobs.cancel()}>
-      {jobs.cancelling ? 'Stopping' : 'Cancel'}
+      {jobs.cancelling ? 'Stopping…' : 'Stop'}
     </button>
   {:else if download}
     <button type="button" class="btn btn-outline-secondary main" onclick={() => downloads.cancel(download.model)}>
@@ -67,7 +67,7 @@
       type="submit"
       class={['btn btn-primary main', { disabled: workspace.blocker }]}
       aria-disabled={workspace.blocker !== ''}
-      {@attach tip(workspace.blocker || `Make the clip (${shortcut})`)}>Generate</button
+      {@attach tip(workspace.blocker || shortcut)}>Generate</button
     >
   {/if}
 </form>

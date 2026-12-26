@@ -79,14 +79,19 @@ func (v *Voices) load(id string) ([]float32, error) {
 
 // UnknownVoice is the error for a voice that a model does not have.
 func UnknownVoice(spec *core.ModelSpec, id string) error {
-	return core.Userf(nil, "%s has no voice called %q. Choose another voice.", spec.Name, id)
+	return core.Userf(fmt.Errorf("%s has no voice %q", spec.ID, id), "This voice isn't available. Choose another voice.")
+}
+
+// UnknownLanguage is the error for a language that a model does not speak.
+func UnknownLanguage(spec *core.ModelSpec, code string) error {
+	return core.Userf(fmt.Errorf("%s has no language %q", spec.ID, code), "%s doesn't speak this language. Choose another language or model.", spec.Name)
 }
 
 // Mix averages voices of the same length. Weights need not add up to 1.
 func Mix(voices [][]float32, weights []float64) ([]float32, error) {
 	sum, err := checkMix(voices, weights)
 	if err != nil {
-		return nil, core.Userf(err, "These voices cannot be mixed. Give at least one of them a share above 0.")
+		return nil, core.Userf(err, "These voices can't be blended. Choose other voices.")
 	}
 	out := make([]float32, len(voices[0]))
 	for i, v := range voices {

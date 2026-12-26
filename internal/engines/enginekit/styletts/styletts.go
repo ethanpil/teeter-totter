@@ -140,7 +140,7 @@ func (e *Engine) phonemizer(language string) (*misaki.Phonemizer, error) {
 		return p, nil
 	}
 	if e.spec.Language(language) == nil {
-		return nil, core.Userf(nil, "%s does not speak the language %q. Choose another language or model.", e.spec.Name, language)
+		return nil, enginekit.UnknownLanguage(e.spec, language)
 	}
 	p, err := misaki.New(nativeLanguage(e.spec, language), e.recipe.Alphabet)
 	if err != nil {

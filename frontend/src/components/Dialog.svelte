@@ -7,7 +7,7 @@
     onclose: () => void
     size?: 'small' | 'medium' | 'large'
     alert?: boolean
-    children: Snippet
+    children?: Snippet
     footer?: Snippet
   }
   let { title, onclose, size = 'medium', alert = false, children, footer }: Props = $props()
@@ -18,10 +18,10 @@
   const focusable = 'button:enabled, input:enabled, select:enabled, textarea:enabled, a[href], [tabindex="0"]'
 
   // Not <dialog>: Safari 15.0 to 15.3, which macOS 12 can still have, lacks it.
+  const before = document.activeElement as HTMLElement | null
   onMount(() => {
-    const before = document.activeElement as HTMLElement | null
-    const first = box.querySelector<HTMLElement>('[data-autofocus]') ?? box
-    first.focus()
+    // What is inside may have taken the focus already.
+    if (!box.contains(document.activeElement)) (box.querySelector<HTMLElement>('[data-autofocus]') ?? box).focus()
     return () => before?.focus()
   })
 
@@ -55,13 +55,14 @@
     role={alert ? 'alertdialog' : 'dialog'}
     aria-modal="true"
     aria-labelledby="{id}-title"
+    aria-describedby={alert && children ? `${id}-body` : undefined}
     tabindex="-1"
   >
     <header>
       <h2 id="{id}-title">{title}</h2>
       <button type="button" class="btn btn-quiet btn-icon" aria-label="Close" onclick={onclose}><Icon name="close" size={14} /></button>
     </header>
-    <div class="body">{@render children()}</div>
+    {#if children}<div class="body" id="{id}-body">{@render children()}</div>{/if}
     {#if footer}<footer>{@render footer()}</footer>{/if}
   </div>
 </div>

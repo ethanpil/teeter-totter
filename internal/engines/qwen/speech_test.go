@@ -225,7 +225,7 @@ func TestDecodingStops(t *testing.T) {
 	// second a block.
 	for _, after := range []time.Duration{300 * time.Millisecond, 6 * time.Second} {
 		soon(t, after, func(ctx context.Context) error {
-			return e.decode(ctx, speech, decoding{150, 25}, func([]float32) error { return nil })
+			return e.decode(ctx, speech, decoding{150, 25}, func([]float32) error { return nil }, &core.Trace{})
 		})
 	}
 	// The engine goes on after that.

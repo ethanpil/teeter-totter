@@ -36,7 +36,7 @@ func Load(path string, limit time.Duration) (Clip, error) {
 	var known *core.UserError
 	switch {
 	case err == nil && Peak(clip.PCM) == 0:
-		return Clip{}, core.Userf(nil, "There is no sound in this recording.")
+		return Clip{}, core.Userf(nil, "The recording is silent. Choose another one.")
 	case err == nil:
 		return clip, nil
 	case errors.As(err, &known):
@@ -44,9 +44,9 @@ func Load(path string, limit time.Duration) (Clip, error) {
 	case errors.Is(err, errTooLong):
 		return Clip{}, core.Userf(err, "This recording is too long. Choose one of %s or less.", inWords(limit))
 	case errors.Is(err, os.ErrNotExist):
-		return Clip{}, core.Userf(err, "This recording can no longer be found. It may have been moved or deleted.")
+		return Clip{}, core.Userf(err, "The file was moved or deleted")
 	}
-	return Clip{}, core.Userf(err, "This recording could not be read. Try saving it again as a WAV file.")
+	return Clip{}, core.Userf(err, "The recording can't be read. Save it as WAV and try again.")
 }
 
 func inWords(d time.Duration) string {
@@ -85,7 +85,7 @@ func load(path string, limit float64) (Clip, error) {
 		}
 		return decodeMP3(b, limit)
 	}
-	return Clip{}, core.Userf(fmt.Errorf("file starts with % x", head[:n]), "This file is not a WAV or MP3 recording. Save it in one of those formats and try again.")
+	return Clip{}, core.Userf(fmt.Errorf("file starts with % x", head[:n]), "Use a WAV or MP3 file")
 }
 
 // kind recognises a file by its first bytes, because names can be wrong.

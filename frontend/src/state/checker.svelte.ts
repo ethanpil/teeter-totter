@@ -34,8 +34,9 @@ export class Checker {
     } catch (e) {
       if (mine !== this.#latest) return
       this.result = undefined
-      const p = problem(e, 'The text could not be checked.')
-      this.error = p.details ? `${p.message} ${p.details}` : p.message
+      const { message, details } = problem(e, "Couldn't check the text. Change it to try again.")
+      console.error('No text check:', message, details)
+      this.error = message
     }
     if (this.#request === request) this.pending = false
   }

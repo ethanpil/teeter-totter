@@ -122,7 +122,7 @@ func StartEspeak(dataDir string) error {
 		dataDir = filepath.Join(dataDir, espeak.DataName)
 	}
 	if err := espeak.Init(dataDir); err != nil {
-		return core.Userf(err, "The pronunciation data is missing or damaged. Install Teeter Totter again to repair it.")
+		return core.Userf(err, "An app file is missing or damaged. Install the app again.")
 	}
 	return nil
 }

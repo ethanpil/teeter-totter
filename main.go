@@ -7,6 +7,7 @@ package main
 import (
 	"embed"
 	"encoding/binary"
+	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
@@ -65,13 +66,37 @@ func main() {
 		err = runSelfTest()
 	default:
 		if err = run(*dataDir); err != nil {
-			alert("Teeter Totter could not start.", err.Error())
+			alert("Couldn't start Teeter Totter", sentence(err))
 		}
 	}
 	if err != nil {
 		slog.Error("stopped", "error", err)
 		os.Exit(1)
 	}
+}
+
+// sentence is what people read of an error. The log has all of it.
+func sentence(err error) string {
+	var known *core.UserError
+	if errors.As(err, &known) {
+		return known.Message
+	}
+	return err.Error()
+}
+
+// errorForPage hands the page the sentence of an error, also when the error is
+// wrapped or joined with others. Without it the page would only see that
+// something failed. It returns nil when there is no sentence.
+func errorForPage(err error) []byte {
+	var known *core.UserError
+	if !errors.As(err, &known) {
+		return nil
+	}
+	b, err := json.Marshal(struct{ Message string }{known.Message})
+	if err != nil {
+		return nil
+	}
+	return b
 }
 
 func runSelfTest() error {
@@ -148,10 +173,15 @@ func run(dataDir string) error {
 	if err != nil {
 		return err
 	}
+	options := application.ServiceOptions{MarshalError: errorForPage}
 	for _, s := range []application.Service{
-		application.NewService(services.Models), application.NewService(services.Synth), application.NewService(services.History),
-		application.NewService(services.Voices), application.NewService(services.Presets), application.NewService(services.Settings),
-		application.NewService(services.System),
+		application.NewServiceWithOptions(services.Models, options),
+		application.NewServiceWithOptions(services.Synth, options),
+		application.NewServiceWithOptions(services.History, options),
+		application.NewServiceWithOptions(services.Voices, options),
+		application.NewServiceWithOptions(services.Presets, options),
+		application.NewServiceWithOptions(services.Settings, options),
+		application.NewServiceWithOptions(services.System, options),
 	} {
 		wails.RegisterService(s)
 	}

@@ -36,7 +36,7 @@ export class History {
       this.problem = undefined
     } catch (e) {
       console.warn('The history could not be read:', e)
-      this.problem = problem(e, 'The history folder cannot be opened.')
+      this.problem = problem(e, "Couldn't open the History folder")
       this.info = undefined
       return
     }
@@ -75,7 +75,7 @@ export class History {
   }
 
   async rename(clip: Clip, name: string): Promise<Clip | undefined> {
-    const renamed = await ui.try('The clip could not be renamed', () => api.history.rename(clip.id, name))
+    const renamed = await ui.try("Couldn't rename the clip", () => api.history.rename(clip.id, name))
     if (renamed) this.upsert(renamed)
     return renamed
   }
@@ -84,7 +84,7 @@ export class History {
     try {
       await api.history.remove([clip.id])
     } catch (e) {
-      ui.fail(e, 'The clip could not be deleted')
+      ui.fail(e, "Couldn't delete the clip")
       return false
     }
     this.clips = this.clips.filter((c) => c.id !== clip.id)
@@ -93,12 +93,12 @@ export class History {
   }
 
   async saveCopy(clip: Clip) {
-    const path = await ui.try('The copy could not be saved', () => api.history.saveCopy(clip.id))
-    if (path) ui.toast(`Saved a copy as ${path}`)
+    const path = await ui.try("Couldn't save the copy", () => api.history.saveCopy(clip.id))
+    if (path) ui.toast('Copy saved')
   }
 
   showInFolder(clip: Clip) {
-    return ui.try('The folder could not be opened', () => api.history.showInFolder(clip.id))
+    return ui.try("Couldn't open the folder", () => api.history.showInFolder(clip.id))
   }
 }
 

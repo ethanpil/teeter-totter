@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"time"
 
 	"github.com/ethanpil/teeter-totter/internal/core"
 	"github.com/ethanpil/teeter-totter/internal/engines/enginekit"
@@ -93,6 +94,9 @@ func (e *engine) Speak(ctx context.Context, in core.Input, emit func([]float32) 
 	if err != nil {
 		return trace, err
 	}
+	if err := prepare(&trace, func() error { return e.needWriter(ctx) }); err != nil {
+		return trace, err
+	}
 	speech, ended, err := e.write(ctx, p, t.size, s, in.Seed)
 	if err != nil {
 		return trace, err
@@ -101,7 +105,17 @@ func (e *engine) Speak(ctx context.Context, in core.Input, emit func([]float32) 
 	if len(speech) == 0 {
 		return trace, nil
 	}
-	return trace, e.decode(ctx, speech, s.decoding, emit)
+	err = e.decode(ctx, speech, s.decoding, emit, &trace)
+	return trace, err
+}
+
+// prepare runs work that takes as long for one word as for a whole part, so that
+// it does not count as the speed of the model.
+func prepare(trace *core.Trace, work func() error) error {
+	began := time.Now()
+	err := work()
+	trace.PrepareSecs += time.Since(began).Seconds()
+	return err
 }
 
 // judge notes what is suspicious about the length of the speech.
@@ -113,14 +127,11 @@ func judge(trace *core.Trace, t text, frames int, ended bool) {
 	case t.size.tooLong(frames):
 		trace.Incomplete = true
 		trace.Notes = append(trace.Notes, fmt.Sprintf("This part takes %.0f seconds, which is long for its text. The model may have said something else. "+
-			"Slow speech can be the reason too. Listen to it, and make it again if it is wrong: %s", seconds, t.words))
+			"Slow speech can be the reason too. Listen to it, and regenerate it if it is wrong: %s", seconds, t.words))
 	}
 }
 
 func (e *engine) write(ctx context.Context, p prompt, n size, s settings, seed int64) ([]frame, bool, error) {
-	if err := e.needWriter(ctx); err != nil {
-		return nil, false, err
-	}
 	rows, err := e.tables.rows(ctx, p.positions())
 	if err != nil {
 		return nil, false, err
@@ -129,12 +140,16 @@ func (e *engine) write(ctx context.Context, p prompt, n size, s settings, seed i
 }
 
 // decode makes room first: the language model is loaded again for the next part.
-func (e *engine) decode(ctx context.Context, speech []frame, d decoding, emit func([]float32) error) (err error) {
+func (e *engine) decode(ctx context.Context, speech []frame, d decoding, emit func([]float32) error, trace *core.Trace) (err error) {
 	if err := e.dropWriter(); err != nil {
 		return err
 	}
 	sysinfo.ReleaseMemory() // the decoder needs it
-	decoder, err := openNetwork(ctx, e.options, "decoder_12hz_fp32.onnx", e.options.Threads, []string{"audio_codes"}, []string{"wav"})
+	var decoder *ort.Session
+	err = prepare(trace, func() (err error) {
+		decoder, err = openNetwork(ctx, e.options, "decoder_12hz_fp32.onnx", e.options.Threads, []string{"audio_codes"}, []string{"wav"})
+		return err
+	})
 	if err != nil {
 		return err
 	}

@@ -8,6 +8,8 @@ import (
 
 	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
+
+	"github.com/ethanpil/teeter-totter/internal/core"
 )
 
 // checkWebView looks for the WebView2 runtime. Without it Wails would show an
@@ -30,8 +32,8 @@ func checkWebView() error {
 		download = "https://go.microsoft.com/fwlink/p/?LinkId=2124703" // Microsoft's installer
 		yes      = 6
 	)
-	missing := errors.New("Microsoft Edge WebView2 is not installed. Start Teeter Totter again when it is.")
-	if messageBox(appName, "Teeter Totter needs Microsoft Edge WebView2, a free part of Windows.\n\nDownload it from Microsoft now?",
+	missing := core.Userf(nil, "Install Microsoft Edge WebView2, then open Teeter Totter again")
+	if messageBox(appName, "Teeter Totter needs Microsoft Edge WebView2.\n\nDownload it from Microsoft?",
 		windows.MB_YESNO|windows.MB_ICONINFORMATION) == yes {
 		return errors.Join(missing, exec.Command("rundll32", "url.dll,FileProtocolHandler", download).Start())
 	}

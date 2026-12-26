@@ -172,7 +172,6 @@ func (c *checker) tags() {
 	for _, t := range c.spec.Tags {
 		c.want(t.Text != "", "tag %q has no text", t.ID)
 		c.want(t.Label != "", "tag %q has no label", t.ID)
-		c.want(t.Sample == "" || isSafePath(t.Sample), "tag %q: sample %q is not a safe relative path", t.ID, t.Sample)
 	}
 }
 

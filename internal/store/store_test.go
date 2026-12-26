@@ -204,18 +204,18 @@ func TestSaveErrorSaysWhatToDo(t *testing.T) {
 		err  error
 		want string
 	}{
-		{&fs.PathError{Op: "write", Err: diskFull}, "not enough disk space"},
-		{fs.ErrPermission, "cannot be written to"},
-		{fs.ErrNotExist, "removable drive"},
-		{errors.New("odd"), "Could not save the clip"},
+		{&fs.PathError{Op: "write", Err: diskFull}, "The disk with D:\\Clips is full"},
+		{fs.ErrPermission, "Can't write to D:\\Clips. Check"},
+		{fs.ErrNotExist, "drive is connected"},
+		{errors.New("odd"), "Close other apps"},
 		{keep, "known"},
 	} {
 		var u *core.UserError
-		if err := SaveError(c.err, "the clip", "D:\\Clips"); !errors.As(err, &u) || !strings.Contains(u.Message, c.want) {
+		if err := SaveError(c.err, "D:\\Clips"); !errors.As(err, &u) || !strings.Contains(u.Message, c.want) {
 			t.Errorf("%v: %v", c.err, err)
 		}
 	}
-	if SaveError(nil, "x", "y") != nil {
+	if SaveError(nil, "y") != nil {
 		t.Error("no error must stay no error")
 	}
 }

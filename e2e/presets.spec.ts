@@ -63,7 +63,7 @@ test('presets are changed and deleted for good', async ({ page, app }) => {
 
 test('a described voice is kept, and brought back before its model is downloaded', async ({ page, app }) => {
   const words = 'A gravelly, very deep voice of an old sea captain.'
-  const instructions = page.getByRole('textbox', { name: 'Instructions' })
+  const instructions = page.getByRole('textbox', { name: 'Speaking style' })
   const description = page.getByRole('textbox', { name: 'Describe the voice' })
   const version = page.getByLabel('Version')
   await write(page, 'Land ahead.')

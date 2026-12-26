@@ -40,7 +40,7 @@
     disabled={value === normal}
     aria-label="Reset {control.label}"
     onclick={reset}
-    {@attach tip(`Back to ${control.type === 'range' ? controlValue(control, normal) : 'normal'}`)}><Icon name="undo" size={11} /></button
+    {@attach tip(control.type === 'range' ? `Reset to ${controlValue(control, normal)}` : 'Reset')}><Icon name="undo" size={11} /></button
   >
 {/snippet}
 
@@ -48,7 +48,7 @@
   <span id="{id}-help" hidden>{help}</span>
   {#if control.type === 'toggle'}
     <div class="head">
-      <div class="form-check form-switch" {@attach tip(help)}>
+      <div class="form-check form-switch" {@attach tip(control.help)}>
         <input
           {id}
           class="form-check-input"
@@ -63,7 +63,7 @@
     </div>
   {:else if control.type === 'select'}
     <div class="head">
-      <label for={id} {@attach tip(help)}>{control.label}</label>
+      <label for={id} {@attach tip(control.help)}>{control.label}</label>
       {@render undo()}
     </div>
     <select {id} class="form-select form-select-sm" {value} aria-describedby="{id}-help" onchange={(e) => onchange(Number(e.currentTarget.value))}>
@@ -71,7 +71,7 @@
     </select>
   {:else}
     <div class="head">
-      <label for={id} {@attach tip(help)}>{control.label}</label>
+      <label for={id} {@attach tip(control.help)}>{control.label}</label>
       {@render undo()}
       <span class={['number', { changed: value !== normal }]}>
         <input

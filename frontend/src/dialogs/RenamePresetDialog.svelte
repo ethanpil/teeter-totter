@@ -13,7 +13,9 @@
 
   async function save(e: SubmitEvent) {
     e.preventDefault()
-    if (name.trim() && (await presets.rename(preset, name.trim()))) back()
+    if (!name.trim()) return
+    const renamed = await presets.rename(preset, name.trim())
+    if (renamed || !presets.list.some((p) => p.id === preset.id)) back()
   }
 </script>
 

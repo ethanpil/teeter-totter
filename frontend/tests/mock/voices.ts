@@ -2,24 +2,24 @@ import type { ClonedVoice, ReadingScript, Take, TakeCheck } from '$go/core/model
 
 export const scripts: ReadingScript[] = [
   {
-    language: 'en', name: 'English', seconds: 25,
+    language: 'en', name: 'English',
     text: "Every morning I walk down to the harbor with a hot coffee and watch the fishing boats come in. The air is usually cool, and the gulls make quite a noise. Do I ever get tired of it? Not really. There's something joyful about a small, ordinary routine, and I think you'd enjoy it too. Come along next week, and I'll show you.",
   },
   {
-    language: 'fr', name: 'French', seconds: 25,
+    language: 'fr', name: 'French',
     text: "Chaque matin, je descends à pied jusqu'au port, un café bien chaud à la main, et je regarde rentrer les bateaux de pêche. L'air est souvent frais, et les mouettes font un sacré vacarme. Est-ce que je m'en lasse ? Pas vraiment. Il y a quelque chose de joyeux dans une petite habitude toute simple, et je crois que ça te plairait aussi. Viens donc la semaine prochaine, je te montrerai mon coin préféré.",
   },
   {
-    language: 'de', name: 'German', seconds: 25,
+    language: 'de', name: 'German',
     text: 'Jeden Morgen gehe ich mit einem heißen Kaffee zum Hafen hinunter und schaue zu, wie die Fischerboote zurückkommen. Die Luft ist meistens kühl, und die Möwen machen einen ganz schönen Lärm. Wird mir das nie langweilig? Eigentlich nicht. So eine kleine, alltägliche Gewohnheit hat etwas Fröhliches, und ich glaube, dir würde sie auch gefallen. Komm doch nächste Woche mit, dann zeige ich dir alles.',
   },
 ] // prettier-ignore
 
-const short: TakeCheck = { kind: 'short', severity: 'error', message: 'This recording has only 2 seconds of speech, which is too little to copy a voice. Record again and read the whole text.' }
-const noise: TakeCheck = { kind: 'noise', severity: 'warning', message: 'There is noise in the background, and the copy will have it too. Switch off fans and music, close the window, move closer to the microphone, and record again.' }
-const cutStart: TakeCheck = { kind: 'cut', severity: 'warning', message: 'The recording begins in the middle of a sound. Record again, and wait a second before you begin to speak.' }
-const cut: TakeCheck = { kind: 'cut', severity: 'warning', message: 'The recording ends in the middle of a sound, and the copy may stumble because of it. Record again, and wait a second before you stop.' }
-const long: TakeCheck = { kind: 'long', severity: 'info', message: 'The models use no more than the first 30 seconds of speech, and some only 15. The rest is kept, but it changes nothing.' }
+const short: TakeCheck = { kind: 'short', severity: 'error', message: 'Too little speech. Record again and read the whole text.' }
+const noise: TakeCheck = { kind: 'noise', severity: 'warning', message: 'Background noise. Record again in a quieter room.' }
+const cutStart: TakeCheck = { kind: 'cut', severity: 'warning', message: 'Start is cut off. Wait a second before you speak.' }
+const cut: TakeCheck = { kind: 'cut', severity: 'warning', message: 'End is cut off. Wait a second before you stop.' }
+const long: TakeCheck = { kind: 'long', severity: 'info', message: 'At most the first 30 seconds are used' }
 
 let made = 0
 

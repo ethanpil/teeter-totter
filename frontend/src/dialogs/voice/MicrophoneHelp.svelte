@@ -16,7 +16,7 @@
     await recorder.askPermission()
     waiting = false
   }
-  const settings = () => ui.try('The settings could not be opened', () => api.voices.openMicrophoneSettings())
+  const settings = () => ui.try("Couldn't open the settings", () => api.voices.openMicrophoneSettings())
 </script>
 
 {#snippet again()}
@@ -27,25 +27,24 @@
   <Icon name="mic" size={16} />
   <div>
     {#if access === 'ask'}
-      <strong>May Teeter Totter use the microphone?</strong>
-      <p>Your computer will ask you. The microphone is only on while you record, and nothing leaves this computer.</p>
+      <strong>Microphone access needed</strong>
+      <p>It's only on while you record. Recordings stay on this computer.</p>
       <div class="buttons">
-        <button type="button" class="btn btn-sm btn-primary" disabled={waiting} onclick={ask}>{waiting ? 'Waiting for your answer' : 'Ask me'}</button>
+        <button type="button" class="btn btn-sm btn-primary" disabled={waiting} onclick={ask}>{waiting ? 'Waiting…' : 'Allow microphone'}</button>
       </div>
     {:else if access === 'denied'}
-      <strong>The microphone is switched off for this app</strong>
+      <strong>Microphone access is off</strong>
       {#if mac}
-        <p>Open the settings, turn on Teeter Totter in the list, and come back. The Mac may ask you to restart the app. Your takes stay.</p>
+        <p>Turn on Teeter Totter in System Settings. macOS may ask to restart the app.</p>
       {:else}
-        <p>Open the settings, turn on “Microphone access” and “Let desktop apps access your microphone”, and come back.</p>
+        <p>Turn on “Microphone access” and “Let desktop apps access your microphone”</p>
       {/if}
       <div class="buttons">
-        <button type="button" class="btn btn-sm btn-primary" onclick={settings}>Open the settings</button>
+        <button type="button" class="btn btn-sm btn-primary" onclick={settings}>Open settings</button>
         {@render again()}
       </div>
     {:else}
       <strong>No microphone found</strong>
-      <p>Connect a microphone or a headset, then check again. You can also go back and open a sound file.</p>
       <div class="buttons">{@render again()}</div>
     {/if}
   </div>

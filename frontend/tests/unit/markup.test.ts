@@ -77,7 +77,7 @@ describe('issues', () => {
     expect(text.slice(0, e.start) + text.slice(e.end)).toBe(want)
   })
 
-  it.each([[1, [], ''], [2, [other], 'Changes all 2 places.'], [9, [other], 'Changes the first 2 places.']])('%d places', (count, more, hint) =>
+  it.each([[1, [], ''], [2, [other], 'Changes all 2 places'], [9, [other], 'Changes the first 2 places']])('%d places', (count, more, hint) =>
     expect(fixHint(issue(count, more))).toBe(hint),
   )
 })

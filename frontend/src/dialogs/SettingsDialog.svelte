@@ -15,7 +15,7 @@
     { id: 'files', label: 'Files and folders', body: Files },
     { id: 'words', label: 'Pronunciation', body: Words },
     { id: 'computer', label: 'This computer', body: Computer },
-    { id: 'about', label: 'Updates and about', body: About },
+    { id: 'about', label: 'About', body: About },
   ]
   // svelte-ignore state_referenced_locally
   let current = $state.raw(pages.find((p) => p.id === page) ?? pages[0])

@@ -53,10 +53,10 @@ func load(file string, r recording) ([]float32, error) {
 	}
 	pcm = pcm[:min(len(pcm), int(r.seconds*sampleRate))]
 	if len(pcm) <= leastSeconds*sampleRate {
-		return nil, core.Userf(nil, "This model needs a recording of more than 5 seconds. Make the voice again with 10 to 15 seconds of speech.")
+		return nil, core.Userf(nil, "This model needs a longer recording. Add the voice again with 10–15 seconds.")
 	}
 	if sound.Peak(pcm) == 0 {
-		return nil, core.Userf(nil, "The recording of this voice begins with a long silence. Cut that off, and make the voice again.")
+		return nil, core.Userf(nil, "The recording starts with a long silence. Cut it and add the voice again.")
 	}
 	return pcm, nil
 }

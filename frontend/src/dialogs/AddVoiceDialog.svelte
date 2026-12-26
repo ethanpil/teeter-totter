@@ -11,7 +11,7 @@
   import RecordTake from './voice/RecordTake.svelte'
   import SaveVoice from './voice/SaveVoice.svelte'
 
-  const steps = ['Record or open', 'Choose the best take', 'Name and save']
+  const steps = ['Record or open', 'Choose recording', 'Name and save']
 
   /** How many takes there were when the page with the microphone was opened. One more take closes it. */
   let recordingFrom = $state<number>()
@@ -54,7 +54,7 @@
   }
 </script>
 
-<Dialog title="Add a voice" onclose={close} size="large">
+<Dialog title="Add voice" onclose={close} size="large">
   <ol class="tt-steps" aria-label="Steps">
     {#each steps as s, i (s)}
       <li aria-current={i === step ? 'step' : undefined} class={{ done: i < step }}><span>{i + 1}</span>{s}</li>
@@ -70,12 +70,11 @@
 </Dialog>
 
 {#if asking}
-  <Dialog title="You are still recording" onclose={() => (asking = false)} size="small" alert>
-    <p>Keep what you have said so far, or forget it? A take that is kept waits here until you come back.</p>
+  <Dialog title="Stop recording?" onclose={() => (asking = false)} size="small" alert>
     {#snippet footer()}
-      <button type="button" class="btn btn-soft" data-autofocus onclick={() => (asking = false)}>Go on recording</button>
-      <button type="button" class="btn btn-outline-danger" onclick={() => finish(() => recorder.cancel())}>Forget it</button>
-      <button type="button" class="btn btn-primary" onclick={() => finish(() => recorder.stop())}>Keep it</button>
+      <button type="button" class="btn btn-soft" data-autofocus onclick={() => (asking = false)}>Continue recording</button>
+      <button type="button" class="btn btn-outline-danger" onclick={() => finish(() => recorder.cancel())}>Delete recording</button>
+      <button type="button" class="btn btn-primary" onclick={() => finish(() => recorder.stop())}>Save recording</button>
     {/snippet}
   </Dialog>
 {/if}

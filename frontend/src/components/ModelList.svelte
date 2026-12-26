@@ -4,7 +4,7 @@
   import { select } from '../lib/session'
   import { tip } from '../lib/tip'
   import type { Model } from '../lib/types'
-  import { downloads } from '../state/downloads.svelte'
+  import { downloads, noServer } from '../state/downloads.svelte'
   import { workspace } from '../state/workspace.svelte'
   import FitBadge from './FitBadge.svelte'
   import Icon from './Icon.svelte'
@@ -51,27 +51,24 @@
       <span class="line">
         <span class="name" {@attach tip(chosen ? '' : m.spec.tagline)}>{m.spec.name}</span>
         {#if m.spec.licence.nonCommercial}
-          <span class="tt-badge warm" {@attach tip('The licence of this model allows personal use only.')}>Personal<span class="visually-hidden"> use only</span></span>
+          <span class="tt-badge warm">Personal use only</span>
         {/if}
-        {#if !chosen}<FitBadge {fit} short />{/if}
-        {#if download}
-          <span class="size">
-            <span class="tt-mini-progress" style:--done={download.total ? download.done / download.total : 0}></span>
-            {download.total ? Math.floor((100 * download.done) / download.total) : 0}%
-          </span>
-        {:else}
-          <span class={['size', { ready: now.ready }]} {@attach tip(now.ready ? 'Ready to use' : 'Must be downloaded first')}>
-            <Icon name={now.ready ? 'check' : 'download'} size={11} />{now.text}
-            <span class="visually-hidden">{now.ready ? 'ready to use' : 'to download'}</span>
-          </span>
-        {/if}
-      </span>
-      {#if chosen}
-        <span class="line">
-          <span class="note">{m.spec.tagline}</span>
-          <FitBadge {fit} />
+        <span class="facts">
+          <FitBadge {fit} short={!chosen} />
+          {#if download}
+            <span class="size">
+              <span class="tt-mini-progress" style:--done={download.total ? download.done / download.total : 0}></span>
+              {#if download.state === 'waiting'}<span {@attach tip(noServer)}>Waiting…</span>
+              {:else}{download.total ? Math.floor((100 * download.done) / download.total) : 0}%{/if}
+            </span>
+          {:else}
+            <span class={['size', { ready: now.ready }]}>
+              <Icon name={now.ready ? 'check' : 'download'} size={11} />{now.text}
+              <span class="visually-hidden">{now.ready ? 'ready' : 'to download'}</span>
+            </span>
+          {/if}
         </span>
-      {/if}
+      </span>
     </label>
   {/each}
 </div>

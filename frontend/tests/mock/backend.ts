@@ -17,11 +17,11 @@ function userError(message: string, cause = '') {
 }
 
 const fits: Record<string, core.Fit> = {
-  good: { level: 'good', message: 'Fast enough to listen while it works.', suggestion: '', needBytes: 0, measured: false },
-  slow: { level: 'slow', message: 'Making 10 seconds of speech will take about 18 seconds.', suggestion: '', needBytes: 0, measured: false },
-  busy: { level: 'busy', message: 'Only 1.1 GB of memory is free right now. Close some apps and try again.', suggestion: '', needBytes: 0, measured: false },
+  good: { level: 'good', message: '', suggestion: '', needBytes: 0, measured: false },
+  slow: { level: 'slow', message: '1 min of speech takes about 1.8 min', suggestion: '', needBytes: 0, measured: false },
+  busy: { level: 'busy', message: 'Needs 1.5 GB of free memory, but 1.1 GB is free. Close some apps.', suggestion: '', needBytes: 0, measured: false },
   blocked: {
-    level: 'blocked', message: 'This model needs 8 GB of memory and this computer has 7.8 GB. Kokoro 82M fits.',
+    level: 'blocked', message: 'Needs about 8 GB of memory, but this computer has 7.8 GB. Try Kokoro 82M.',
     suggestion: 'kokoro', needBytes: 8 * GB, measured: false,
   }, // prettier-ignore
 }
@@ -86,7 +86,7 @@ export class Backend implements Service {
       format: 'mp3', mp3Bitrate: 128, tidy: true, keepTags: false, autoplay: true, threads: 0, checkUpdates: true,
       hideNonCommercial: false, keepSections: true, keepSilence: false, noGaps: false,
       pronunciations: [{ word: 'Yosemite', say: 'yoh-SEM-uh-tee', ipa: 'joʊˈsɛmɪti', language: 'en' }],
-      acceptedTerms: null, firstRunDone: !options.has('first'),
+      acceptedTerms: null, firstRunDone: !options.has('first'), debugTab: options.has('debug'),
     } // prettier-ignore
   }
 
@@ -108,6 +108,7 @@ export class Backend implements Service {
       measured: starter ? { [spec.variants![0].id]: { rtf: 0.21, peakMemory: 171 * 2 ** 20, loadSecs: 0.4, firstSound: 0.3, when: Date.now() } } : null,
       bestVariant: spec.variants?.find((v) => v.recommended)?.id ?? '',
       installed,
+      partial: null,
       diskBytes: starter ? 0 : this.#bytes(spec, installed),
       bundled: starter,
       termsAccepted: false,
@@ -122,7 +123,7 @@ export class Backend implements Service {
 
   #model(id: string): core.ModelStatus {
     const m = this.models.find((x) => x.spec.id === id)
-    if (!m) throw userError('This model does not exist.', id)
+    if (!m) throw userError("This model isn't available. Choose another model.", id)
     return m
   }
   #missing(id: string, c: core.Choice) {
@@ -134,7 +135,7 @@ export class Backend implements Service {
   }
   #clip(id: string): core.Clip {
     const c = this.clips.find((x) => x.id === id)
-    if (!c) throw userError('This clip no longer exists.', id)
+    if (!c) throw userError('This clip is no longer in History', id)
     return c
   }
 
@@ -154,15 +155,15 @@ export class Backend implements Service {
     for (const m of r.text.matchAll(/\[([^\]\n]+)\](?!\()/g)) {
       if (/^pause [\d.]+m?s$/.test(m[1]) || own.has(m[1])) continue
       add(m, {
-        kind: 'tag', fix: 'Remove it',
-        message: known.has(m[1]) ? `${spec.name} has no “${m[1]}” sound, so it is left out.` : `“${m[0]}” is not a tag, so it is read aloud.`,
+        kind: 'tag', fix: 'Remove',
+        message: known.has(m[1]) ? `This model skips ${m[0]}` : `${m[0]} is read aloud`,
       }) // prettier-ignore
     }
     for (const m of r.text.matchAll(/\p{Extended_Pictographic}/gu))
-      add(m, { kind: 'character', message: `The emoji ${m[0]} cannot be spoken.`, fix: 'Remove it' })
+      add(m, { kind: 'character', message: 'Emoji may be read aloud', fix: 'Remove' })
     for (const m of r.text.matchAll(/\b[A-Z]{5,}\b/g))
-      add(m, { message: `${m[0]} may be spelled out letter by letter.`, fix: 'Use small letters', replace: m[0].toLowerCase() })
-    for (const m of r.text.matchAll(/\bquokka\b/gi)) add(m, { kind: 'pronunciation', severity: 'info', message: `"${m[0]}" is not in the dictionary. Its pronunciation is a guess.` })
+      add(m, { message: 'Capitals may be spelled out', fix: 'Use small letters', replace: m[0].toLowerCase() })
+    for (const m of r.text.matchAll(/\bquokka\b/gi)) add(m, { kind: 'pronunciation', severity: 'info', message: `“${m[0]}” may be mispronounced` })
 
     const preview = r.text.replace(/\$5\.50/g, 'five dollars fifty').replace(/\[(?!pause)[^\]]+\](?!\()/g, (t) => (own.has(t.slice(1, -1)) ? t : '')).trim()
     const audioSecs = r.text.trim().length / 15 / (r.settings?.speed || 1)
@@ -191,7 +192,7 @@ export class Backend implements Service {
     await wait(this.#pace * 2)
     if (r.text.includes('FAIL') || this.options.get('fails') === r.model) {
       const trace = { sections: null, loadSecs: 0.4, firstSound: 0, peakMemory: 4e8, threads: 2, settings: 'speed 1', errorDetail: 'onnxruntime: Run failed: Non-zero status code while running Gather node' }
-      update({ state: JobState.JobFailed, error: 'The model stopped with an error. Try shorter sentences.', trace })
+      update({ state: JobState.JobFailed, error: 'Try again or choose another model', trace })
       return
     }
     const steps = parts.length * 5
@@ -252,21 +253,21 @@ export class Backend implements Service {
   #outlook(r: core.SynthRequest): core.Outlook {
     const nothing = { missingBytes: 0, modelName: '', voiceName: '', sent: '', notes: null, audioSecs: 0, spentSecs: -1, measured: false }
     const m = this.models.find((x) => x.spec.id === r.model)
-    if (!m) return { ...nothing, trouble: Trouble.TroubleModel, problem: 'This model is no longer part of the app.' }
+    if (!m) return { ...nothing, trouble: Trouble.TroubleModel, problem: "This model isn't available. Choose another model." }
     const { spec } = m
     const voice = this.voices.find((v) => v.id === r.clone) ?? spec.voices?.find((v) => v.id === r.voice)
     const check = this.#check(r)
     const found: core.Outlook = {
       ...nothing, trouble: Trouble.$zero, problem: '', modelName: spec.name, voiceName: voice?.name ?? '', sent: check.preview,
-      notes: (check.issues ?? []).filter((i) => i.message.startsWith(spec.name)).map((i) => i.message),
+      notes: (check.issues ?? []).filter((i) => i.message.startsWith('This model')).map((i) => i.message),
       audioSecs: check.audioSecs, spentSecs: check.spentSecs, measured: check.measured,
     } // prettier-ignore
     const fit = m.fit?.[r.variant]
     const missing = this.#missing(r.model, { variant: r.variant, language: r.language, voice: r.voice, cloning: r.clone !== '' })
     const designs = spec.capabilities.voiceDesign || spec.variants?.find((v) => v.id === r.variant)?.voiceDesign
-    if (designs && !r.instruction) return { ...found, trouble: Trouble.TroubleDescribe, problem: 'Describe the voice you want first.' }
+    if (designs && !r.instruction) return { ...found, trouble: Trouble.TroubleDescribe, problem: 'Describe the voice' }
     if (!voice && !designs) {
-      const problem = r.clone ? 'The copied voice was deleted.' : `${spec.name} no longer has this voice.`
+      const problem = "This voice isn't available. Choose another voice."
       return { ...found, trouble: Trouble.TroubleChoice, problem }
     }
     if (fit?.level === 'blocked') return { ...found, trouble: Trouble.TroubleMemory, problem: fit.message }
@@ -274,7 +275,7 @@ export class Backend implements Service {
       const missingBytes = missing.reduce((n, f) => n + f.bytes, 0)
       return { ...found, trouble: Trouble.TroubleDownload, problem: 'This choice is not downloaded yet.', missingBytes }
     }
-    return r.text.trim() ? found : { ...found, trouble: Trouble.TroubleText, problem: 'There is nothing to read aloud.' }
+    return r.text.trim() ? found : { ...found, trouble: Trouble.TroubleText, problem: "There's nothing to read aloud. Add some text." }
   }
 
   #finished(id: string, r: core.SynthRequest, parts: string[], partial: boolean, compared: Pick<core.Clip, 'group' | 'place'> = {}): core.Clip {
@@ -327,7 +328,7 @@ export class Backend implements Service {
     this.#recording = now
   }
   #stopRecording() {
-    if (!this.#recording) throw userError('Nothing is being recorded.')
+    if (!this.#recording) throw userError('Nothing is being recorded')
     const { seconds, language, timer } = this.#recording
     clearInterval(timer)
     this.#recording = undefined
@@ -338,7 +339,7 @@ export class Backend implements Service {
   unplug() {
     const { seconds, timer } = this.#recording!
     clearInterval(timer)
-    const message = 'The microphone was disconnected. What was recorded before is kept.'
+    const message = 'Microphone disconnected. Your recording was kept.'
     this.emit('recording', { active: false, seconds, level: 0, loud: false, message } satisfies core.RecordingUpdate)
   }
   #addTake(source: string, { seconds, language = '' }: { seconds: number; language?: string }): core.Take {
@@ -348,7 +349,7 @@ export class Backend implements Service {
   }
   #voice(id: string): core.ClonedVoice {
     const v = this.voices.find((x) => x.id === id)
-    if (!v) throw userError('This voice no longer exists.', id)
+    if (!v) throw userError("This voice isn't available. Choose another voice.", id)
     return v
   }
 
@@ -430,7 +431,7 @@ export class Backend implements Service {
     'VoiceService.OpenRecording': () => wait(this.#pace * 5).then(() => this.#addTake('Anna at the lake.wav', { seconds: 21.4 })),
     'VoiceService.AddRecording': (path: string) => {
       const name = path.split(/[\\/]/).pop()!
-      if (!/\.(wav|mp3)$/i.test(name)) throw userError(`${name} is not a WAV or MP3 file.`)
+      if (!/\.(wav|mp3)$/i.test(name)) throw userError('Use a WAV or MP3 file')
       return this.#addTake(name, { seconds: 48 })
     },
     'VoiceService.Takes': () => (this.takes.length ? this.takes : null),
@@ -449,6 +450,8 @@ export class Backend implements Service {
     'VoiceService.Rename': (id: string, name: string) => {
       const renamed = { ...this.#voice(id), name }
       this.voices = this.voices.map((v) => (v.id === id ? renamed : v))
+      this.presets = { ...this.presets, list: this.presets.list?.map((p) => (p.setup.clone === id ? { ...p, ...this.#namesOf(p) } : p)) ?? null }
+      this.emit('voices', id)
       return renamed
     },
     'VoiceService.Delete': (id: string) => {

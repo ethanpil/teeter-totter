@@ -1,5 +1,5 @@
 import { api } from '../lib/api'
-import { distinctNotes, freePlace, gainFor, isMadeFrom, lowest, maxChoices, otherTexts, samePlace, type Comparison, type Entry } from '../lib/compare'
+import { comparisons, distinctNotes, freePlace, gainFor, isMadeFrom, lowest, maxChoices, otherTexts, samePlace, type Comparison, type Entry } from '../lib/compare'
 import { debounce } from '../lib/debounce'
 import { problem } from '../lib/errors'
 import { fetchFile } from '../lib/fetch'
@@ -87,8 +87,9 @@ export class Compare {
   })
 
   /** Which choice was made fastest, and which one with the least memory. Only full clips of the same text can be told apart. */
-  fastest = $derived(lowest(this.#figures((c) => c.rtf)))
-  smallest = $derived(lowest(this.#figures((c) => c.peakMemory)))
+  fastest = $derived(lowest(this.#figures((c) => c.rtf), 0.95))
+  // The memory of the same model differs by up to a third from run to run.
+  smallest = $derived(lowest(this.#figures((c) => c.peakMemory), 0.6))
 
   /** How much to turn the clip that is heard down, so that all are equally loud. */
   gain = $derived.by(() => {
@@ -132,6 +133,7 @@ export class Compare {
     if (twin) return this.#say(`This is choice ${twin.place} in Compare already.`)
     const place = freePlace(this.entries)
     if (!place) return this.#say(`Compare has room for ${maxChoices} choices. Remove one to add another.`)
+    ui.dismiss(this.#news) // its Undo could want the same place
     this.#forget(place)
     this.#set([...this.entries, { place, setup, modelName, voiceName, clip: '' }])
     if (text && !workspace.draft.text.trim()) workspace.edit({ text })
@@ -156,7 +158,10 @@ export class Compare {
 
   remove(e: Entry) {
     const kept = e.clip ? ' Its clip stays in the history.' : ''
-    this.#replace(this.entries.filter((x) => x !== e), workspace.comparison.group, `Choice ${e.place} was removed.${kept}`)
+    this.#forget(e.place)
+    this.#set(this.entries.filter((x) => x.place !== e.place))
+    // Another clip may be finished before Undo, so only this choice is put back.
+    this.#say(`Choice ${e.place} was removed.${kept}`, { label: 'Undo', run: () => this.#set([...this.entries, e]) })
   }
 
   clear() {
@@ -179,10 +184,20 @@ export class Compare {
   /** Brings an earlier comparison back, with its text. */
   reopen({ group, clips }: Comparison) {
     this.show()
-    if (group === workspace.comparison.group) return
+    const { text } = clips[0].request
+    const shown = text === workspace.draft.text && clips.every((c) => this.entries.some((e) => e.clip === c.id))
+    if (shown) return
     if (this.busy) return this.#say('Wait until the clips are finished.')
     const entries = clips.map((c) => ({ place: c.place!, setup: setupOf(c.request), modelName: c.modelName, voiceName: c.voiceName, clip: c.id }))
-    this.#replace(entries, group, `This comparison has ${count(entries.length, 'choice')}. Its text is back too.`, clips[0].request.text)
+    this.#replace(entries, group, `This comparison has ${count(entries.length, 'choice')}. Its text is back too.`, text)
+  }
+
+  /** Finds the clips that Go rescued after the app was closed in the middle of a comparison. */
+  adopt() {
+    const mine = comparisons(history.clips).find((c) => c.group === workspace.comparison.group)
+    if (!mine) return
+    const found = (e: Entry) => mine.clips.find((c) => c.place === e.place && sameSetup(setupOf(c.request), e.setup))
+    this.#set(this.entries.map((e) => (e.clip ? e : { ...e, clip: found(e)?.id ?? '' })))
   }
 
   /** Takes the settings of a choice over to the main screen. */
@@ -201,7 +216,11 @@ export class Compare {
     const mine = ++this.#latest
     const { entries } = this
     const looks = await Promise.all(entries.map((e) => this.#examineOne(e)))
-    if (mine === this.#latest && entries === this.entries) this.looks = Object.fromEntries(entries.map((e, i) => [e.place, looks[i]]))
+    if (mine !== this.#latest || entries !== this.entries) return
+    this.looks = Object.fromEntries(entries.map((e, i) => [e.place, looks[i]]))
+    // An own voice may have a new name, which has to stay when the voice is gone.
+    const name = (i: number) => looks[i].voiceName || entries[i].voiceName
+    if (entries.some((e, i) => e.voiceName !== name(i))) this.#set(entries.map((e, i) => ({ ...e, voiceName: name(i) })))
   }
 
   async #examineOne(e: Entry): Promise<Outlook> {

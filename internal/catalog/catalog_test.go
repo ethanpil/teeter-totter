@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"maps"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -207,6 +208,13 @@ func TestPlanCountsPartialDownloads(t *testing.T) {
 	os.WriteFile(part, []byte("1234"), 0o600)
 	p, err := l.Plan(t.Context(), "tiny", ann)
 	if err != nil || p.Files != 1 || p.Bytes != l.spec.Files[0].Bytes-4 {
+		t.Errorf("%+v %v", p, err)
+	}
+	if st, err := l.State("tiny"); err != nil || !maps.Equal(st.Partial, map[string]int64{"full.onnx": 4}) {
+		t.Errorf("%+v %v", st, err)
+	}
+	os.WriteFile(part, content(l.spec.Files[0]), 0o600) // complete, but nobody checked it
+	if p, err := l.Plan(t.Context(), "tiny", ann); err != nil || p.Bytes != l.spec.Files[0].Bytes {
 		t.Errorf("%+v %v", p, err)
 	}
 	job, err := l.Job("tiny", ann)

@@ -27,5 +27,5 @@
   onclick={() => !reason && onclick()}
   {@attach tip(reason)}
 >
-  <Icon name={loading ? 'hourglass' : active ? 'square' : icon} size={13} />{loading ? 'Getting ready' : active ? 'Stop' : label}
+  <Icon name={loading ? 'hourglass' : active ? 'square' : icon} size={13} />{loading ? 'Loading…' : active ? 'Stop' : label}
 </button>

@@ -7,12 +7,11 @@ import { workspace } from './workspace.svelte'
 
 /** Puts a file's text in the text box. The old text comes back with one click. */
 export async function openText(read: () => PromiseLike<TextFile | null>) {
-  const file = await ui.try('The file could not be opened', read)
+  const file = await ui.try("Couldn't open the file", read)
   if (!file) return
   const before = workspace.draft.text
   workspace.edit({ text: file.text })
-  const undo = before.trim() ? { label: 'Undo', run: () => workspace.edit({ text: before }) } : undefined
-  ui.toast(`Opened ${file.name}`, undo)
+  if (before.trim()) ui.toast('Text replaced', { label: 'Undo', run: () => workspace.edit({ text: before }) })
 }
 
 export async function openDropped(drop: FilesDropped) {
@@ -20,13 +19,13 @@ export async function openDropped(drop: FilesDropped) {
   if (ui.dialog?.kind === 'add-voice' || (canClone && drop.files.some(isSoundFile))) return addRecordings(drop.files)
   const path = drop.files.find((f) => /\.(txt|md|markdown|text)$/i.test(f))
   if (path) await openText(() => api.system.readText(path))
-  else if (drop.files.length) ui.toast('Only text files (.txt and .md) can be opened here.')
+  else if (drop.files.length) ui.toast('Use a .txt or .md file')
 }
 
 /** Dropped sound files become takes for a new voice. */
 async function addRecordings(files: string[]) {
   if (recorder.state !== 'off') {
-    ui.toast('Stop the recording first, then drop the file again.')
+    ui.toast('Stop recording first')
     return
   }
   if (ui.dialog?.kind !== 'add-voice') await openVoiceDialog()

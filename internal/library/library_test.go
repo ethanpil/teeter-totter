@@ -119,8 +119,8 @@ func TestRename(t *testing.T) {
 	for _, c := range []struct{ name, want, problem string }{
 		{"three.MP3", "three.mp3", ""},
 		{"Three", "Three.mp3", ""},
-		{"TWO", "Three.mp3", "already a file"},
-		{" ?? ", "Three.mp3", "Type a name"},
+		{"TWO", "Three.mp3", "already exists"},
+		{" ?? ", "Three.mp3", "Enter a file name"},
 		{"../up", "up.mp3", ""},
 	} {
 		got, err := l.Rename(a.ID, c.name)
@@ -220,11 +220,11 @@ func TestUnpluggedFolder(t *testing.T) {
 	if err := os.Rename(drive, away); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := l.List(); !strings.Contains(message(err), "connect the drive") {
+	if _, err := l.List(); !strings.Contains(message(err), "drive is connected") {
 		t.Error("list:", err)
 	}
 	id := NewID()
-	if _, err := l.Add(core.Clip{ID: id}, "x.mp3", "x"); !strings.Contains(message(err), "connect the drive") {
+	if _, err := l.Add(core.Clip{ID: id}, "x.mp3", "x"); !strings.Contains(message(err), "drive is connected") {
 		t.Error("add:", err)
 	}
 	if err := os.Rename(away, drive); err != nil {
@@ -345,10 +345,10 @@ func TestReadOnlyFolderIsNamedAsTheCause(t *testing.T) {
 	if tryWriting(l.dir) == nil {
 		t.Skip("this user, or this system, may write everywhere")
 	}
-	if _, err := l.Rename(c.ID, "two"); !strings.Contains(message(err), "cannot be written to") {
+	if _, err := l.Rename(c.ID, "two"); !strings.Contains(message(err), "Can't write to") {
 		t.Error("rename:", err)
 	}
-	if err := l.Delete([]string{c.ID}); !strings.Contains(message(err), "cannot be written to") {
+	if err := l.Delete([]string{c.ID}); !strings.Contains(message(err), "Can't write to") {
 		t.Error("delete:", err)
 	}
 }

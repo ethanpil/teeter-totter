@@ -91,7 +91,7 @@ func (c *Catalog) Model(id string) (*core.ModelSpec, error) {
 			return s, nil
 		}
 	}
-	return nil, core.Userf(nil, "The model %q is not available. Its description may have been removed.", id)
+	return nil, core.Userf(fmt.Errorf("catalog: no model %q", id), "This model isn't available. Choose another model.")
 }
 
 // ModelsDir returns the folder that holds the downloads.
@@ -125,10 +125,11 @@ func (c *Catalog) inBundle(spec *core.ModelSpec, path string) string {
 
 // State is what the files on this computer say about a model.
 type State struct {
-	Installed []string // File.Path of every verified file
-	DiskBytes int64    // space used in the models folder, unfinished downloads included
-	Bundled   bool     // at least one file came with the app
-	Problem   string   // why the model cannot be used at all, or ""
+	Installed []string         // File.Path of every verified file
+	Partial   map[string]int64 // bytes that an interrupted download already has, by File.Path
+	DiskBytes int64            // space used in the models folder, unfinished downloads included
+	Bundled   bool             // at least one file came with the app
+	Problem   string           // why the model cannot be used at all, or ""
 }
 
 // State is quick: it looks at sizes and dates only. A file that has not been
@@ -138,9 +139,9 @@ func (c *Catalog) State(id string) (State, error) {
 	if err != nil {
 		return State{}, err
 	}
-	st := State{Installed: []string{}}
+	st := State{Installed: []string{}, Partial: map[string]int64{}}
 	if !c.opt.EngineExists(spec.Engine) {
-		st.Problem = "This version of the app cannot run this model."
+		st.Problem = "This app version can't run this model"
 	}
 	for _, f := range spec.Files {
 		if c.look(c.inBundle(spec, f.Path), f) == verified {
@@ -148,6 +149,8 @@ func (c *Catalog) State(id string) (State, error) {
 			st.Installed = append(st.Installed, f.Path)
 		} else if c.look(c.inModels(spec, f.Path), f) == verified {
 			st.Installed = append(st.Installed, f.Path)
+		} else if have := f.Bytes - c.Remaining(spec, f); have > 0 {
+			st.Partial[f.Path] = have
 		}
 	}
 	for _, f := range c.downloaded(spec) {
@@ -164,13 +167,13 @@ func checkChoice(spec *core.ModelSpec, ch core.Choice) error {
 	case variant == nil:
 		return fmt.Errorf("catalog: %s has no variant %q", spec.ID, ch.Variant)
 	case ch.Language != "" && spec.Language(ch.Language) == nil:
-		return core.Userf(nil, "%s does not speak this language (%s).", spec.Name, ch.Language)
+		return core.Userf(nil, "%s doesn't speak this language. Choose another language or model.", spec.Name)
 	case ch.Language != "" && !variant.Speaks(ch.Language):
-		return core.Userf(nil, "The version %q of %s is not available for %s. Choose another version.", variant.Label, spec.Name, spec.Language(ch.Language).Name)
+		return core.Userf(nil, "%s (%s) doesn't speak %s. Choose another model size.", spec.Name, variant.Label, spec.Language(ch.Language).Name)
 	case ch.Cloning && !spec.Capabilities.Cloning:
-		return core.Userf(nil, "%s cannot copy voices.", spec.Name)
+		return core.Userf(nil, "%s can't clone voices. Choose a ready-made voice.", spec.Name)
 	case ch.Voice != "" && spec.Voice(ch.Voice) == nil:
-		return core.Userf(nil, "%s has no voice called %q.", spec.Name, ch.Voice)
+		return core.Userf(nil, "This voice isn't available. Choose another voice.")
 	}
 	return nil
 }
@@ -212,7 +215,7 @@ func (c *Catalog) Files(ctx context.Context, id string) (func(path string) (stri
 			}
 			found, err := c.find(ctx, spec, f)
 			if err == nil && found == "" {
-				err = core.Userf(nil, "A file of %s is missing or damaged (%s). Download it again.", spec.Name, path)
+				err = core.Userf(nil, "A file of %s is missing or damaged. Download it again.", spec.Name)
 			}
 			return found, err
 		}

@@ -23,19 +23,19 @@ class Sampler {
 
   /** Plays a recording, or stops it. */
   recording(name: string, url: string) {
-    return this.#toggle(name, () => url)
+    return this.#toggle(name, 'recording', () => url)
   }
 
   /** Speaks a text without keeping the clip, or stops doing so. */
   preview(name: string, request: Request) {
-    return this.#toggle(name, () => {
+    return this.#toggle(name, 'preview', () => {
       const making = api.voices.preview(request)
       this.#making = { cancel: () => void making.cancel() }
       return making
     })
   }
 
-  async #toggle(name: string, find: () => string | PromiseLike<string>) {
+  async #toggle(name: string, what: 'recording' | 'preview', find: () => string | PromiseLike<string>) {
     const again = this.playing === name || this.loading === name
     this.stop()
     if (again) return
@@ -59,7 +59,7 @@ class Sampler {
     } catch (e) {
       if (mine !== this.#turn) return // stopped on purpose
       this.stop()
-      ui.fail(e, 'This cannot be played')
+      ui.fail(e, `Couldn't play the ${what}`)
     }
   }
 

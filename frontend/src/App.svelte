@@ -82,11 +82,11 @@
       moving: (p) => (workspace.moving = p),
       history: (id) => void history.refresh(id),
       // Without an id it is about a take: the recording that an earlier page left running was kept.
-      voices: (id) => void (id ? voices.load().then(() => workspace.dropLostVoice()) : recorder.findTakes()),
+      voices: (id) => void (id ? voices.load().then(() => (workspace.dropLostVoice(), presets.load())) : recorder.findTakes()),
       recording: (u) => recorder.onUpdate(u),
       machine: (m) => {
         workspace.machine = m
-        ui.toast('The memory or processor of this computer has changed.', { label: 'Check again', run: () => ui.open({ kind: 'settings', page: 'computer' }) }, 30_000)
+        ui.toast('Computer hardware changed', { label: 'Check again', run: () => ui.open({ kind: 'settings', page: 'computer' }) }, 30_000)
       },
       dark: (dark) => (theme.systemDark = dark),
       filesDropped: (f) => void openDropped(f),
@@ -105,14 +105,15 @@
     try {
       await workspace.load()
     } catch (e) {
-      broken = problem(e, 'Teeter Totter could not start.')
+      broken = problem(e, "Couldn't start Teeter Totter")
       return
     }
     await Promise.all([history.load(), presets.load()])
+    compare.adopt()
     player.load(history.clips[0])
     if (presets.damaged.length) ui.toast(`${count(presets.damaged.length, 'preset')} cannot be read.`, { label: 'Show', run: () => ui.open({ kind: 'presets' }) }, 15_000)
     if (!workspace.settings.firstRunDone) ui.open({ kind: 'welcome' })
-    if (workspace.info?.rescued) ui.toast('The app closed before a clip was finished. The finished parts are in the history.', undefined, 15_000)
+    if (workspace.info?.rescued) ui.toast('Unfinished clip saved in History', undefined, 15_000)
     if (workspace.settings.checkUpdates) await checkUpdate()
   }
 
@@ -151,7 +152,12 @@
   <main class="tt-broken">
     <img src="/logo.svg" alt="" width="72" height="72" />
     <h1>{broken.message}</h1>
-    <pre class="selectable">{broken.details}</pre>
+    {#if broken.details}
+      <details>
+        <summary>Details</summary>
+        <pre class="selectable">{broken.details}</pre>
+      </details>
+    {/if}
     <button type="button" class="btn btn-primary" onclick={start}>Try again</button>
   </main>
 {:else if workspace.ready}
@@ -162,8 +168,8 @@
       <span class="spacer"></span>
       {#if update}
         {const { version, url } = $derived(update)}
-        <button type="button" class="btn btn-soft btn-sm" onclick={() => ui.try('The link could not be opened', () => api.system.openLink(url))}>
-          <Icon name="boxArrow" size={12} />Version {version} is available
+        <button type="button" class="btn btn-soft btn-sm" onclick={() => ui.try("Couldn't open the link", () => api.system.openLink(url))}>
+          <Icon name="boxArrow" size={12} />Version {version} available
         </button>
       {/if}
       <button type="button" class="btn btn-quiet" aria-pressed={compare.open} onclick={() => (compare.open ? compare.close() : compare.show())}>

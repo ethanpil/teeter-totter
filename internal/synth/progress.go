@@ -178,28 +178,28 @@ func (p *progress) message() string {
 	problem, wait := p.live.status()
 	switch {
 	case problem != "":
-		return p.partName() + " without live sound. " + problem
+		return p.partName() + " · " + problem
 	case wait >= worthTelling && p.update.Section > 0:
-		return fmt.Sprintf("%s. This is slower than speech, so playing starts in about %s.", p.partName(), duration(wait))
+		return p.partName() + " · Plays in about " + duration(wait)
 	}
 	return ""
 }
 
 func (p *progress) partName() string {
 	if n := len(p.sections); n > 1 {
-		return fmt.Sprintf("Making part %d of %d", min(p.update.Section+1, n), n)
+		return fmt.Sprintf("Generating part %d of %d", min(p.update.Section+1, n), n)
 	}
-	return "Making the clip"
+	return "Generating"
 }
 
 func duration(secs float64) string {
 	switch {
 	case secs < 55:
-		return fmt.Sprintf("%d seconds", 5*int(secs/5+1))
+		return fmt.Sprintf("%d s", 5*int(secs/5+1))
 	case secs < 90:
-		return "a minute"
+		return "1 min"
 	}
-	return fmt.Sprintf("%.0f minutes", secs/60)
+	return fmt.Sprintf("%.0f min", secs/60)
 }
 
 // finish sends the last update. clip can be set together with an error: then
@@ -218,7 +218,7 @@ func (p *progress) finish(clip *core.Clip, trace *core.JobTrace, err error) {
 		slog.Error("clip failed", "model", u.Model, "error", err)
 		u.State, u.Error = core.JobFailed, messageFor(err)
 		if clip != nil {
-			u.Error += " The parts that were finished before are saved in the history."
+			u.Error = strings.TrimSuffix(u.Error, ".") + ". Finished parts were saved."
 		}
 		if u.Trace == nil {
 			u.Trace = &core.JobTrace{Sections: []core.SectionTrace{}}
@@ -237,10 +237,10 @@ func messageFor(err error) string {
 	low := strings.ToLower(err.Error())
 	for _, sign := range []string{"bad allocation", "bad_alloc", "allocate memory", "out of memory"} {
 		if strings.Contains(low, sign) {
-			return "This computer ran out of memory. Close some apps, or choose a smaller model or version, and try again."
+			return "Out of memory. Close some apps or choose a smaller model."
 		}
 	}
-	return "Something went wrong inside the model. The Debug tab shows the details."
+	return "Try again or choose another model"
 }
 
 // orCancelled replaces whatever a cancelled job ran into: the person asked it

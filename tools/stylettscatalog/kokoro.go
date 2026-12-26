@@ -15,8 +15,8 @@ func kokoroSpec(src repository) (core.ModelSpec, error) {
 		Name:        "Kokoro 82M",
 		Engine:      "kokoro",
 		Order:       30,
-		Tagline:     "Natural voices that you can mix",
-		Description: "Clear, natural speech in seven languages and accents, with 41 voices in one download. Mix two or more voices to make a new one.",
+		Tagline:     "6 languages · Voice blending",
+		Description: "6 languages · Voice blending",
 		Homepage:    "https://huggingface.co/hexgrad/Kokoro-82M",
 		Licence: core.Licence{
 			Name:        "Apache 2.0",
@@ -36,26 +36,17 @@ func kokoroSpec(src repository) (core.ModelSpec, error) {
 		DefaultLanguage: "en-US",
 		Capabilities:    core.Capabilities{Phonemes: true, Blend: true, Fixed: true},
 		Controls: []core.Control{
-			speed("Words can go missing above about 1.2."),
-			partLength(510, 300, "Longer text is divided into parts of at most this many sounds. Short parts sound calmer, and long ones flow better but can sound rushed."),
+			speed("Above about 1.2x, words may go missing"),
+			partLength(510, 300, ""),
 		},
 		Tags: []core.Tag{},
-		Tips: []string{
-			"Heart and Bella are the best voices, followed by Nicole and Emma. The makers grade the others lower.",
-			"One or two whole sentences sound best. Single words can sound odd.",
-			"Mix voices with weights, for example two parts Heart and one part Michael. Voices of the same language mix best.",
-			"To fix a word, write it as [word](/phonemes/), for example [tomato](/təmˈɑːtoʊ/).",
-			"Commas and full stops shape the rhythm. There are no sound effects such as laughing.",
-			"The same text and settings always give the same sound.",
-		},
 		// Measured on Linux with 40 sections of up to 300 characters: peak memory of the whole
 		// process with two threads, and processor time per second of sound with one.
 		Variants: []core.Variant{
-			{ID: "full", Label: "Full quality", Help: "The original model.", PeakMemoryMB: 1300, RTF: 0.75, Recommended: true},
+			{ID: "full", Label: "Full", PeakMemoryMB: 1300, RTF: 0.75, Recommended: true},
 		},
 		Sources: map[string]core.Source{"hf": {Repo: src.Repo, Revision: src.Revision}},
 		Chunk:   core.Chunk{Target: 200, Max: 300, Gap: 0.25},
-		Notice:  "Japanese and Chinese voices are not included yet.",
 	}
 	for _, f := range src.Files {
 		file := convert(f, "kokoro-")
@@ -80,9 +71,9 @@ func kokoroSpec(src repository) (core.ModelSpec, error) {
 // addKokoroSmall adds the version made by tools/convert/kokoro.py.
 func addKokoroSmall(spec *core.ModelSpec, own []file) {
 	spec.Variants = append(spec.Variants, core.Variant{
-		ID: "small", Label: "Small", Help: "Less than a third of the download, with nearly the same sound and speed.", PeakMemoryMB: 1030, RTF: 0.75,
+		ID: "small", Label: "Small", PeakMemoryMB: 1030, RTF: 0.75,
 	})
-	spec.Licence.Attribution += " The small version was made from the ONNX version by Teeter Totter."
+	spec.Licence.Attribution += " Small size made from the ONNX version by Teeter Totter."
 	for _, f := range own {
 		spec.Files = append(spec.Files, core.File{
 			Path: f.Path, Bytes: f.Bytes, SHA256: f.SHA256, Mirror: f.Path, Variants: []string{"small"},
@@ -120,14 +111,10 @@ func kokoroVoice(id string) (core.Voice, error) {
 		Featured: slices.Contains(kokoroFeatured, id),
 	}
 	if grade := kokoroGrades[id]; grade != "" {
-		v.Quality = map[byte]string{'A': "high", 'B': "high", 'C': "medium", 'D': "low", 'F': "lowest"}[grade[0]]
-		v.Description = "The makers grade this voice " + grade + "."
+		v.Quality = map[byte]string{'A': "high", 'B': "high", 'C': "medium", 'D': "low", 'F': "low"}[grade[0]]
 	}
-	switch id {
-	case "af_nicole":
-		v.Description += " Speaks close to a whisper."
-	case "ff_siwis":
-		v.Description += " Trained on the SIWIS recordings, CC BY 4.0."
+	if id == "af_nicole" {
+		v.Description = "Almost whispering"
 	}
 	return v, nil
 }

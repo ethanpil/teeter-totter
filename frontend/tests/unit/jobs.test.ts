@@ -23,7 +23,7 @@ const finish = (state: string, saved: boolean[], spoken = saved) => {
 
 it('offers the first part that may lack words', () => {
   const clip = finish('done', [false, true, true])
-  expect(ui.toasts.map((t) => t.text)).toEqual(['Words may be missing in parts 2 and 3. Listen to it, and make it again if they are.'])
+  expect(ui.toasts.map((t) => t.text)).toEqual(['Words may be missing in parts 2 and 3'])
   ui.toasts[0].action?.run()
   expect(player.show).toHaveBeenCalledWith(clip, 1)
 })

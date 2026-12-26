@@ -37,41 +37,40 @@ func TestCheckFindings(t *testing.T) {
 		count               int
 		fixed               string // text after the fix, or "" when there is none
 	}{
-		{"unsupported tag", "Well [cough] yes [cough] no.", "en-US", true, kindTag, "has no “cough” sound, so it is left out", 2, "Well  yes  no."},
-		{"stand-in", "Well [chuckle] yes.", "en-US", true, kindTag, "it uses “laugh” instead", 1, ""},
-		{"misspelled", "Well [lagh] yes.", "en-US", true, kindTag, "Did you mean [laugh]?", 1, "Well [laugh] yes."},
-		{"never closed", "Well [laugh yes.", "en-US", true, kindTag, "has no closing bracket", 1, "Well [laugh] yes."},
-		{"never closed, not a tag", "Well [what yes.", "en-US", true, kindTag, "never closed", 1, "Well what yes."},
-		{"never opened", "Well laugh] yes.", "en-US", true, kindTag, "has no opening bracket", 1, "Well [laugh] yes."},
-		{"stray", "Well really good] yes.", "en-US", true, kindTag, "never opened", 1, "Well really good yes."},
-		{"not a tag", "Hear [music] now.", "en-US", true, kindTag, "“[music]” is not a tag, so it is read aloud", 1, "Hear  now."},
-		{"references", "It is so [1] and so [2, 3].", "en-US", true, kindTag, "Numbers in brackets, such as [1]", 2, "It is so  and so ."},
-		{"bad pause", "Wait [pause a bit] now.", "en-US", true, kindTag, "Write a pause like this", 1, "Wait [pause 1s] now."},
-		{"long pause", "Wait [pause 5 min] now.", "en-US", true, kindTag, "0.05 to 60 seconds", 1, "Wait [pause 60s] now."},
-		{"stage direction", "(laughs) That is funny.", "en-US", true, kindTag, "write [laugh]", 1, "[laugh] That is funny."},
-		{"hidden", "zero\u200bwidth and so\u00adft.", "en-US", true, kindCharacter, "Hidden characters", 2, "zerowidth and soft."},
-		{"lost letters", "caf\uFFFD is open now.", "en-US", true, kindCharacter, "lost", 1, "caf is open now."},
-		{"emoji", "I like it ☺ and ★ too.", "en-US", true, kindCharacter, "Emoji are left out", 2, "I like it  and  too."},
-		{"emoji, not tidied", "I like it ☺ very much.", "en-US", false, kindCharacter, "Emoji may be", 1, "I like it  very much."},
-		{"address", "Go to https://example.com/a today.", "en-US", true, kindAwkward, "read as “example dot com slash a”", 1, "Go to  today."},
-		{"address, not tidied", "Go to www.example.com today.", "en-US", false, kindAwkward, "letter by letter", 1, "Go to  today."},
-		{"address, French", "Allez sur www.example.com maintenant.", "fr-FR", true, kindAwkward, "letter by letter", 1, "Allez sur  maintenant."},
-		{"capitals", "THIS IS LOUD but fine.", "en-US", true, kindAwkward, "read like any other word", 3, "this is loud but fine."},
-		{"capitals, not tidied", "That is VERY loud.", "en-US", false, kindAwkward, "spelled out", 1, "That is very loud."},
-		{"HTML, not tidied", "A <b>bold</b> word.", "en-US", false, kindAwkward, "code from a web page", 2, "A bold word."},
-		{"dictionary", "The florbnic is here, the florbnic.", "en-US", true, kindPronunciation, "“florbnic” is not in the dictionary", 2, ""},
-		{"language", "Bonjour tout le monde, je m'appelle Marie.", "en-US", true, kindLanguage, "looks like French, but the voice speaks English (US)", 1, ""},
-		{"language, English text", "I bought seven oranges at the market and it was fun.", "fr-FR", true, kindLanguage, "looks like English, but the voice speaks French", 1, ""},
-		{"too long", long, "en-US", true, kindLength, "too long for Test model", 1, ""},
-		{"no punctuation", unpunctuated, "en-US", true, kindAwkward, "no punctuation", 1, ""},
-		{"too short", "Hi.", "en-US", true, kindLength, "Very short", 1, ""},
-		{"nothing", "... --", "en-US", true, kindLength, "nothing to read aloud", 1, ""},
+		{"unsupported tag", "Well [cough] yes [cough] no.", "en-US", true, kindTag, "This model skips [cough]", 2, "Well  yes  no."},
+		{"stand-in", "Well [chuckle] yes.", "en-US", true, kindTag, "[chuckle] becomes [laugh]", 1, ""},
+		{"misspelled", "Well [lagh] yes.", "en-US", true, kindTag, "[lagh] isn't a sound tag", 1, "Well [laugh] yes."},
+		{"never closed", "Well [laugh yes.", "en-US", true, kindTag, "Closing bracket missing", 1, "Well [laugh] yes."},
+		{"never closed, not a tag", "Well [what yes.", "en-US", true, kindTag, "Closing bracket missing", 1, "Well what yes."},
+		{"never opened", "Well laugh] yes.", "en-US", true, kindTag, "Opening bracket missing", 1, "Well [laugh] yes."},
+		{"stray", "Well really good] yes.", "en-US", true, kindTag, "Opening bracket missing", 1, "Well really good yes."},
+		{"not a tag", "Hear [music] now.", "en-US", true, kindTag, "[music] is read aloud", 1, "Hear  now."},
+		{"references", "It is so [1] and so [2, 3].", "en-US", true, kindTag, "Bracketed numbers are read aloud", 2, "It is so  and so ."},
+		{"bad pause", "Wait [pause a bit] now.", "en-US", true, kindTag, "Use [pause 1s] or [pause 500ms]", 1, "Wait [pause 1s] now."},
+		{"long pause", "Wait [pause 5 min] now.", "en-US", true, kindTag, "Pause must be 0.05–60 s", 1, "Wait [pause 60s] now."},
+		{"stage direction", "(laughs) That is funny.", "en-US", true, kindTag, "“(laughs)” is read aloud", 1, "[laugh] That is funny."},
+		{"hidden, not tidied", "zero\u200bwidth and so\u00adft.", "en-US", false, kindCharacter, "Hidden characters may cause mistakes", 2, "zerowidth and soft."},
+		{"lost letters", "caf\uFFFD is open now.", "en-US", true, kindCharacter, "“\uFFFD” stands for a lost letter", 1, "caf is open now."},
+		{"emoji, not tidied", "I like it ☺ and ★ too.", "en-US", false, kindCharacter, "Emoji may be read aloud", 2, "I like it  and  too."},
+		{"address", "Go to https://example.com/a today.", "en-US", true, kindAwkward, "Read as “example dot com slash a”", 1, "Go to  today."},
+		{"address, not tidied", "Go to www.example.com today.", "en-US", false, kindAwkward, "Address may be misread", 1, "Go to  today."},
+		{"address, French", "Allez sur www.example.com maintenant.", "fr-FR", true, kindAwkward, "Address may be misread", 1, "Allez sur  maintenant."},
+		{"capitals", "THIS IS LOUD but fine.", "en-US", true, kindAwkward, "Capitals don't add emphasis", 3, "this is loud but fine."},
+		{"capitals, not tidied", "That is VERY loud.", "en-US", false, kindAwkward, "Capitals may be spelled out", 1, "That is very loud."},
+		{"HTML, not tidied", "A <b>bold</b> word.", "en-US", false, kindAwkward, "Web code may be read aloud", 2, "A bold word."},
+		{"dictionary", "The florbnic is here, the florbnic.", "en-US", true, kindPronunciation, "“florbnic” may be mispronounced", 2, ""},
+		{"language", "Bonjour tout le monde, je m'appelle Marie.", "en-US", true, kindLanguage, "Text looks like French, not English (US)", 1, ""},
+		{"language, English text", "I bought seven oranges at the market and it was fun.", "fr-FR", true, kindLanguage, "Text looks like English, not French", 1, ""},
+		{"too long", long, "en-US", true, kindLength, "Long sentence will be split", 1, ""},
+		{"no punctuation", unpunctuated, "en-US", true, kindAwkward, "Add punctuation for pauses", 1, ""},
+		{"too short", "Hi.", "en-US", true, kindLength, "Short text can sound odd", 1, ""},
+		{"nothing", "... --", "en-US", true, kindLength, "Nothing to read aloud", 1, ""},
 	}
 	for _, tt := range tests {
 		var found *core.Issue
 		issues := Check(tt.src, checkOptions(tt.language, tt.tidy))
 		for i, is := range issues {
-			if is.Kind == tt.kind && strings.Contains(is.Message, tt.message) {
+			if is.Kind == tt.kind && is.Message == tt.message {
 				found = &issues[i]
 			}
 		}
@@ -100,7 +99,7 @@ func TestAddressIsReadAsChecked(t *testing.T) {
 		src := "Go to " + address + " now."
 		sent := Preview(Plan(src, checkOptions("en-US", true)))
 		read, _ := strings.CutPrefix(strings.TrimSuffix(sent, " now."), "Go to ")
-		if issues := Check(src, checkOptions("en-US", true)); len(issues) != 1 || issues[0].Message != "This address is read as “"+read+"”." {
+		if issues := Check(src, checkOptions("en-US", true)); len(issues) != 1 || issues[0].Message != "Read as “"+read+"”" {
 			t.Errorf("%s is read as %q, but the check says %+v", address, read, issues)
 		}
 	}
@@ -123,6 +122,7 @@ func TestCheckStaysQuiet(t *testing.T) {
 		{"𝓗𝓮𝓵𝓵𝓸 𝐰𝐨𝐫𝐥𝐝, ʜᴇʟʟᴏ there my friend.", "en-US", true},
 		{"NASA & FBI said the USA and the BBC are OK.", "en-US", true},
 		{"The report from NASA is out, and NATO agrees.", "en-US", false},
+		{"I like it ☺ and so\u00adft zero\u200bwidth ★ too.", "en-US", true}, // left out, whether anybody knows or not
 	}
 	for _, tt := range tests {
 		if issues := Check(tt.src, checkOptions(tt.language, tt.tidy)); len(issues) > 0 {
@@ -197,6 +197,38 @@ func TestCheckUnreadable(t *testing.T) {
 	}
 }
 
+func TestCheckMisreadNumbers(t *testing.T) {
+	o := testOptions()
+	o.Spec.Options = map[string]any{"misreadsNumbers": []any{"pl", "ar"}}
+	o.Pronunciations = []core.Pronunciation{{Word: "112", Say: "sto dwanaście"}}
+	for _, c := range []struct {
+		language, text string
+		want           []string
+	}{
+		{"pl", "Kupiłem 25 jabłek za 3,50 zł, czyli 10 000 groszy, dnia 2026-12-25.", []string{"25", "3,50", "10 000", "2026-12-25"}},
+		{"ar", "عندي ٢٥ كتابا.", []string{"٢٥"}},
+		{"pl", "Kupiłem dwadzieścia pięć jabłek na targu.", nil},
+		{"pl", "Zadzwoń pod 112, a potem poczekaj [pause 2s] tutaj.", nil},
+		{"de", "Ich habe 25 Äpfel auf dem Markt gekauft.", nil},
+	} {
+		o.Language = c.language
+		var got []string
+		for _, is := range Check(c.text, o) {
+			if is.Message != "Numbers are often misread. Write them as words." {
+				continue
+			}
+			units := []rune(c.text)
+			got = append(got, string(units[is.Start:is.End]))
+			for _, e := range is.More {
+				got = append(got, string(units[e.Start:e.End]))
+			}
+		}
+		if !slices.Equal(got, c.want) {
+			t.Errorf("%s, %q: got %q, want %q", c.language, c.text, got, c.want)
+		}
+	}
+}
+
 // One foreign word must not make the text look foreign, nor hide that the word
 // cannot be read.
 func TestCheckForeignWord(t *testing.T) {
@@ -209,7 +241,7 @@ func TestCheckForeignWord(t *testing.T) {
 	for _, src := range []string{"Hello 日本語 world.", "Bonjour tout le monde, je m'appelle Marie 日本語."} {
 		o := checkOptions("en-US", true)
 		o.Spec.Engine = "text-latin"
-		if !slices.ContainsFunc(Check(src, o), func(is core.Issue) bool { return strings.Contains(is.Message, "cannot read “日”") }) {
+		if !slices.ContainsFunc(Check(src, o), func(is core.Issue) bool { return strings.Contains(is.Message, "can't read “日”") }) {
 			t.Errorf("%s: %+v", src, Check(src, o))
 		}
 	}
@@ -219,7 +251,7 @@ func TestCheckKeptTags(t *testing.T) {
 	o := checkOptions("en-US", true)
 	o.KeepTags = true
 	issues := Check("Well [laugh] and [chuckle] again.", o)
-	if len(issues) != 1 || !strings.Contains(issues[0].Message, "read the tag aloud") || issues[0].Start != 17 {
+	if len(issues) != 1 || !strings.Contains(issues[0].Message, "[chuckle] may be read aloud") || issues[0].Start != 17 {
 		t.Errorf("got %+v", issues)
 	}
 }

@@ -3,7 +3,7 @@
   import Icon from '../components/Icon.svelte'
   import Menu, { type MenuItem } from '../components/Menu.svelte'
   import { api } from '../lib/api'
-  import { count } from '../lib/format'
+  import { count, sentences } from '../lib/format'
   import { changesOf, requestFor } from '../lib/setup'
   import { languageName } from '../lib/spec'
   import type { Outlook, Preset } from '../lib/types'
@@ -28,7 +28,7 @@
   const known = (p: Preset) => workspace.models.find((m) => m.spec.id === p.setup.model)?.spec
   const summary = (p: Preset) => {
     const spec = known(p)
-    return [p.voiceName, p.modelName, ...(spec ? [languageName(spec, p.setup.language), ...changesOf(p.setup, spec)] : [])].filter(Boolean).join(', ')
+    return [looks[p.id]?.voiceName || p.voiceName, p.modelName, ...(spec ? [languageName(spec, p.setup.language), ...changesOf(p.setup, spec)] : [])].filter(Boolean).join(', ')
   }
 
   /** What is in the way, and what happens then. */
@@ -41,7 +41,10 @@
       describe: 'Use it, describe the voice, and update the preset.',
       download: 'Use it to go on to the download.',
     }
-    return [look.problem, advice[look.trouble]].filter(Boolean).join(' ')
+    const instead = advice[look.trouble]
+    if (!instead) return look.problem
+    // The last sentence of a problem gives advice for the main screen, such as "Choose another model."
+    return sentences(look.problem.slice(0, look.problem.lastIndexOf('. ') + 1), instead)
   }
 
   const actions = (p: Preset): MenuItem[] => [

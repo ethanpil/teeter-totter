@@ -131,7 +131,7 @@ func (s *Shelf) Save(p core.Preset) (core.Preset, error) {
 		}
 		p.Created = all.List[at].Created
 	}
-	return p, store.SaveError(store.WriteJSON(s.file(p.ID), p), "the preset", s.dir)
+	return p, store.SaveError(store.WriteJSON(s.file(p.ID), p), s.dir)
 }
 
 func noPreset(id string) error {
@@ -153,7 +153,8 @@ func freeName(typed, id string, all []core.Preset) (string, error) {
 	return name, nil
 }
 
-// Delete removes a preset, or a damaged file, for good.
+// Delete removes a preset, or a damaged file, for good. One that somebody has
+// deleted already is no problem.
 func (s *Shelf) Delete(id string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -161,10 +162,7 @@ func (s *Shelf) Delete(id string) error {
 		return noPreset(id)
 	}
 	err := os.Remove(s.file(id))
-	if errors.Is(err, fs.ErrNotExist) {
-		return noPreset(id)
-	}
-	if err != nil {
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return core.Userf(err, "The preset could not be deleted. Close other programs that use it and try again.")
 	}
 	return nil

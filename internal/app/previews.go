@@ -36,7 +36,7 @@ func (p *previews) path(id string) string { return filepath.Join(p.dir, id+".wav
 // add has a file made and returns its address.
 func (p *previews) add(speak func(path string) error) (string, error) {
 	if err := os.MkdirAll(p.dir, 0o755); err != nil {
-		return "", store.SaveError(err, "the preview", p.dir)
+		return "", store.SaveError(err, p.dir)
 	}
 	id := library.NewID()
 	if err := speak(p.path(id)); err != nil {

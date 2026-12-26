@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
-import { bytes, clipLength, clipTitle, clock, controlHelp, controlValue, duration, incompleteParts, memory, sentenceList, when } from '../../src/lib/format'
+import type { Job } from '../../src/lib/types'
+import { bytes, clipLength, clipTitle, clock, controlHelp, controlValue, duration, incompleteParts, jobStep, memory, sentenceList, sentences, shortName, when } from '../../src/lib/format'
 import { slider, speed } from './fixtures'
 
 it.each([
@@ -33,8 +34,8 @@ it.each([
 
 it('names today and yesterday', () => {
   const now = new Date(2026, 11, 25, 9, 0).getTime()
-  expect(when(new Date(2026, 11, 25, 0, 5).getTime(), now)).toBe('today 00:05')
-  expect(when(new Date(2026, 11, 24, 23, 59).getTime(), now)).toBe('yesterday 23:59')
+  expect(when(new Date(2026, 11, 25, 0, 5).getTime(), now)).toBe('Today 00:05')
+  expect(when(new Date(2026, 11, 24, 23, 59).getTime(), now)).toBe('Yesterday 23:59')
   expect(when(new Date(2026, 11, 3).getTime(), now)).toBe('3 Dec 2026')
 })
 
@@ -49,6 +50,25 @@ it.each([
   [{ ...slider('s', 'S', 2), type: 'select', options: [{ value: 2, label: 'Two' }] }, 'Normally Two.'],
 ])('controlHelp(%o)', (c, text) => expect(controlHelp(c, c.default)).toBe(text))
 
+it.each([
+  [{ state: 'queued' }, 'Waiting…'],
+  [{ state: 'loading' }, 'Loading model…'],
+  [{ state: 'running', section: 0, sections: 1 }, 'Generating…'],
+  [{ state: 'running', section: 3, sections: 3 }, 'Generating part 3 of 3…'],
+])('jobStep(%o)', (job, text) => expect(jobStep(job as Job)).toBe(text))
+
 it.each([[['a'], 'a'], [['a', 'b'], 'a and b'], [['a', 'b', 'c'], 'a, b and c']])('sentenceList(%o)', (words, text) =>
   expect(sentenceList(words)).toBe(text),
 )
+
+it('puts a full stop between two texts, and leaves out what is empty', () => {
+  expect(sentences('Choose a voice', 'Use it.')).toBe('Choose a voice. Use it.')
+  expect(sentences('Choose a voice.', '', 'Use it')).toBe('Choose a voice. Use it')
+})
+
+it('cuts the middle of a long name', () => {
+  expect(shortName('Harbour walk.mp3')).toBe('Harbour walk.mp3')
+  const name = shortName(`${'🙂'.repeat(70)} part 2.mp3`)
+  expect([...name]).toHaveLength(60)
+  expect(name).toMatch(/^🙂+…🙂 part 2\.mp3$/u)
+})

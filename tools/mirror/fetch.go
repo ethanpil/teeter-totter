@@ -13,7 +13,7 @@ import (
 func fetch(ctx context.Context, items []download.Item) error {
 	final := make(chan core.DownloadUpdate, 1)
 	m := download.New(func(u core.DownloadUpdate) {
-		if u.State != "running" && u.State != "verifying" {
+		if u.Ended() {
 			final <- u
 		}
 	}, sysinfo.FreeDisk)

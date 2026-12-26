@@ -1,6 +1,6 @@
 <script lang="ts">
   import Dialog from '../components/Dialog.svelte'
-  import { baseLanguage, findPronunciation, languageName } from '../lib/spec'
+  import { baseLanguage, findPronunciation } from '../lib/spec'
   import type { Pronunciation } from '../lib/types'
   import { editor } from '../state/editor.svelte'
   import { ui } from '../state/ui.svelte'
@@ -63,14 +63,14 @@
   }
 </script>
 
-<Dialog title="Teach a pronunciation" onclose={() => ui.close()}>
+<Dialog title="{old ? 'Edit' : 'Add'} pronunciation" onclose={() => ui.close()}>
   <form {id} class="tt-form" onsubmit={save}>
     <div>
       <label class="form-label" for="{id}-word">Word</label>
       <input id="{id}-word" class="form-control" maxlength="80" data-autofocus={initial ? undefined : ''} bind:value={word} />
     </div>
     <div>
-      <label class="form-label" for="{id}-say">Say it like</label>
+      <label class="form-label" for="{id}-say">Sounds like</label>
       <input
         id="{id}-say"
         class="form-control"
@@ -78,12 +78,10 @@
         placeholder="yoh-SEM-uh-tee"
         data-autofocus={initial ? '' : undefined}
         bind:value={say}
-        aria-describedby="{id}-say-help"
       />
-      <small id="{id}-say-help">Spell it the way it sounds. This works with every model.</small>
     </div>
     <div>
-      <label class="form-label" for="{id}-ipa">Exact sounds (optional)</label>
+      <label class="form-label" for="{id}-ipa">IPA (optional)</label>
       <input
         id="{id}-ipa"
         class="form-control"
@@ -91,14 +89,11 @@
         placeholder="joʊˈsɛmɪti"
         bind:this={ipaBox}
         bind:value={ipa}
-        aria-describedby="{id}-ipa-help"
+        aria-describedby={spec.capabilities.phonemes ? undefined : `${id}-ipa-help`}
       />
-      <small id="{id}-ipa-help">
-        The phonetic alphabet (IPA), as in a dictionary.
-        {spec.capabilities.phonemes ? `${spec.name} can read it.` : `${spec.name} cannot read it, but other models can.`}
-      </small>
+      {#if !spec.capabilities.phonemes}<small id="{id}-ipa-help">{spec.name} can't read IPA</small>{/if}
       <details>
-        <summary>Symbols for English sounds</summary>
+        <summary>IPA symbols</summary>
         <div class="tt-sounds">
           {#each sounds as [sound, example] (sound)}
             <button type="button" onclick={() => add(sound)}><b>{sound}</b><small>{example}</small></button>
@@ -110,17 +105,17 @@
       <legend class="form-label">Use it</legend>
       <div class="form-check">
         <input id="{id}-all" class="form-check-input" type="radio" name="{id}-where" checked={everywhere} onchange={() => (everywhere = true)} />
-        <label class="form-check-label" for="{id}-all">Every time this word appears</label>
+        <label class="form-check-label" for="{id}-all">Everywhere</label>
       </div>
       <div class="form-check">
         <input id="{id}-here" class="form-check-input" type="radio" name="{id}-where" checked={!everywhere} onchange={() => (everywhere = false)} />
-        <label class="form-check-label" for="{id}-here">Only at the cursor</label>
+        <label class="form-check-label" for="{id}-here">At the cursor</label>
       </div>
     </fieldset>
     {#if everywhere && language}
       <div class="form-check form-switch">
         <input id="{id}-any" class="form-check-input" type="checkbox" bind:checked={anyLanguage} />
-        <label class="form-check-label" for="{id}-any">Also in other languages than {languageName(spec, language)}</label>
+        <label class="form-check-label" for="{id}-any">All languages</label>
       </div>
     {/if}
   </form>

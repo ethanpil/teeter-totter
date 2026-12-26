@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Clip, Job, Setup } from '../../src/lib/types'
 
 const calls = vi.hoisted(() => ({ compare: vi.fn(), cancel: vi.fn(), outlook: vi.fn() }))
@@ -63,8 +63,67 @@ it('brings a removed choice back', () => {
   expect(workspace.comparison.entries).toHaveLength(1)
   workspace.draft = { text: 'Typed since', filename: '' }
   ui.toasts[0].action!.run()
-  expect(workspace.comparison).toBe(before)
+  expect(workspace.comparison).toEqual(before)
   expect(workspace.draft.text).toBe('Typed since')
+})
+
+it('keeps a clip that is finished before a removed choice comes back', async () => {
+  const c = new Compare()
+  for (const v of ['a', 'b', 'c']) c.add(setup(v), names)
+  calls.compare.mockResolvedValue('g')
+  await c.start()
+  c.onUpdate(news(1, 'failed', { error: 'No memory.' }))
+  c.onUpdate(news(2, 'failed', { error: 'No file.' }))
+  c.remove(workspace.comparison.entries[0])
+  expect(c.errors, 'the others stay').toEqual({ 2: 'No file.' })
+  c.onUpdate(news(3, 'done', { clip: made(3) }))
+  ui.toasts.find((t) => t.action?.label === 'Undo')!.action!.run()
+  expect(workspace.comparison.entries.map((e) => [e.place, e.clip])).toEqual([[1, ''], [2, ''], [3, 'c3']]) // prettier-ignore
+  expect(workspace.comparison.group).toBe('g')
+})
+
+it('offers no Undo for a removed choice when its place is taken', () => {
+  const c = new Compare()
+  for (const v of ['a', 'b']) c.add(setup(v), names)
+  c.show()
+  c.remove(workspace.comparison.entries[0])
+  c.add(setup('c'), names)
+  expect(ui.toasts).toEqual([])
+})
+
+describe('after a crash', () => {
+  const list = (...clips: string[]) => ({ group: 'g', entries: clips.map((clip, i) => ({ place: i + 1, setup: setup('a'), ...names, clip })) })
+
+  it('puts a rescued clip on its card', () => {
+    history.clips = [made(1), made(2), { ...made(3), group: 'other' }]
+    workspace.comparison = list('c1', '', '')
+    workspace.comparison.entries[2].setup = setup('other')
+    new Compare().adopt()
+    expect(workspace.comparison.entries.map((e) => e.clip)).toEqual(['c1', 'c2', ''])
+  })
+
+  it('leaves a choice alone that was changed since', () => {
+    history.clips = [made(1)]
+    workspace.comparison = { group: 'g', entries: [{ ...list('').entries[0], setup: setup('b') }] }
+    new Compare().adopt()
+    expect(workspace.comparison.entries[0].clip).toBe('')
+  })
+})
+
+it('brings back what is missing from the present comparison', () => {
+  history.clips = [made(1), made(2)]
+  const now = { group: 'g', entries: [{ place: 1, setup: setup('b'), ...names, clip: '' }] }
+  workspace.comparison = now
+  const c = new Compare()
+  const earlier = { group: 'g', clips: [made(1), made(2)] }
+  c.reopen(earlier)
+  expect(workspace.comparison.entries.map((e) => e.clip)).toEqual(['c1', 'c2'])
+  ui.toasts[0].action!.run()
+  expect(workspace.comparison).toBe(now)
+  c.reopen(earlier)
+  const shown = workspace.comparison
+  c.reopen(earlier)
+  expect(workspace.comparison, 'it is there already').toBe(shown)
 })
 
 it('keeps the clips that are finished when one fails and the rest is stopped', async () => {

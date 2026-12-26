@@ -27,12 +27,19 @@ func (c *Catalog) Plan(ctx context.Context, id string, ch core.Choice) (Plan, er
 	}
 	p := Plan{Files: len(files)}
 	for _, f := range files {
-		p.Bytes += f.Bytes
-		if st, err := os.Stat(c.inModels(spec, f.Path) + store.PartSuffix); err == nil && st.Size() <= f.Bytes {
-			p.Bytes -= st.Size()
-		}
+		p.Bytes += c.Remaining(spec, f)
 	}
 	return p, nil
+}
+
+// Remaining is what a download of a missing file would still fetch. It is never
+// 0: a part that seems to be complete was not checked and may have to go.
+func (c *Catalog) Remaining(spec *core.ModelSpec, f core.File) int64 {
+	st, err := os.Stat(c.inModels(spec, f.Path) + store.PartSuffix)
+	if err != nil || st.Size() >= f.Bytes {
+		return f.Bytes
+	}
+	return f.Bytes - st.Size()
 }
 
 // Job describes the download of a choice for download.Manager.

@@ -159,7 +159,7 @@ func TestVoiceName(t *testing.T) {
 	}{
 		{core.SynthRequest{Voice: "a"}, "Ann"},
 		{core.SynthRequest{Voice: "b", Speaker: 5}, "Bob (old)"},
-		{core.SynthRequest{Voice: "a", Blend: []core.VoiceMix{{Voice: "a", Weight: 3}, {Voice: "b", Weight: 1}}}, "Ann 75 %, Bob 25 %"},
+		{core.SynthRequest{Voice: "a", Blend: []core.VoiceMix{{Voice: "a", Weight: 3}, {Voice: "b", Weight: 1}}}, "Ann 75%, Bob 25%"},
 	} {
 		if got := voiceName(spec, c.req); got != c.want {
 			t.Errorf("got %q, want %q", got, c.want)
@@ -185,7 +185,7 @@ func TestVariantThatDesignsVoices(t *testing.T) {
 		refused, tell string
 	}{
 		{core.SynthRequest{Variant: "ready", Voice: "a"}, "a", "Ann", 4, "", ""},
-		{core.SynthRequest{Variant: "ready", Voice: "a", Instruction: "Angry."}, "a", "Ann", 4, "", "Instructions: Angry."},
+		{core.SynthRequest{Variant: "ready", Voice: "a", Instruction: "Angry."}, "a", "Ann", 4, "", "Speaking style: Angry."},
 		{core.SynthRequest{Variant: "ready"}, "", "", 4, "voice", ""},
 		{core.SynthRequest{Variant: "design", Voice: "a", Instruction: " "}, "", "", 8, "Describe the voice", ""},
 		{core.SynthRequest{Variant: "design", Voice: "a", Instruction: "An old man."}, "", "Described voice", 8, "", "Description of the voice: An old man."},

@@ -60,7 +60,7 @@ type JobTrace struct {
 	Sections    []SectionTrace `json:"sections"`
 	LoadSecs    float64        `json:"loadSecs"`
 	FirstSound  float64        `json:"firstSound"` // seconds from start of the first section
-	PeakMemory  int64          `json:"peakMemory"` // bytes, whole app
+	PeakMemory  int64          `json:"peakMemory"` // bytes, without what the app used before it loaded the model
 	Threads     int            `json:"threads"`
 	Settings    string         `json:"settings"` // readable list of what was passed
 	ErrorDetail string         `json:"errorDetail"`
@@ -179,6 +179,7 @@ type ModelStatus struct {
 	Measured      map[string]Measurement `json:"measured"`    // by variant, or variant/voice for a voice with figures of its own
 	BestVariant   string                 `json:"bestVariant"` // recommended here
 	Installed     []string               `json:"installed"`   // File.Path of every verified file
+	Partial       map[string]int64       `json:"partial"`     // bytes that an interrupted download already has, by File.Path
 	DiskBytes     int64                  `json:"diskBytes"`   // used by downloads
 	Bundled       bool                   `json:"bundled"`     // comes with the app
 	TermsAccepted bool                   `json:"termsAccepted"`
@@ -193,12 +194,17 @@ type ModelStatus struct {
 type DownloadUpdate struct {
 	Model  string  `json:"model"`
 	Choice Choice  `json:"choice"`
-	State  string  `json:"state"` // "running", "verifying", "done", "cancelled", "failed"
+	State  string  `json:"state"` // "running", "waiting" (nothing arrives, it goes on trying), "verifying", "done", "cancelled", "failed"
 	Done   int64   `json:"done"`
 	Total  int64   `json:"total"`
 	Rate   float64 `json:"rate"` // bytes per second
 	File   string  `json:"file"`
 	Error  string  `json:"error"`
+}
+
+// Ended reports whether this is the last update of a download.
+func (u DownloadUpdate) Ended() bool {
+	return u.State == "done" || u.State == "cancelled" || u.State == "failed"
 }
 
 type Settings struct {
@@ -219,6 +225,7 @@ type Settings struct {
 	Pronunciations    []Pronunciation `json:"pronunciations"`
 	AcceptedTerms     []string        `json:"acceptedTerms"`
 	FirstRunDone      bool            `json:"firstRunDone"`
+	DebugTab          bool            `json:"debugTab"` // show what only testers need: how a clip was made, and the person's own model files
 }
 
 // Pronunciation is one line of the personal word list.

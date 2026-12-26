@@ -67,7 +67,7 @@ func TestFindings(t *testing.T) {
 			var got []string
 			for _, f := range listen(c.clip).findings(opened) {
 				got = append(got, f.Kind+" "+f.Severity)
-				if !strings.HasSuffix(f.Message, ".") || strings.Contains(f.Message, "!") {
+				if f.Message == "" || strings.HasSuffix(f.Message, ".") != strings.Contains(f.Message, ". ") {
 					t.Errorf("%q", f.Message)
 				}
 			}
@@ -98,22 +98,14 @@ func TestPartForTheModels(t *testing.T) {
 	}
 }
 
-func TestLittle(t *testing.T) {
-	for in, want := range map[float64]string{0.4: "less than a second", 1.2: "only 1 second", 9.96: "only 9 seconds"} {
-		if got := little(in); got != want {
-			t.Errorf("%v: %q", in, got)
-		}
-	}
-}
-
 func TestScripts(t *testing.T) {
 	spec := core.ModelSpec{Chunk: core.Chunk{Target: 200, Max: 400, Gap: 0.3}}
 	var languages []string
 	for _, s := range Scripts() {
 		languages = append(languages, s.Language)
 		plan := text.Plan(s.Text, text.Options{Spec: &spec, Language: s.Language})
-		if secs := text.Estimate(plan, s.Language, 1, 0.3); math.Abs(secs-s.Seconds) > 5 {
-			t.Errorf("%s takes about %.0f s, not %.0f", s.Name, secs, s.Seconds)
+		if secs := text.Estimate(plan, s.Language, 1, 0.3); math.Abs(secs-25) > 5 {
+			t.Errorf("%s takes about %.0f s, not 25", s.Name, secs)
 		}
 		if strings.Count(s.Text, "?") != 1 || strings.Contains(s.Text, "!") {
 			t.Errorf("%s: %s", s.Name, s.Text)
@@ -236,7 +228,7 @@ func TestVoiceFromFile(t *testing.T) {
 		t.Error(list, err)
 	}
 	_, _, err = s.Clone(v.ID)
-	wantMessage(t, err, "The recording of the voice Oma Zoë is gone")
+	wantMessage(t, err, "The recording of Oma Zoë is missing")
 	if err := s.Delete(v.ID); err != nil {
 		t.Error(err)
 	}
@@ -255,14 +247,14 @@ func TestCreateRefused(t *testing.T) {
 		new  core.NewVoice
 		want string
 	}{
-		{core.NewVoice{Take: take.ID, Name: "Bob", Language: "en"}, "Confirm first"},
-		{core.NewVoice{Take: take.ID, Name: " \t", Language: "en", Agreed: true}, "Type a name"},
-		{core.NewVoice{Take: take.ID, Name: "ANN", Language: "en", Agreed: true}, "already have a voice called ANN"},
-		{core.NewVoice{Take: take.ID, Name: "Zoe\u0308", Language: "en", Agreed: true}, "already have a voice called Zo\u00eb"},
+		{core.NewVoice{Take: take.ID, Name: "Bob", Language: "en"}, "Confirm that"},
+		{core.NewVoice{Take: take.ID, Name: " \t", Language: "en", Agreed: true}, "Enter a name"},
+		{core.NewVoice{Take: take.ID, Name: "ANN", Language: "en", Agreed: true}, "ANN already exists"},
+		{core.NewVoice{Take: take.ID, Name: "Zoe\u0308", Language: "en", Agreed: true}, "Zo\u00eb already exists"},
 		{core.NewVoice{Take: take.ID, Name: strings.Repeat("ü", maxName+1), Language: "en", Agreed: true}, "too long"},
 		{core.NewVoice{Take: take.ID, Name: "Bob", Language: "../x", Agreed: true}, "Choose the language"},
-		{core.NewVoice{Take: "../voices", Name: "Bob", Language: "en", Agreed: true}, "no longer there"},
-		{core.NewVoice{Take: bad.ID, Name: "Bob", Language: "en", Agreed: true}, "has only 3 seconds of speech, which is too little to copy a voice"},
+		{core.NewVoice{Take: "../voices", Name: "Bob", Language: "en", Agreed: true}, "recording is missing"},
+		{core.NewVoice{Take: bad.ID, Name: "Bob", Language: "en", Agreed: true}, "Too little speech"},
 	} {
 		_, err := s.Create(c.new)
 		wantMessage(t, err, c.want)
@@ -282,15 +274,15 @@ func TestRenameAndDelete(t *testing.T) {
 		t.Error(got)
 	}
 	_, err := s.Rename(a.ID, "Bob")
-	wantMessage(t, err, "already have")
+	wantMessage(t, err, "already exists")
 	if v, err := s.Rename(b.ID, "Bob"); err != nil || v.Name != "Bob" || v.ID != b.ID {
 		t.Error(v, err) // another spelling of its own name
 	}
 	if err := s.Delete(a.ID); err != nil {
 		t.Fatal(err)
 	}
-	wantMessage(t, s.Delete(a.ID), "no longer there")
-	wantMessage(t, s.Delete(".."), "no longer there")
+	wantMessage(t, s.Delete(a.ID), "isn't available")
+	wantMessage(t, s.Delete(".."), "isn't available")
 	if got := names(t, s); !slices.Equal(got, []string{"Bob"}) {
 		t.Error(got)
 	}
@@ -364,7 +356,7 @@ func TestTakesOutliveTheApp(t *testing.T) {
 	if err := s.Discard(first.ID); err != nil {
 		t.Fatal(err)
 	}
-	wantMessage(t, s.Discard(first.ID), "no longer there")
+	wantMessage(t, s.Discard(first.ID), "is missing")
 	if takes, err := s.Takes(); err != nil || len(takes) != 1 || takes[0].ID != second.ID {
 		t.Error(takes, err)
 	}
@@ -395,9 +387,12 @@ func TestCloneOfTake(t *testing.T) {
 	if level < plain+3 || math.Abs(level-evenLevel) > 0.5 {
 		t.Error(plain, level)
 	}
-	for _, ref := range []string{"take:", "take:gone", "take:../../x", "gone", ""} {
+	for ref, want := range map[string]string{
+		"take:": "recording is missing", "take:gone": "recording is missing", "take:../../x": "recording is missing",
+		"gone": "voice isn't available", "": "voice isn't available",
+	} {
 		_, _, err := s.Clone(ref)
-		wantMessage(t, err, "no longer there")
+		wantMessage(t, err, want)
 		if !errors.Is(err, ErrNoVoice) {
 			t.Errorf("%q: %v", ref, err)
 		}
@@ -423,8 +418,8 @@ func TestAddRefused(t *testing.T) {
 		t.Fatal(err)
 	}
 	for path, want := range map[string]string{
-		filepath.Join(dir, "gone.wav"): "could not be opened", dir: "is not a file", huge: "larger than",
-		file("notes.txt", "Hello, this is a text."): "not a WAV or MP3", file("empty.mp3", ""): "not a WAV or MP3", long: "5 minutes or less",
+		filepath.Join(dir, "gone.wav"): "gone.wav still exists", dir: "Use a WAV or MP3", huge: "larger than",
+		file("notes.txt", "Hello, this is a text."): "Use a WAV or MP3", file("empty.mp3", ""): "Use a WAV or MP3", long: "5 minutes or less",
 	} {
 		_, err := s.Add(path)
 		wantMessage(t, err, want)

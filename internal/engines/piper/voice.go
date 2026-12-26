@@ -68,7 +68,7 @@ func findFiles(o core.LoadOptions, id string) (voiceFiles, error) {
 		}
 	}
 	if files.model == "" {
-		return voiceFiles{}, core.Userf(nil, "Piper has no voice called %q. Choose another voice.", id)
+		return voiceFiles{}, enginekit.UnknownVoice(o.Spec, id)
 	}
 	return files, nil
 }
@@ -96,7 +96,7 @@ func openVoice(ctx context.Context, o core.LoadOptions, id string) (*voice, erro
 }
 
 func damaged(err error) error {
-	return core.Userf(err, "The files of this voice could not be read. Remove the voice and download it again.")
+	return core.Userf(err, "The voice files are damaged. Delete them and download the voice again.")
 }
 
 func (v *voice) openFrontend(ctx context.Context, o core.LoadOptions, helper string) error {
@@ -212,7 +212,7 @@ func (v *voice) style(in core.Input) (style, error) {
 	if v.config.Speakers > 1 {
 		// The model takes a negative number and wraps it around.
 		if in.Speaker < 0 || in.Speaker >= v.config.Speakers {
-			return s, core.Userf(nil, "The voice %s has no speaker number %d. Choose another speaker.", v.id, in.Speaker)
+			return s, core.Userf(fmt.Errorf("%s has no speaker %d", v.id, in.Speaker), "This speaker isn't available. Choose another speaker.")
 		}
 		s.speaker = int64(in.Speaker)
 	}

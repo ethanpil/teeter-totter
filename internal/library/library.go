@@ -32,6 +32,9 @@ const (
 	spareFile  = "spare"
 )
 
+// ErrFileGone is the error for a clip whose sound file is not in the folder any more.
+var ErrFileGone = core.Userf(nil, "The clip's file was moved or deleted")
+
 // ErrNoClip is the cause of the error for a clip that is not in the folder.
 var ErrNoClip = errors.New("library: no such clip")
 
@@ -90,9 +93,9 @@ func (l *Library) Ready() error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	if err := l.prepare(); err != nil {
-		return store.SaveError(err, "clips", l.dir)
+		return store.SaveError(err, l.dir)
 	}
-	return store.SaveError(tryWriting(filepath.Join(l.dir, sideFolder)), "clips", l.dir)
+	return store.SaveError(tryWriting(filepath.Join(l.dir, sideFolder)), l.dir)
 }
 
 func tryWriting(dir string) error {
@@ -104,12 +107,12 @@ func tryWriting(dir string) error {
 }
 
 // refused explains why a file in the folder could not be changed: the folder is
-// read-only, or another program holds the file. what is "rename", for example.
-func (l *Library) refused(err error, what, name string) error {
+// read-only, or another program holds the file.
+func (l *Library) refused(err error) error {
 	if tryWriting(l.dir) != nil {
-		return core.Userf(err, "Could not %s %s, because the history folder %s cannot be written to. Check its permissions.", what, name, l.dir)
+		return core.Userf(err, "Can't write to %s. Check its permissions.", l.dir)
 	}
-	return core.Userf(err, "Could not %s %s. Close other programs that use it and try again.", what, name)
+	return core.Userf(err, "The file may be in use. Close other apps and try again.")
 }
 
 func (l *Library) prepare() error {
@@ -138,7 +141,7 @@ func (l *Library) WorkDir(id string) (string, error) {
 	if err == nil {
 		err = os.MkdirAll(l.side(id), 0o755)
 	}
-	return l.side(id), store.SaveError(err, "the clip", l.dir)
+	return l.side(id), store.SaveError(err, l.dir)
 }
 
 // Reserve takes disk space for the description of a clip with this text, so that
@@ -188,7 +191,7 @@ func (l *Library) Add(clip core.Clip, audio, name string) (core.Clip, error) {
 		return clip, fmt.Errorf("library: clip %s exists already", clip.ID)
 	}
 	added, err := l.add(clip, audio, name)
-	return added, store.SaveError(err, "the clip", l.dir)
+	return added, store.SaveError(err, l.dir)
 }
 
 func (l *Library) add(clip core.Clip, audio, name string) (core.Clip, error) {
@@ -290,11 +293,11 @@ func (l *Library) Update(clip core.Clip, audio string) (core.Clip, error) {
 		clip.Bytes = st.Size()
 	}
 	if err := l.writeClip(clip); err != nil {
-		return clip, store.SaveError(err, "the clip's details", l.dir)
+		return clip, store.SaveError(err, l.dir)
 	}
 	if audio != "" {
 		if err := moveFile(audio, filepath.Join(l.dir, clip.Name)); err != nil {
-			return clip, store.SaveError(errors.Join(err, l.writeClip(old)), "the clip", l.dir)
+			return clip, store.SaveError(errors.Join(err, l.writeClip(old)), l.dir)
 		}
 	}
 	return l.keep(clip), nil
@@ -312,29 +315,29 @@ func (l *Library) Rename(id, name string) (core.Clip, error) {
 	ext := filepath.Ext(old)
 	base := baseName(name, ext)
 	if base == "" {
-		return e.clip, core.Userf(nil, "Type a name for the file.")
+		return e.clip, core.Userf(nil, "Enter a file name")
 	}
 	next := base + ext
 	if next == old {
 		return e.clip, nil
 	}
 	if e.clip.Missing {
-		return e.clip, core.Userf(nil, "%s is no longer in the history folder, so it cannot be renamed.", old)
+		return e.clip, ErrFileGone
 	}
 	from, to := filepath.Join(l.dir, old), filepath.Join(l.dir, next)
 	if other := l.owner(next); (other != nil && other != e) || takenByOther(from, to) {
-		return e.clip, core.Userf(nil, "There is already a file called %s. Choose another name.", next)
+		return e.clip, core.Userf(nil, "%s already exists. Choose another name.", next)
 	}
 	clip, err := l.readClip(id)
 	if err != nil {
 		return e.clip, err
 	}
 	if err := store.Rename(from, to); err != nil {
-		return e.clip, l.refused(err, "rename", old)
+		return e.clip, l.refused(err)
 	}
 	clip.Name = next
 	if err := l.writeClip(clip); err != nil {
-		return e.clip, store.SaveError(errors.Join(err, store.Rename(to, from)), "the new name", l.dir)
+		return e.clip, store.SaveError(errors.Join(err, store.Rename(to, from)), l.dir)
 	}
 	return l.keep(clip), nil
 }
@@ -356,7 +359,6 @@ func (l *Library) Delete(ids []string) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	var failed []error
-	var names []string
 	for _, id := range ids {
 		e, err := l.find(id)
 		if err != nil {
@@ -364,7 +366,6 @@ func (l *Library) Delete(ids []string) error {
 		}
 		if err := l.delete(e.clip); err != nil {
 			failed = append(failed, err)
-			names = append(names, e.clip.Name)
 			continue
 		}
 		delete(l.clips, id)
@@ -372,7 +373,7 @@ func (l *Library) Delete(ids []string) error {
 	if len(failed) == 0 {
 		return nil
 	}
-	return l.refused(errors.Join(failed...), "delete", strings.Join(names, ", "))
+	return l.refused(errors.Join(failed...))
 }
 
 func (l *Library) delete(c core.Clip) error {
@@ -389,9 +390,9 @@ func (l *Library) Copy(ctx context.Context, id, to string) error {
 		return err
 	}
 	if c.Missing {
-		return core.Userf(nil, "%s is no longer in the history folder.", c.Name)
+		return ErrFileGone
 	}
-	return store.SaveError(store.CopyFile(ctx, c.Path, to, nil), "the copy", filepath.Dir(to))
+	return store.SaveError(store.CopyFile(ctx, c.Path, to, nil), filepath.Dir(to))
 }
 
 // Get returns one clip with its trace.
@@ -462,7 +463,7 @@ func (l *Library) find(id string) (*entry, error) {
 	if e := l.clips[id]; e != nil {
 		return e, nil
 	}
-	return nil, core.Userf(fmt.Errorf("%w: %q", ErrNoClip, id), "This clip is no longer in the history folder.")
+	return nil, core.Userf(fmt.Errorf("%w: %q", ErrNoClip, id), "This clip is no longer in History")
 }
 
 // refresh brings the list in line with the folder. Only descriptions not seen
@@ -475,11 +476,11 @@ func (l *Library) refresh() error {
 	}
 	if err != nil {
 		clear(l.clips)
-		return core.Userf(err, "The history folder %s cannot be opened. If it is on a removable drive, connect the drive, or choose another folder in Settings.", l.dir)
+		return core.Userf(err, "Can't open %s. Check that its drive is connected.", l.dir)
 	}
 	sides, err := os.ReadDir(filepath.Join(l.dir, sideFolder))
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return core.Userf(err, "The details of your clips in %s cannot be opened.", filepath.Join(l.dir, sideFolder))
+		return core.Userf(err, "Can't open %s. Check its permissions.", filepath.Join(l.dir, sideFolder))
 	}
 	l.syncClips(sides)
 	present := make(map[string]bool, len(files))

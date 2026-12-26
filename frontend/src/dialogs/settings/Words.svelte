@@ -9,10 +9,9 @@
   const remove = (p: Pronunciation) => workspace.saveSettings({ pronunciations: workspace.settings.pronunciations.filter((x) => x !== p) })
 </script>
 
-<p>The app says these words your way, with every model.</p>
 {#if words.length}
   <table class="tt-words">
-    <thead><tr><th>Word</th><th>Say it like</th><th>Exact sounds</th><th>Language</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+    <thead><tr><th>Word</th><th>Sounds like</th><th>IPA</th><th>Language</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
     <tbody>
       {#each words as p (p.word + p.language)}
         <tr>
@@ -21,7 +20,7 @@
           <td>{p.ipa}</td>
           <td>{p.language && workspace.model ? languageName(workspace.model.spec, p.language) : 'All'}</td>
           <td>
-            <button type="button" class="btn btn-quiet btn-icon" aria-label="Change {p.word}" onclick={() => ui.open({ kind: 'pronounce', word: p.word, language: p.language })}><Icon name="pencil" size={13} /></button>
+            <button type="button" class="btn btn-quiet btn-icon" aria-label="Edit {p.word}" onclick={() => ui.open({ kind: 'pronounce', word: p.word, language: p.language })}><Icon name="pencil" size={13} /></button>
             <button type="button" class="btn btn-quiet btn-icon" aria-label="Remove {p.word}" onclick={() => remove(p)}><Icon name="trash" size={13} /></button>
           </td>
         </tr>
@@ -29,6 +28,6 @@
     </tbody>
   </table>
 {:else}
-  <p class="tt-empty">No words yet. Names and foreign words are good candidates.</p>
+  <p class="tt-empty">No pronunciations yet</p>
 {/if}
-<button type="button" class="btn btn-soft btn-sm" onclick={() => ui.open({ kind: 'pronounce', word: '' })}><Icon name="plus" size={12} />Add a word</button>
+<button type="button" class="btn btn-soft btn-sm" onclick={() => ui.open({ kind: 'pronounce', word: '' })}><Icon name="plus" size={12} />Add pronunciation</button>

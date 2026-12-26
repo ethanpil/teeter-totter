@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/ethanpil/teeter-totter/internal/core"
+	"github.com/ethanpil/teeter-totter/internal/library"
 	"github.com/ethanpil/teeter-totter/internal/sound"
 	"github.com/ethanpil/teeter-totter/internal/store"
 	"github.com/ethanpil/teeter-totter/internal/sysinfo"
@@ -58,7 +59,7 @@ func (s *HistoryService) Info() (HistoryInfo, error) {
 	}
 	free, err := sysinfo.FreeDisk(dir)
 	if err != nil {
-		return HistoryInfo{}, core.Userf(err, "The history folder %s cannot be reached. If it is on a removable drive, connect the drive and try again.", dir)
+		return HistoryInfo{}, core.Userf(err, "Can't open %s. Check that its drive is connected.", dir)
 	}
 	return HistoryInfo{Folder: dir, Bytes: use.Bytes, Clips: use.Clips, FreeBytes: int64(free)}, nil
 }
@@ -113,12 +114,12 @@ func (s *HistoryService) SaveCopy(id string) (string, error) {
 		return "", err
 	}
 	ext := strings.ToLower(filepath.Ext(c.Name))
-	to, err := s.a.shell.SaveFile("Save a copy", c.Name, strings.ToUpper(ext[1:])+" sound", "*"+ext)
+	to, err := s.a.shell.SaveFile("Save a copy", c.Name, strings.ToUpper(ext[1:])+" file", "*"+ext)
 	if err != nil || to == "" {
 		return "", err
 	}
 	if store.SameFile(c.Path, to) {
-		return "", core.Userf(nil, "This is the clip itself. Choose another name or folder for the copy.")
+		return "", core.Userf(nil, "That would replace the clip itself. Choose another name or folder.")
 	}
 	return to, s.a.library.Copy(s.a.ctx, id, to)
 }
@@ -127,7 +128,7 @@ func (s *HistoryService) SaveCopy(id string) (string, error) {
 func (s *HistoryService) present(id string) (core.Clip, error) {
 	c, err := s.a.library.Get(id)
 	if err == nil && c.Missing {
-		err = core.Userf(nil, "%s is no longer in the history folder.", c.Name)
+		err = library.ErrFileGone
 	}
 	return c, err
 }
@@ -145,7 +146,7 @@ func (s *HistoryService) ShowInFolder(id string) error {
 func (s *HistoryService) OpenFolder() error {
 	dir := s.a.library.Dir()
 	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return store.SaveError(err, "clips", dir)
+		return store.SaveError(err, dir)
 	}
 	return s.a.shell.OpenFolder(dir)
 }

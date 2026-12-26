@@ -31,7 +31,7 @@ test('one part is made again and the rest stays the same', async ({ page, app })
   await player(page).getByRole('slider', { name: 'Position in the clip' }).focus()
   await page.keyboard.press('PageUp')
   await expect(player(page)).toContainText('Part 2 of 3')
-  await player(page).getByRole('button', { name: 'Make this part again' }).click()
+  await player(page).getByRole('button', { name: 'Regenerate part' }).click()
   await expect(player(page).getByRole('progressbar')).toBeVisible()
   await finished(page, 'bakery.wav')
   await expect(player(page), 'the same part can be made again').toContainText('Part 2 of 3')
@@ -63,18 +63,18 @@ test('a typed pause is silent and has its length', async ({ page, app }) => {
 test('cancelling keeps the finished parts, and so does closing the app', async ({ page, app }) => {
   await write(page, Array(12).fill(text).join('\n\n'))
   await page.getByLabel('File name').fill('stopped')
-  await page.getByRole('button', { name: 'Generate' }).click()
-  await expect(player(page)).toContainText(/Making part [3-9] of 36/, { timeout: 60_000 })
-  await page.getByRole('button', { name: 'Cancel' }).click()
-  await expect(page.getByText(/^Stopped\. The [2-9] finished parts were saved\.$/)).toBeVisible()
-  await expect(history(page)).toContainText('stopped early')
+  await page.getByRole('button', { name: 'Generate', exact: true }).click()
+  await expect(player(page)).toContainText(/Generating part [3-9] of 36/, { timeout: 60_000 })
+  await page.getByRole('button', { name: 'Stop', exact: true }).click()
+  await expect(page.getByText(/^Stopped\. [2-9] parts saved\.$/)).toBeVisible()
+  await expect(history(page)).toContainText('Stopped early')
   const stopped = readWav(app.clip('stopped.wav'))
   expect(stopped.seconds).toBeGreaterThan(8)
   expect(level(stopped)).toBeGreaterThan(0.01)
 
   await page.getByLabel('File name').fill('closed')
-  await page.getByRole('button', { name: 'Generate' }).click()
-  await expect(player(page)).toContainText(/Making part [3-9] of 36/, { timeout: 60_000 })
+  await page.getByRole('button', { name: 'Generate', exact: true }).click()
+  await expect(player(page)).toContainText(/Generating part [3-9] of 36/, { timeout: 60_000 })
   await close(page, app)
   expect(readWav(app.clip('closed.wav')).seconds).toBeGreaterThan(8)
   await app.start()
@@ -85,18 +85,18 @@ test('cancelling keeps the finished parts, and so does closing the app', async (
 test('the finished parts survive a crash', async ({ page, app }) => {
   await write(page, Array(12).fill(text).join('\n\n'))
   await page.getByLabel('File name').fill('crashed')
-  await page.getByRole('button', { name: 'Generate' }).click()
-  await expect(player(page)).toContainText(/Making part [3-9] of 36/, { timeout: 60_000 })
+  await page.getByRole('button', { name: 'Generate', exact: true }).click()
+  await expect(player(page)).toContainText(/Generating part [3-9] of 36/, { timeout: 60_000 })
   await page.goto('about:blank')
   await app.crash()
   expect(fs.existsSync(app.clip('crashed.wav'))).toBe(false)
   await app.start()
   await open(page, app)
-  await expect(page.getByText('The app closed before a clip was finished.')).toBeVisible()
-  await expect(history(page)).toContainText('stopped early')
+  await expect(page.getByText('Unfinished clip saved in History')).toBeVisible()
+  await expect(history(page)).toContainText('Stopped early')
   expect(readWav(app.clip('crashed.wav')).seconds).toBeGreaterThan(8)
   await page.reload()
-  await expect(player(page).getByRole('button', { name: 'Make this part again' })).toBeEnabled()
+  await expect(player(page).getByRole('button', { name: 'Regenerate part' })).toBeEnabled()
 })
 
 test.describe('with a place for copies', () => {
@@ -127,7 +127,7 @@ test.describe('with a place for copies', () => {
     await expect(player(page).getByRole('button', { name: 'Pause' })).toBeVisible()
 
     await menu(page, 'Größe 大きさ.wav', 'Save a copy')
-    await expect(page.getByText(/^Saved a copy as/)).toBeVisible()
+    await expect(page.getByText('Copy saved')).toBeVisible()
     expect(fs.readFileSync(app.dialogs.TT_DIALOG_SAVE)).toEqual(fs.readFileSync(app.clip('Größe 大きさ.wav')))
 
     await menu(page, 'two.wav', 'Delete')
@@ -141,27 +141,27 @@ test.describe('with a place for copies', () => {
   })
 })
 
-for (const { name, choice, quality } of [{ name: 'Pocket', choice: pocket, quality: 'Light' }, { name: 'Phonon', choice: phonon }]) {
+for (const { name, choice, quality } of [{ name: 'Pocket', choice: pocket, quality: 'Small' }, { name: 'Phonon', choice: phonon }]) {
   test.describe(`${name}, which streams`, () => {
     test.use({ before: { models: [choice] } })
 
     test('the first words are ready before a part is finished', async ({ page }) => {
       await choose(model(page, name))
-      if (quality) await page.getByLabel('Quality').selectOption(quality)
+      if (quality) await page.getByLabel('Model size').selectOption(quality)
       await write(page, text)
       await generate(page, 'stream')
       await page.getByRole('tab', { name: 'Debug' }).click()
       const report = page.getByRole('tabpanel')
-      const seconds = async (l: Locator) => parseFloat(/([\d.]+) s(,|$)/.exec((await l.textContent())!)![1])
+      const seconds = async (l: Locator) => parseFloat(/([\d.]+) s( ·|$)/.exec((await l.textContent())!)![1])
       const first = await seconds(report.locator('dt', { hasText: 'First sound after' }).locator('+ dd'))
-      const part = await seconds(report.getByText(/of speech in/).first())
+      const part = await seconds(report.getByText(/generated in/).first())
       expect(first).toBeLessThan(part / 2)
     })
   })
 }
 
 for (const { name, choice, slowest } of [
-  { name: 'Supertonic', choice: supertonic, slowest: (page: Page) => page.getByRole('slider', { name: 'Quality steps' }).fill('12') },
+  { name: 'Supertonic', choice: supertonic, slowest: (page: Page) => page.getByRole('slider', { name: 'Steps' }).fill('12') },
   { name: 'Chatterbox', choice: chatterbox },
 ]) {
   test.describe(`${name}, which takes its time`, () => {
@@ -172,11 +172,11 @@ for (const { name, choice, slowest } of [
       await choose(model(page, name))
       await slowest?.(page)
       await write(page, text)
-      await page.getByRole('button', { name: 'Generate' }).click()
-      await expect(player(page)).toContainText('Making part 2 of', { timeout: 60_000 })
-      await page.getByRole('button', { name: 'Cancel' }).click()
-      await expect(page.getByRole('button', { name: 'Generate' })).toBeVisible({ timeout: 1500 })
-      await expect(page.getByText('Stopped. The finished part was saved.')).toBeVisible()
+      await page.getByRole('button', { name: 'Generate', exact: true }).click()
+      await expect(player(page)).toContainText('Generating part 2 of', { timeout: 60_000 })
+      await page.getByRole('button', { name: 'Stop', exact: true }).click()
+      await expect(page.getByRole('button', { name: 'Generate', exact: true })).toBeVisible({ timeout: 1500 })
+      await expect(page.getByText('Stopped. 1 part saved.')).toBeVisible()
     })
   })
 }
@@ -189,14 +189,14 @@ for (const { name, choices } of [{ name: 'Kitten', choices: [] }, { name: 'Phono
       await choose(model(page, name))
       await write(page, Array(8).fill(text).join('\n\n'))
       await page.getByLabel('File name').fill('live')
-      await page.getByRole('button', { name: 'Generate' }).click()
+      await page.getByRole('button', { name: 'Generate', exact: true }).click()
       const pause = player(page).getByRole('button', { name: 'Pause' })
-      const silent = player(page).getByText(/without live sound/)
+      const silent = player(page).getByText(/ · Check your speakers or headphones/)
       // The build computers have no sound device; see docs/BUILDING.md for a pretended one.
       await expect(process.env.TT_AUDIO_LOOPBACK ? pause : pause.or(silent)).toBeVisible({ timeout: 60_000 })
       if (await pause.isVisible()) {
         await expect(player(page).locator('.time')).toContainText('0:02 /')
-        await expect(page.getByRole('button', { name: 'Cancel' }), 'more of it is still being made').toBeVisible()
+        await expect(page.getByRole('button', { name: 'Stop', exact: true }), 'more of it is still being made').toBeVisible()
         await pause.click()
         await expect(player(page).getByRole('button', { name: 'Play' })).toBeVisible()
       }

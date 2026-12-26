@@ -24,7 +24,7 @@ async function collectFour(page: Page) {
     await page.locator('.tt-generate').getByRole('button', { name: 'Compare' }).click()
   }
   await page.locator('.tt-header').getByRole('button', { name: /^Compare/ }).click()
-  await expect(page.getByRole('listitem', { name: 'Choice 4' })).toContainText('needs 8 GB')
+  await expect(page.getByRole('listitem', { name: 'Choice 4' })).toContainText('Needs about 8 GB')
 }
 
 /** Each scene is looked at by a person and checked for contrast, names and roles. */
@@ -35,16 +35,16 @@ const scenes: Record<string, { options?: string; act: (page: Page) => Promise<vo
     act: async (page) => {
       await write(page, text)
       await choose(model(page, 'Piper'))
-      await expect(page.getByRole('tabpanel')).toContainText('emoji')
+      await expect(page.getByRole('tabpanel')).toContainText('Emoji')
     },
   },
   long: { act: (page) => write(page, `${text}\n`.repeat(20)) },
   away: {
     act: async (page) => {
-      const message = 'The history folder D:\\Speech cannot be opened. If it is on a removable drive, connect the drive, or choose another folder in Settings.'
+      const message = "Can't open D:\\Speech. Check that its drive is connected."
       await page.evaluate((m) => window.mock.failing.set('HistoryService.List', m), message)
       await page.evaluate(() => window.dispatchEvent(new Event('focus')))
-      await expect(page.getByRole('button', { name: 'Choose another folder' })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Change folder' })).toBeVisible()
     },
   },
   supertonic: {
@@ -64,29 +64,29 @@ const scenes: Record<string, { options?: string; act: (page: Page) => Promise<vo
     act: async (page) => {
       await choose(model(page, 'Supertonic 3'))
       await download(page)
-      await expect(page.getByText(/^\d+ MB in \d+ files$/)).toBeVisible()
+      await expect(page.getByRole('button', { name: /^Download \d+ MB/ }).last()).toBeVisible()
     },
   },
   working: {
     options: 'pace=400',
     act: async (page) => {
       await write(page, text)
-      await page.getByRole('button', { name: 'Generate' }).click()
-      await expect(page.getByText(/Making part 2/)).toBeVisible()
+      await page.getByRole('button', { name: 'Generate', exact: true }).click()
+      await expect(page.getByText(/Generating part 2/)).toBeVisible()
     },
   },
   incomplete: {
     act: async (page) => {
       await write(page, 'This part is STUCK somewhere in the middle of a rather long sentence.')
-      await page.getByRole('button', { name: 'Generate' }).click()
+      await page.getByRole('button', { name: 'Generate', exact: true }).click()
       await expect(page.getByRole('region', { name: 'Player' })).toContainText('Words may be missing')
     },
   },
   debug: {
-    options: 'full&update',
+    options: 'full&update&debug',
     act: async (page) => {
       await page.getByRole('button', { name: 'More for Harbour walk.mp3' }).click()
-      await page.getByRole('menuitem', { name: 'How it was made' }).click()
+      await page.getByRole('menuitem', { name: 'Show debug report' }).click()
       await expect(page.getByRole('tabpanel')).toContainText('Part 1')
     },
   },
@@ -148,7 +148,7 @@ const scenes: Record<string, { options?: string; act: (page: Page) => Promise<vo
     act: async (page) => {
       await startRecording(page)
       await page.getByRole('button', { name: 'Record', exact: true }).click()
-      await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeVisible()
       await page.keyboard.press('Escape')
       await expect(page.getByRole('alertdialog')).toBeVisible()
     },
@@ -173,7 +173,7 @@ const scenes: Record<string, { options?: string; act: (page: Page) => Promise<vo
     act: async (page) => {
       await usePocket(page)
       await page.getByRole('button', { name: 'Advanced' }).click()
-      await page.getByLabel('Same result every time').check()
+      await page.getByLabel('Fixed seed').check()
       await page.getByRole('button', { name: 'New', exact: true }).scrollIntoViewIfNeeded()
     },
   },
@@ -186,7 +186,7 @@ const scenes: Record<string, { options?: string; act: (page: Page) => Promise<vo
       await usePocket(page)
       await addVoice(page)
       await recordTake(page, 4)
-      await page.getByRole('button', { name: 'Open a file' }).click()
+      await page.getByRole('dialog').getByRole('button', { name: 'Open file' }).click()
       await expect(page.getByText('Anna at the lake.wav')).toBeVisible()
     },
   },

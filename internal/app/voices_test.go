@@ -270,7 +270,7 @@ func TestRealClone(t *testing.T) {
 				t.Fatal(err)
 			}
 			_, err = a.Synth.Redo(end.Clip.ID, 0, true)
-			wantUserError(t, err, "The voice Student was deleted")
+			wantUserError(t, err, "Student was deleted")
 			hear(t, a, *end.Clip, []string{joke, rest})
 		})
 	}

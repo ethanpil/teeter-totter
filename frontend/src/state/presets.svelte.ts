@@ -51,7 +51,7 @@ export class Presets {
 
   async #save(p: Preset, title: string): Promise<Preset | undefined> {
     const saved = await ui.try(title, () => api.presets.save(p))
-    if (saved) await this.load()
+    await this.load() // after a failure too: perhaps its file is gone
     return saved
   }
 
@@ -62,8 +62,9 @@ export class Presets {
     } catch (e) {
       ui.fail(e, 'The preset could not be deleted')
       return false
+    } finally {
+      await this.load()
     }
-    await this.load()
     return true
   }
 

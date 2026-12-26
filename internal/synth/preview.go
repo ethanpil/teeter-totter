@@ -17,7 +17,7 @@ const maxPreview = 500
 // It waits until the clips before it are made.
 func (r *Runner) Preview(ctx context.Context, req core.SynthRequest, path string) error {
 	if utf8.RuneCountInString(req.Text) > maxPreview {
-		return core.Userf(nil, "This text is too long for a preview. Use %d characters at most.", maxPreview)
+		return core.Userf(nil, "The text is too long. Use %d characters at most.", maxPreview)
 	}
 	p, err := r.newPlan(req)
 	if err != nil {
@@ -44,7 +44,7 @@ func (r *Runner) preview(ctx context.Context, p *plan, path string) error {
 		return err
 	}
 	if len(pcm) == 0 {
-		return core.Userf(nil, "The model made no sound for this text. Check the language and the settings.")
+		return core.Userf(nil, "The model returned no sound. Check the language and settings.")
 	}
-	return store.SaveError(writeWAV(path, rec.rate, pcm), "the preview", filepath.Dir(path))
+	return store.SaveError(writeWAV(path, rec.rate, pcm), filepath.Dir(path))
 }

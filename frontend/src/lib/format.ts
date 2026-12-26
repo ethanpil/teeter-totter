@@ -56,15 +56,21 @@ export function clipTitle(c: Pick<Clip, 'name' | 'modelName' | 'voiceName'>): { 
   return { start: name.slice(0, name.length - end.length), end }
 }
 
-/** "today 14:05", "yesterday 09:12", "3 Dec 2026" */
+/** A long file name for a title. The end tells files with the same words apart, so the middle goes. */
+export function shortName(name: string, most = 60): string {
+  const letters = [...name]
+  return letters.length <= most ? name : `${letters.slice(0, most - 13).join('')}…${letters.slice(-12).join('')}`
+}
+
+/** "Today 14:05", "Yesterday 09:12", "3 Dec 2026" */
 export function when(ms: number, now = Date.now()): string {
   const d = new Date(ms)
   const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
   const midnight = new Date(now)
   midnight.setHours(0, 0, 0, 0)
-  if (ms >= midnight.getTime()) return `today ${time}`
+  if (ms >= midnight.getTime()) return `Today ${time}`
   midnight.setDate(midnight.getDate() - 1)
-  if (ms >= midnight.getTime()) return `yesterday ${time}`
+  if (ms >= midnight.getTime()) return `Yesterday ${time}`
   return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
@@ -83,7 +89,13 @@ export function controlHelp(c: Control, normal: number): string {
     c.type === 'range'
       ? `Normally ${controlValue(c, normal)}, from ${controlValue(c, c.min)} to ${controlValue(c, c.max)}.`
       : `Normally ${c.type === 'toggle' ? (normal ? 'on' : 'off') : (c.options.find((o) => o.value === normal)?.label ?? normal)}.`
-  return `${c.help} ${usual}`.trim()
+  return sentences(c.help, usual)
+}
+
+/** Joins texts of which some have no full stop, because each also stands alone. */
+export function sentences(...texts: string[]): string {
+  const shown = texts.filter(Boolean)
+  return shown.map((t, i) => (i < shown.length - 1 && !t.endsWith('.') ? `${t}.` : t)).join(' ')
 }
 
 /** Joins words the way a sentence does: "a, b and c". */
@@ -107,9 +119,9 @@ export function incompleteParts(sections: Section[]): string {
 /** What is being done for a clip right now. */
 export function jobStep(j: Job): string {
   if (j.message) return j.message
-  if (j.state === 'queued') return 'Waiting'
-  if (j.state === 'loading') return 'Loading the model'
-  return j.sections > 1 ? `Making part ${Math.min(j.section + 1, j.sections)} of ${j.sections}` : 'Making the clip'
+  if (j.state === 'queued') return 'Waiting…'
+  if (j.state === 'loading') return 'Loading model…'
+  return j.sections > 1 ? `Generating part ${Math.min(j.section + 1, j.sections)} of ${j.sections}…` : 'Generating…'
 }
 
 export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)

@@ -23,11 +23,9 @@
 
 {#if error}
   <p class="tt-empty">{error}</p>
-{:else if empty}
-  <p class="tt-empty">Your text is checked while you type.</p>
-{:else if result && issues.length === 0}
-  <p class="tt-empty good"><Icon name="checkCircle" size={14} />Nothing to fix. This text suits the model.</p>
-{:else}
+{:else if result && !empty && issues.length === 0}
+  <p class="tt-empty good"><Icon name="checkCircle" size={14} />No issues found</p>
+{:else if issues.length > 0 && !empty}
   <ul class="tt-issues">
     {#each issues as i, n (n)}
       <li class={i.severity}>
@@ -42,7 +40,7 @@
           <button type="button" class="btn btn-sm btn-soft" onclick={() => editor.fix(i, text)} {@attach tip(fixHint(i))}>{i.fix}</button>
         {:else if i.kind === 'pronunciation' && placed(i)}
           <button type="button" class="btn btn-sm btn-soft" onclick={() => ui.open({ kind: 'pronounce', word: text.slice(i.start, i.end) })}
-            >Teach a pronunciation</button
+            >Add pronunciation</button
           >
         {/if}
       </li>

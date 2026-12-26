@@ -7,21 +7,16 @@
 </script>
 
 <div id="voice-drop" class="tt-voice-page" data-file-drop-target>
-  <h3 tabindex="-1" {@attach focusFirst}>How do you want to start?</h3>
-  <p>
-    10 to 30 seconds of speech are enough for a copy of a voice. The recording stays on this computer, and you can delete it at any
-    time.
-  </p>
+  <p class="tt-hint">Recordings stay on this computer</p>
   <div class="tt-ways">
-    <button type="button" onclick={onrecord}>
+    <button type="button" onclick={onrecord} {@attach focusFirst}>
       <Icon name="mic" size={28} />
       <strong>Record</strong>
-      <span>Read a short text aloud. You need a microphone and a quiet room.</span>
     </button>
     <button type="button" disabled={recorder.adding} onclick={() => recorder.openFile()}>
       <Icon name="folder" size={28} />
-      <strong>{recorder.adding ? 'Reading the file' : 'Open a file'}</strong>
-      <span>Use a WAV or MP3 file with one voice and no music, 10 to 30 seconds long. You can also drop it here.</span>
+      <strong>{recorder.adding ? 'Opening…' : 'Open file'}</strong>
+      <span>WAV or MP3 · One voice · 10–30 s</span>
     </button>
   </div>
 </div>

@@ -79,16 +79,13 @@ func judge(m core.Machine, f figures, held int64) core.Fit {
 	switch {
 	case !fitsTotal(m, f.peak):
 		out.Level = Blocked
-		out.Message = fmt.Sprintf("Needs a computer with about %s of memory. This one has %s.", memory(out.NeedBytes), memory(m.TotalMemory))
+		out.Message = fmt.Sprintf("Needs about %s of memory, but this computer has %s.", memory(out.NeedBytes), memory(m.TotalMemory))
 	case usableMemory(m)+held < f.peak:
 		out.Level = Busy
-		out.Message = fmt.Sprintf("Needs %s of free memory, but only %s is free right now. Close some apps and try again.", memory(f.peak), memory(m.FreeMemory+held))
+		out.Message = fmt.Sprintf("Needs %s of free memory, but %s is free. Close some apps.", memory(f.peak), memory(m.FreeMemory+held))
 	case f.rtf > 1:
 		out.Level = Slow
-		out.Message = fmt.Sprintf("Slow on this computer: one minute of speech takes about %s to make.", duration(60*f.rtf))
-		if !f.rtfMeasured {
-			out.Message = fmt.Sprintf("Probably slow: one minute of speech takes an estimated %s to make.", duration(60*f.rtf))
-		}
+		out.Message = "1 min of speech takes about " + duration(60*f.rtf)
 	}
 	return out
 }
@@ -144,10 +141,10 @@ func (c *Checker) best(spec *core.ModelSpec, fits map[string]core.Fit) string {
 // unsuited warns about a variant that is made for other processors.
 func (c *Checker) unsuited(spec *core.ModelSpec, best string, f core.Fit) core.Fit {
 	f.Level = Slow
-	f.Message = "Slow on this computer, because this version is made for newer processors."
+	f.Message = "Made for newer processors."
 	if v := spec.Variant(best); v.Suits(c.features) {
 		f.Suggestion = spec.ID
-		f.Message += fmt.Sprintf(" The version %q is faster here.", v.Label)
+		f.Message += fmt.Sprintf(" The %s size is faster.", v.Label)
 	}
 	return f
 }
@@ -156,12 +153,12 @@ func (c *Checker) unsuited(spec *core.ModelSpec, best string, f core.Fit) core.F
 func (c *Checker) suggest(m core.Machine, spec *core.ModelSpec, best string, fits map[string]core.Fit, all []*core.ModelSpec, f core.Fit) core.Fit {
 	if fits[best].Level != Blocked {
 		f.Suggestion = spec.ID
-		f.Message += fmt.Sprintf(" The version %q fits.", spec.Variant(best).Label)
+		f.Message += fmt.Sprintf(" Try the %s size.", spec.Variant(best).Label)
 		return f
 	}
 	if other := c.replacement(m, spec, all); other != nil {
 		f.Suggestion = other.ID
-		f.Message += fmt.Sprintf(" %s fits.", other.Name)
+		f.Message += fmt.Sprintf(" Try %s.", other.Name)
 	}
 	return f
 }
@@ -214,8 +211,8 @@ func memory(bytes int64) string {
 
 func duration(secs float64) string {
 	if secs < 90 {
-		return fmt.Sprintf("%.0f seconds", secs)
+		return fmt.Sprintf("%.0f s", secs)
 	}
 	minutes := math.Round(secs/30) / 2
-	return strings.Replace(fmt.Sprintf("%.1f minutes", minutes), ".0 ", " ", 1)
+	return strings.Replace(fmt.Sprintf("%.1f min", minutes), ".0 ", " ", 1)
 }

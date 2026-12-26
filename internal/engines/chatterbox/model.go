@@ -214,7 +214,7 @@ func (m *model) write(ctx context.Context, ids []int64, l limits, s *sampler) (s
 	}
 	room := mostPositions - m.written.Len() - len(rows)/width
 	if room < l.least {
-		return nil, false, core.Userf(nil, "This part of the text is too long for the model. Make the sections shorter.")
+		return nil, false, core.Userf(nil, "A part is too long for this model. Lower “Longest part”.")
 	}
 	for range min(l.most, room) {
 		if err := m.step(ctx, m.written, rows); err != nil {

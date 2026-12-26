@@ -39,7 +39,7 @@
             step="0.05"
             value={mix.weight}
             style:--at="{(100 * (mix.weight - 0.05)) / 0.95}%"
-            aria-label="Share of {name}"
+            aria-label="Amount of {name}"
             aria-valuetext="{percent[i]} percent"
             oninput={(e) => setWeight(mix.voice, Number(e.currentTarget.value))}
           />
@@ -50,9 +50,8 @@
         </li>
       {/each}
     </ul>
-    {#if mem.blend.length < 2}<p class="tt-hint">Choose more voices in the list below to mix them.</p>{/if}
     {#if foreign.length}
-      <p class="tt-hint warn">{sentenceList(foreign)}: not made for {languageName(spec, language)}. Expect a foreign accent.</p>
+      <p class="tt-hint warn">{sentenceList(foreign)}: not made for {languageName(spec, language)}</p>
     {/if}
   {/if}
 </div>

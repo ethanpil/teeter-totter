@@ -38,7 +38,7 @@ func (r *Runner) Generate(req core.SynthRequest) (string, error) {
 // clipPlan is a plan for which everything is there that a clip needs.
 func (r *Runner) clipPlan(req core.SynthRequest) (*plan, error) {
 	if voices.IsTake(req.Clone) { // the clip could not be made again later
-		return nil, core.Userf(nil, "Save this recording as a voice first.")
+		return nil, core.Userf(nil, "Save the recording as a voice first")
 	}
 	p, err := r.newPlan(req)
 	if err != nil {
@@ -174,10 +174,10 @@ func (r *Runner) checkDisk(need int64) error {
 	dir := r.opt.Library.Dir()
 	free, err := r.opt.FreeDisk(dir)
 	if err != nil {
-		return store.SaveError(err, "the clip", dir)
+		return store.SaveError(err, dir)
 	}
 	if need += diskSpare; uint64(need) > free {
-		return core.Userf(nil, "This clip needs about %s, but only %s is free on the drive with the history folder. Free some space, or choose another folder in Settings.", core.Size(need), core.Size(int64(free)))
+		return core.Userf(nil, "About %s is needed, but only %s is free. Free some space.", core.Size(need), core.Size(int64(free)))
 	}
 	return nil
 }
@@ -270,7 +270,7 @@ func (r *Runner) make(ctx context.Context, id string, p *plan, pr *progress) (*c
 		return nil, &rec.trace, err
 	}
 	err = c.addSections(ctx)
-	rec.trace.PeakMemory = int64(meter.Stop())
+	rec.trace.PeakMemory = r.slot.added(meter.Stop())
 	if err != nil {
 		rec.live.stop()
 	}
@@ -298,7 +298,7 @@ func (rec *recording) newClip(id string) (*newClip, error) {
 		out, err = p.createFile(filepath.Join(dir, "clip."+p.req.Format), rec.rate)
 	}
 	if err != nil {
-		return nil, errors.Join(store.SaveError(err, "the clip", dir), rec.r.opt.Library.Discard(id))
+		return nil, errors.Join(store.SaveError(err, dir), rec.r.opt.Library.Discard(id))
 	}
 	return &newClip{recording: rec, out: out, keep: p.settings.KeepSections, clip: core.Clip{
 		ID: id, ModelName: p.spec.Name, VoiceName: p.voiceName, Group: p.group, Place: p.place, Request: p.req, Sections: []core.Section{},
@@ -335,7 +335,7 @@ func (c *newClip) addSections(ctx context.Context) error {
 		}
 		made := core.Section{Text: s.Source, Seed: seed + int64(i), CanRedo: c.keep, Incomplete: c.trace.Sections[i].Incomplete}
 		if err := c.add(s, pcm, made); err != nil {
-			return store.SaveError(err, "the clip", c.r.opt.Library.Dir())
+			return store.SaveError(err, c.r.opt.Library.Dir())
 		}
 		c.note()
 		c.live.silence(s.PauseAfter)
@@ -369,14 +369,14 @@ func (c *newClip) save(cause error) (*core.Clip, error) {
 	made := c.trace.Sections[:len(c.clip.Sections)]
 	speech, spent := total(made)
 	if cause == nil && speech == 0 {
-		cause = core.Userf(nil, "The model made no sound for this text. Check the language and the settings.")
+		cause = core.Userf(nil, "The model returned no sound. Check the language and settings.")
 	}
 	if store.IsDiskFull(cause) { // the shorter clip matters more than the sections
 		c.dropSections()
 	}
 	closeErr := c.out.close()
 	if speech == 0 || closeErr != nil {
-		return nil, errors.Join(cause, store.SaveError(closeErr, "the clip", c.r.opt.Library.Dir()), c.discard())
+		return nil, errors.Join(cause, store.SaveError(closeErr, c.r.opt.Library.Dir()), c.discard())
 	}
 	clip := c.clip
 	clip.Partial = cause != nil

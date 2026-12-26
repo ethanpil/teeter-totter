@@ -133,11 +133,10 @@ func convert(f file, prefix string) core.File {
 	}
 }
 
-func speed(warning string) core.Control {
+func speed(help string) core.Control {
 	return core.Control{
-		ID: "speed", Label: "Speed", Type: "range", Shared: "speed",
-		Help: "1 is the voice's normal pace, and 2 is twice as fast. " + warning,
-		Min:  0.5, Max: 2, Step: 0.05, Default: 1, Unit: "x",
+		ID: "speed", Label: "Speed", Type: "range", Shared: "speed", Help: help,
+		Min: 0.5, Max: 2, Step: 0.05, Default: 1, Unit: "x",
 	}
 }
 

@@ -74,7 +74,6 @@ func TestValidate(t *testing.T) {
 		"shared can only be":               func(s *core.ModelSpec) { s.Controls[0].Shared = "pitch" },
 		`"speed" is listed twice`:          func(s *core.ModelSpec) { s.Controls[1].ID = "speed" },
 		`tag "laugh" has no text`:          func(s *core.ModelSpec) { s.Tags[0].Text = "" },
-		`tag "laugh": sample`:              func(s *core.ModelSpec) { s.Tags[0].Sample = "../x.mp3" },
 		"voices: at least one":             func(s *core.ModelSpec) { s.Voices = nil; s.Files = s.Files[:2] },
 		`there is no language "de"`:        func(s *core.ModelSpec) { s.Voices[0].Languages = []string{"de"} },
 		`control "pitch", which does not`:  func(s *core.ModelSpec) { s.Voices[0].Defaults = map[string]float64{"pitch": 1} },

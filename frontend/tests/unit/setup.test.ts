@@ -52,7 +52,7 @@ describe('what is lost', () => {
     const wanted = { ...setup, variant: 'huge', language: 'xx', blend: [{ voice: 'F1', weight: 0.5 }, { voice: 'gone', weight: 0.5 }] } // prettier-ignore
     const notes = lostNotes(wanted, setup, supertonic.spec)
     expect(notes).toHaveLength(3)
-    expect(notes[0]).toContain('“Full quality” was chosen')
+    expect(notes[0]).toContain('“Full” was chosen')
     expect(notes[1]).toContain('English was chosen')
     expect(notes[2]).toBe('gone: no longer available, so the blend goes on without it.')
   })

@@ -14,8 +14,8 @@ func kittenSpec(src repository) (core.ModelSpec, error) {
 		Name:        "Kitten TTS 2 Nano",
 		Engine:      "kitten",
 		Order:       10,
-		Tagline:     "Tiny and quick. English is included",
-		Description: "A very small model that runs on almost any computer. English comes with the app, and each other language is a small download.",
+		Tagline:     "Fast · 8 languages",
+		Description: "Fast · 8 languages",
 		Homepage:    "https://huggingface.co/KittenML/kitten-tts-2-nano",
 		Licence:     core.Licence{Name: "Apache 2.0", URL: "https://huggingface.co/KittenML/kitten-tts-2-nano/blob/main/README.md"},
 		SampleRate:  24000,
@@ -32,19 +32,13 @@ func kittenSpec(src repository) (core.ModelSpec, error) {
 		DefaultLanguage: "en-US",
 		Capabilities:    core.Capabilities{Phonemes: true},
 		Controls: []core.Control{
-			speed("Words can go missing above about 1.5."),
-			partLength(500, 350, "Longer text is divided into parts of at most this many sounds. Try a lower number if words go missing."),
+			speed("Above about 1.5x, words may go missing"),
+			partLength(500, 350, "Lower it if words go missing"),
 		},
 		Tags: []core.Tag{},
-		Tips: []string{
-			"Write whole sentences with their marks. Single words can sound odd.",
-			"The English voices play a part, such as a sports announcer or a museum guide. Try several, because they differ a lot.",
-			"To fix a word, write it as [word](/phonemes/), for example [tomato](/təmˈɑːtoʊ/).",
-			"Commas and full stops shape the rhythm. There are no sound effects such as laughing.",
-		},
 		Variants: []core.Variant{ // measured as for Kokoro; the memory of "small" is taken from "standard"
-			{ID: "standard", Label: "Standard", Help: "The makers' usual version.", PeakMemoryMB: 590, RTF: 0.16, Recommended: true},
-			{ID: "small", Label: "Small", Help: "Half the download, with nearly the same sound and speed.", PeakMemoryMB: 590, RTF: 0.16},
+			{ID: "standard", Label: "Full", PeakMemoryMB: 590, RTF: 0.16, Recommended: true},
+			{ID: "small", Label: "Small", PeakMemoryMB: 590, RTF: 0.16},
 		},
 		Sources: map[string]core.Source{"hf": {Repo: src.Repo, Revision: src.Revision}},
 		Chunk:   core.Chunk{Target: 200, Max: 300, Gap: 0.15},
@@ -85,7 +79,7 @@ func kittenLanguage(languages []core.Language, short string) (string, error) {
 // a language is its default.
 var kittenVoices = map[string][]core.Voice{
 	"en-US": kittenGroup("en-US",
-		"grace f Soothing nurse", "danny m Cheerful podcast host", "eleanor f Somber historian", "max m Energetic sports announcer",
+		"grace f Soothing nurse", "danny m Cheerful podcast host", "eleanor f Sombre historian", "max m Energetic sports announcer",
 		"martha f Weathered radio journalist", "serena f Gentle yoga instructor", "iris f Hushed museum guide",
 		"edith f Soft, elderly grandmother", "otis m Rumbling blues musician", "vincent m Hushed museum guide"),
 	"de-DE": kittenGroup("de-DE", "anna f", "lukas m", "mia f", "paul m"),

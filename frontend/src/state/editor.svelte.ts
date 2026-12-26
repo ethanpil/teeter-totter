@@ -9,6 +9,8 @@ export interface EditorHandle {
   /** Makes changes that were worked out for the given text, as far as they still fit. */
   change(text: string, edits: Edit[]): void
   show(from: number, to: number): void
+  /** Puts the cursor at the end of the text. */
+  focus(): void
 }
 
 class EditorRef {

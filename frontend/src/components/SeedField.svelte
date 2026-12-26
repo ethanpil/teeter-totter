@@ -1,6 +1,4 @@
 <script lang="ts">
-  import { tip } from '../lib/tip'
-
   interface Props {
     seed: number | null // null = a new one for each clip
     /** Of the clip in the player, if this model made it. */
@@ -30,24 +28,16 @@
       checked={seed !== null}
       onchange={(e) => onchange(e.currentTarget.checked ? random() : null)}
     />
-    <label class="form-check-label" for={id}>Same result every time</label>
+    <label class="form-check-label" for={id}>Fixed seed</label>
   </div>
   {#if seed !== null}
     <div class="tt-seed">
-      <label for="{id}-seed">Seed</label>
+      <label class="visually-hidden" for="{id}-seed">Seed</label>
       <input id="{id}-seed" type="number" class="form-control form-control-sm" min="0" max={top} value={seed} onchange={typed} />
       <button type="button" class="btn btn-sm btn-soft" onclick={() => onchange(random())}>New</button>
     </div>
-  {:else}
-    <small>Each clip sounds a little different.</small>
   {/if}
   {#if heard !== undefined && heard !== seed}
-    <button
-      type="button"
-      class="btn btn-sm btn-soft tt-keep-seed"
-      onclick={() => onchange(heard)}
-      {@attach tip('Takes the seed of the clip in the player. The same text and settings then sound like that clip again.')}
-      >Keep the sound of this clip</button
-    >
+    <button type="button" class="btn btn-sm btn-soft tt-keep-seed" onclick={() => onchange(heard)}>Use this clip's seed</button>
   {/if}
 </div>

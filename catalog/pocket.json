@@ -3,8 +3,8 @@
   "name": "Pocket TTS",
   "engine": "pocket",
   "order": 50,
-  "tagline": "Speaks with your own voice",
-  "description": "Natural speech in seven languages that starts quickly. It can copy a voice from a short recording.",
+  "tagline": "7 languages · Voice cloning · Voice blending",
+  "description": "7 languages · Voice cloning · Voice blending",
   "homepage": "https://huggingface.co/kyutai/pocket-tts",
   "licence": {
     "name": "CC BY 4.0",
@@ -38,7 +38,7 @@
     {
       "id": "temperature",
       "label": "Variety",
-      "help": "Low values sound even and a little quieter, and high values more varied. 0 gives the same sound every time.",
+      "help": "How much results differ",
       "type": "range",
       "min": 0,
       "max": 1,
@@ -49,7 +49,7 @@
     {
       "id": "section_silence",
       "label": "Pause between parts",
-      "help": "Silence between the parts that a long text is divided into.",
+      "help": "",
       "type": "range",
       "min": 0,
       "max": 2,
@@ -61,7 +61,7 @@
     {
       "id": "steps",
       "label": "Steps",
-      "help": "How often each bit of sound is refined. More is slower and rarely makes a difference. The light versions ignore it.",
+      "help": "Only for Full size. More steps take longer.",
       "type": "range",
       "min": 1,
       "max": 8,
@@ -71,8 +71,8 @@
     },
     {
       "id": "tail",
-      "label": "Sound after the last word",
-      "help": "How long the model goes on after it has found the end. Try more if last words are cut off.",
+      "label": "Extra ending",
+      "help": "Raise it if last words are cut off",
       "type": "select",
       "min": 0,
       "max": 0,
@@ -89,27 +89,27 @@
         },
         {
           "value": 1,
-          "label": "0.08 seconds"
+          "label": "0.08 s"
         },
         {
           "value": 2,
-          "label": "0.16 seconds"
+          "label": "0.16 s"
         },
         {
           "value": 3,
-          "label": "0.24 seconds"
+          "label": "0.24 s"
         },
         {
           "value": 5,
-          "label": "0.40 seconds"
+          "label": "0.40 s"
         },
         {
           "value": 7,
-          "label": "0.56 seconds"
+          "label": "0.56 s"
         },
         {
           "value": 10,
-          "label": "0.80 seconds"
+          "label": "0.80 s"
         }
       ],
       "advanced": true
@@ -117,7 +117,7 @@
     {
       "id": "end_later",
       "label": "Stop later",
-      "help": "Below 0 the model stops sooner, and above 0 it goes on longer. Try 1 or 2 if endings are missing.",
+      "help": "Below 0 stops sooner, above 0 later",
       "type": "range",
       "min": -3,
       "max": 3,
@@ -128,7 +128,7 @@
     {
       "id": "shortest",
       "label": "Shortest speech",
-      "help": "The model may not stop before this. It helps with single words.",
+      "help": "Raise it if speech stops too early",
       "type": "range",
       "min": 0,
       "max": 4,
@@ -140,7 +140,7 @@
     {
       "id": "length_limit",
       "label": "Length limit",
-      "help": "The model is stopped if it speaks much longer than the text should take. Raise this if slow speech is cut off.",
+      "help": "Raise it if slow speech is cut off",
       "type": "range",
       "min": 0.5,
       "max": 3,
@@ -152,19 +152,19 @@
     {
       "id": "part_length",
       "label": "Longest part",
-      "help": "Longer text is divided into parts of at most this many word pieces. The makers use 50. Try fewer if words go missing.",
+      "help": "Lower it if words go missing",
       "type": "range",
       "min": 10,
       "max": 100,
       "step": 5,
       "default": 50,
-      "unit": "pieces",
+      "unit": "tokens",
       "advanced": true
     },
     {
       "id": "noise_limit",
-      "label": "Limit surprises",
-      "help": "Leaves out the most extreme random values, for a steadier sound. 0 turns it off, as the makers do.",
+      "label": "Randomness limit",
+      "help": "0 turns it off",
       "type": "range",
       "min": 0,
       "max": 3,
@@ -174,8 +174,8 @@
     },
     {
       "id": "prepare",
-      "label": "Prepare the text",
-      "help": "Writes quotation marks, dashes and capitals the way the model learned them, and ends with a full stop.",
+      "label": "Prepare text",
+      "help": "Adapts punctuation to the model",
       "type": "toggle",
       "min": 0,
       "max": 1,
@@ -186,7 +186,7 @@
     {
       "id": "fade_in",
       "label": "Soft start",
-      "help": "Fades in the first 5 thousandths of a second, because the model can begin with a click.",
+      "help": "",
       "type": "toggle",
       "min": 0,
       "max": 1,
@@ -196,8 +196,8 @@
     },
     {
       "id": "clone_seconds",
-      "label": "Recording to use",
-      "help": "For your own voices: how much of the recording the model listens to. 20 can sound a little closer than 10, but takes longer.",
+      "label": "Recording used",
+      "help": "Only for your voices",
       "type": "range",
       "min": 5,
       "max": 30,
@@ -208,8 +208,8 @@
     },
     {
       "id": "clone_tidy",
-      "label": "Tidy the recording's end",
-      "help": "For your own voices: ends the recording after its last word. Without it, parts can begin with noise.",
+      "label": "Trim recording",
+      "help": "Only for your voices",
       "type": "toggle",
       "min": 0,
       "max": 1,
@@ -219,27 +219,20 @@
     }
   ],
   "tags": [],
-  "tips": [
-    "To use your own voice, record 10 to 30 seconds in a quiet room. The copy keeps the tone and the sound of the recording.",
-    "Every result is a little different. If a word sounds wrong, make that part again.",
-    "There is no speed control. Record a voice that speaks at the pace you want.",
-    "Sound tags such as [laugh] do not work with this model, so the app leaves them out.",
-    "The makers ask you to copy a voice only when its owner has clearly agreed, and never to deceive anybody with it.",
-    "The voices were recorded in the language named in their description, and may keep an accent in the others."
-  ],
+  "tips": null,
   "variants": [
     {
       "id": "standard",
-      "label": "Standard",
-      "help": "The makers' full model, compressed. The only one for languages other than English.",
+      "label": "Full",
+      "help": "",
       "peakMemoryMB": 700,
       "rtf": 0.35,
       "recommended": true
     },
     {
       "id": "light",
-      "label": "Light",
-      "help": "English only. A quarter of the download, and about twice as fast.",
+      "label": "Small",
+      "help": "",
       "peakMemoryMB": 500,
       "rtf": 0.18,
       "recommended": false,
@@ -249,8 +242,8 @@
     },
     {
       "id": "tiny",
-      "label": "Very light",
-      "help": "English only. For old computers.",
+      "label": "Tiny",
+      "help": "",
       "peakMemoryMB": 400,
       "rtf": 0.12,
       "recommended": false,
@@ -260,29 +253,29 @@
     }
   ],
   "voices": [
-    {"id":"alba","name":"Alba","languages":null,"gender":"female","description":"Recorded in English, medium pitch","nonCommercial":false,"licenceUnsure":false,"default":true,"featured":true},
-    {"id":"anna","name":"Anna","languages":null,"gender":"female","description":"Recorded in English, high pitch","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"azelma","name":"Azelma","languages":null,"gender":"female","description":"Recorded in English, high pitch","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"bill_boerst","name":"Bill Boerst","languages":null,"gender":"male","description":"Recorded in English, medium pitch","licence":"CC0 1.0","licenceUrl":"https://creativecommons.org/publicdomain/zero/1.0/","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"caro_davy","name":"Caro Davy","languages":null,"gender":"female","description":"Recorded in English, high pitch","licence":"CC0 1.0","licenceUrl":"https://creativecommons.org/publicdomain/zero/1.0/","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"charles","name":"Charles","languages":null,"gender":"male","description":"Recorded in English, low pitch","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":true},
-    {"id":"daan","name":"Daan","languages":null,"gender":"male","description":"Recorded in Dutch, low pitch","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":true},
-    {"id":"eponine","name":"Eponine","languages":null,"gender":"female","description":"Recorded in English, medium pitch","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"estelle","name":"Estelle","languages":null,"gender":"female","description":"Recorded in French, high pitch","licence":"CC0 1.0","licenceUrl":"https://creativecommons.org/publicdomain/zero/1.0/","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":true},
-    {"id":"eve","name":"Eve","languages":null,"gender":"female","description":"Recorded in English, high pitch","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"fantine","name":"Fantine","languages":null,"gender":"female","description":"Recorded in English, high pitch","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"george","name":"George","languages":null,"gender":"male","description":"Recorded in English, medium pitch","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"giovanni","name":"Giovanni","languages":null,"gender":"male","description":"Recorded in Italian, medium pitch","licence":"CC0 1.0","licenceUrl":"https://creativecommons.org/publicdomain/zero/1.0/","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":true},
-    {"id":"jane","name":"Jane","languages":null,"gender":"female","description":"Recorded in English, high pitch","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"javert","name":"Javert","languages":null,"gender":"male","description":"Recorded in English, low pitch","licence":"CC0 1.0","licenceUrl":"https://creativecommons.org/publicdomain/zero/1.0/","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"lola","name":"Lola","languages":null,"gender":"female","description":"Recorded in Spanish, high pitch","licence":"CC0 1.0","licenceUrl":"https://creativecommons.org/publicdomain/zero/1.0/","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":true},
-    {"id":"marius","name":"Marius","languages":null,"gender":"male","description":"Recorded in English, low pitch","licence":"CC0 1.0","licenceUrl":"https://creativecommons.org/publicdomain/zero/1.0/","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"mary","name":"Mary","languages":null,"gender":"female","description":"Recorded in English, high pitch","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"michael","name":"Michael","languages":null,"gender":"male","description":"Recorded in English, low pitch","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"paul","name":"Paul","languages":null,"gender":"male","description":"Recorded in English, medium pitch","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"peter_yearsley","name":"Peter Yearsley","languages":null,"gender":"male","description":"Recorded in English, low pitch","licence":"CC0 1.0","licenceUrl":"https://creativecommons.org/publicdomain/zero/1.0/","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"stuart_bell","name":"Stuart Bell","languages":null,"gender":"male","description":"Recorded in English, medium pitch","licence":"CC0 1.0","licenceUrl":"https://creativecommons.org/publicdomain/zero/1.0/","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"vera","name":"Vera","languages":null,"gender":"female","description":"Recorded in English, high pitch","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":true}
+    {"id":"alba","name":"Alba","languages":null,"gender":"female","description":"Recorded in English · Medium pitch","nonCommercial":false,"licenceUnsure":false,"default":true,"featured":true},
+    {"id":"anna","name":"Anna","languages":null,"gender":"female","description":"Recorded in English · High pitch","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"azelma","name":"Azelma","languages":null,"gender":"female","description":"Recorded in English · High pitch","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"bill_boerst","name":"Bill Boerst","languages":null,"gender":"male","description":"Recorded in English · Medium pitch","licence":"CC0 1.0","licenceUrl":"https://creativecommons.org/publicdomain/zero/1.0/","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"caro_davy","name":"Caro Davy","languages":null,"gender":"female","description":"Recorded in English · High pitch","licence":"CC0 1.0","licenceUrl":"https://creativecommons.org/publicdomain/zero/1.0/","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"charles","name":"Charles","languages":null,"gender":"male","description":"Recorded in English · Low pitch","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":true},
+    {"id":"daan","name":"Daan","languages":null,"gender":"male","description":"Recorded in Dutch · Low pitch","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":true},
+    {"id":"eponine","name":"Eponine","languages":null,"gender":"female","description":"Recorded in English · Medium pitch","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"estelle","name":"Estelle","languages":null,"gender":"female","description":"Recorded in French · High pitch","licence":"CC0 1.0","licenceUrl":"https://creativecommons.org/publicdomain/zero/1.0/","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":true},
+    {"id":"eve","name":"Eve","languages":null,"gender":"female","description":"Recorded in English · High pitch","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"fantine","name":"Fantine","languages":null,"gender":"female","description":"Recorded in English · High pitch","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"george","name":"George","languages":null,"gender":"male","description":"Recorded in English · Medium pitch","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"giovanni","name":"Giovanni","languages":null,"gender":"male","description":"Recorded in Italian · Medium pitch","licence":"CC0 1.0","licenceUrl":"https://creativecommons.org/publicdomain/zero/1.0/","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":true},
+    {"id":"jane","name":"Jane","languages":null,"gender":"female","description":"Recorded in English · High pitch","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"javert","name":"Javert","languages":null,"gender":"male","description":"Recorded in English · Low pitch","licence":"CC0 1.0","licenceUrl":"https://creativecommons.org/publicdomain/zero/1.0/","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"lola","name":"Lola","languages":null,"gender":"female","description":"Recorded in Spanish · High pitch","licence":"CC0 1.0","licenceUrl":"https://creativecommons.org/publicdomain/zero/1.0/","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":true},
+    {"id":"marius","name":"Marius","languages":null,"gender":"male","description":"Recorded in English · Low pitch","licence":"CC0 1.0","licenceUrl":"https://creativecommons.org/publicdomain/zero/1.0/","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"mary","name":"Mary","languages":null,"gender":"female","description":"Recorded in English · High pitch","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"michael","name":"Michael","languages":null,"gender":"male","description":"Recorded in English · Low pitch","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"paul","name":"Paul","languages":null,"gender":"male","description":"Recorded in English · Medium pitch","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"peter_yearsley","name":"Peter Yearsley","languages":null,"gender":"male","description":"Recorded in English · Low pitch","licence":"CC0 1.0","licenceUrl":"https://creativecommons.org/publicdomain/zero/1.0/","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"stuart_bell","name":"Stuart Bell","languages":null,"gender":"male","description":"Recorded in English · Medium pitch","licence":"CC0 1.0","licenceUrl":"https://creativecommons.org/publicdomain/zero/1.0/","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"vera","name":"Vera","languages":null,"gender":"female","description":"Recorded in English · High pitch","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":true}
   ],
   "sources": {
     "hf": {

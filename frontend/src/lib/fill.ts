@@ -39,7 +39,7 @@ function spec(s: core.ModelSpec): Spec {
 }
 
 export function model(m: core.ModelStatus): Model {
-  return { ...m, spec: spec(m.spec), fit: map(m.fit), measured: map(m.measured), installed: list(m.installed), tagNames: list(m.tagNames) }
+  return { ...m, spec: spec(m.spec), fit: map(m.fit), measured: map(m.measured), installed: list(m.installed), partial: map(m.partial), tagNames: list(m.tagNames) }
 }
 
 export function request(r: core.SynthRequest): Request {

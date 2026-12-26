@@ -63,7 +63,7 @@ func TestCompare(t *testing.T) {
 	}
 	for _, place := range []int{1, 3, 4} {
 		u := ends[place]
-		if u.State != core.JobDone || u.Group != group || u.Clip.Group != group || u.Clip.Place != place || u.Clip.PeakMemory == 0 {
+		if u.State != core.JobDone || u.Group != group || u.Clip.Group != group || u.Clip.Place != place {
 			t.Errorf("place %d: %+v", place, u)
 		}
 	}
@@ -185,11 +185,11 @@ func TestOutlook(t *testing.T) {
 		problem string // part of it
 	}{
 		{"fine", func(*core.SynthRequest) {}, "", ""},
-		{"no such model", func(r *core.SynthRequest) { r.Model = "gone" }, core.TroubleModel, "gone"},
-		{"no such version", func(r *core.SynthRequest) { r.Variant = "tiny" }, core.TroubleChoice, "tiny"},
-		{"no such voice", func(r *core.SynthRequest) { r.Voice = "z" }, core.TroubleChoice, "“z”"},
-		{"no such own voice", func(r *core.SynthRequest) { r.Model, r.Clone = "echo", "gone" }, core.TroubleChoice, "no longer there"},
-		{"cannot copy", func(r *core.SynthRequest) { r.Clone = v.ID }, core.TroubleChoice, "cannot copy voices"},
+		{"no such model", func(r *core.SynthRequest) { r.Model = "gone" }, core.TroubleModel, "model isn't available"},
+		{"no such version", func(r *core.SynthRequest) { r.Variant = "tiny" }, core.TroubleChoice, "model size isn't available"},
+		{"no such voice", func(r *core.SynthRequest) { r.Voice = "z" }, core.TroubleChoice, "voice isn't available"},
+		{"no such own voice", func(r *core.SynthRequest) { r.Model, r.Clone = "echo", "gone" }, core.TroubleChoice, "voice isn't available"},
+		{"cannot copy", func(r *core.SynthRequest) { r.Clone = v.ID }, core.TroubleChoice, "can't clone voices"},
 		{"not described", func(r *core.SynthRequest) { r.Model, r.Voice = "design", "" }, core.TroubleDescribe, "Describe the voice"},
 		{"described", func(r *core.SynthRequest) { r.Model, r.Voice, r.Instruction = "design", "", "An old man" }, "", ""},
 		{"too large", func(r *core.SynthRequest) { r.Model = "huge" }, core.TroubleMemory, "memory"},
@@ -199,7 +199,7 @@ func TestOutlook(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			out, err := l.Outlook(t.Context(), with(request(tagged), c.change))
-			if err != nil || out.Trouble != c.trouble || !strings.Contains(out.Problem, strings.NewReplacer("“", `"`, "”", `"`).Replace(c.problem)) || (out.Problem == "") != (c.trouble == "") {
+			if err != nil || out.Trouble != c.trouble || !strings.Contains(out.Problem, c.problem) || (out.Problem == "") != (c.trouble == "") {
 				t.Fatalf("%+v %v", out, err)
 			}
 			if c.trouble == "" && (len(out.Notes) != 1 || out.Sent != "Hello there." || out.ModelName == "" || out.VoiceName == "" || out.AudioSecs <= 0) {

@@ -239,7 +239,7 @@ func (e *engine) say(ctx context.Context, t text, s settings, random *enginekit.
 	room := m.MaxPositions - e.voice.Len() - len(t.ids)
 	l.longest = min(room, int(math.Ceil((float64(len(t.ids))/3+2)*m.FrameRate*s.longest)))
 	if l.longest < 1 {
-		return 0, false, core.Userf(nil, "The recording of this voice is too long to speak with. Use fewer seconds of it.")
+		return 0, false, core.Userf(nil, "The recording is too long for this text. Lower “Recording used”.")
 	}
 	p := part{voice: e.voice, text: embedded, limits: l, noise: random.Fill, steps: s.steps}
 	if s.fadeIn {

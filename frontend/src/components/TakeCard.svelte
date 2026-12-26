@@ -32,7 +32,7 @@
 <div class={['tt-take', { chosen, useless: !take.usable }]}>
   <label>
     <input type="radio" class="form-check-input" name="take" checked={chosen} disabled={!take.usable} onchange={onchoose} />
-    <strong>Take {number}</strong>
+    <strong>Recording {number}</strong>
     <span class="length">{duration(take.seconds)}</span>
   </label>
   {#if take.source}<p class="source">{take.source}</p>{/if}
@@ -42,13 +42,13 @@
   </svg>
   <div class="buttons">
     <ListenButton name={sound} label="Play" onclick={() => sampler.recording(sound, take.url)} />
-    <button type="button" class="btn btn-quiet btn-sm" onclick={ondiscard}><Icon name="trash" size={12} />Discard</button>
+    <button type="button" class="btn btn-quiet btn-sm" onclick={ondiscard}><Icon name="trash" size={12} />Delete</button>
   </div>
   <ul class="findings">
     {#each take.findings as f (f.message)}
       <li class={f.severity}><Icon name={icons[f.severity] ?? 'info'} size={12} /><span>{f.message}</span></li>
     {:else}
-      <li class="fine"><Icon name="check" size={12} /><span>No problems found.</span></li>
+      <li class="fine"><Icon name="check" size={12} /><span>No issues found</span></li>
     {/each}
   </ul>
 </div>
