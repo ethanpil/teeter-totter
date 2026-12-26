@@ -15,6 +15,7 @@ import {
   recommendedVariant,
   speedOf,
   variantsFor,
+  voiceBytes,
   voiceDownloads,
   voiceFacts,
 } from '../../src/lib/spec'
@@ -120,6 +121,15 @@ describe('files', () => {
     const begun = { ...piper, partial: { [missingFiles(piper, choice)[0].path]: 20 } }
     expect(missingBytes(begun, choice), 'an interrupted download goes on').toBe(40)
     expect(voiceDownloads(begun, 'full', 'en-US').get('joe')).toBe(40)
+  })
+  it('counts what deleting a voice frees', () => {
+    const voices = ['a', 'b', 'c'].map((id) => voice(id, '', []))
+    const files = [...voices.map(({ id }, i) => file(id, 10 + i, { voices: [id] })), file('vowels', 5, { voices: ['a', 'b'] }), file('model', 100)]
+    const freed = (...installed: string[]) => voiceBytes(model('m', { voices, files }, { installed }), 'a')
+    expect(freed('model', 'a', 'vowels'), 'the model would go with the last voice').toBe(0)
+    expect(freed('model', 'a', 'vowels', 'b')).toBe(10)
+    expect(freed('model', 'a', 'vowels', 'c'), 'nobody else needs the vowels').toBe(15)
+    expect(freed('model', 'c')).toBe(0)
   })
   it('respects every filter of a file', () => {
     const m = model('m', { files: [file('a', 1, { variants: ['small'] }), file('b', 2, { languages: ['fr'] }), file('c', 4, { variants: ['full'], languages: ['en-US'] })] })

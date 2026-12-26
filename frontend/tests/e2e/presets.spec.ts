@@ -96,6 +96,19 @@ test('says what is missing and what can be done', async ({ page }) => {
   await expect(page.locator('.tt-note.kept')).toContainText('Anna')
 })
 
+test('says how much is to be downloaded, and what else to do', async ({ page }) => {
+  await open(page)
+  await page.evaluate(() => {
+    const setup = { model: 'kokoro', variant: 'full', language: 'en-US', voice: 'af_heart', speaker: 0, blend: null, clone: '', instruction: '', settings: {}, seed: -1 }
+    const preset = (id: string, change: object) => ({ id, name: id, created: 1, changed: 1, modelName: '', voiceName: '', setup: { ...setup, ...change } })
+    window.mock.presets = { list: [preset('far', {}), preset('silent', { model: 'qwen', variant: 'voicedesign', voice: '' })], damaged: null }
+  })
+  await save(page, 'near') // reads the list again
+  const dialog = await manage(page)
+  await expect(dialog.getByRole('listitem').filter({ hasText: 'far' })).toContainText(/\d MB still have to be downloaded\. Use it to go on to the download\./)
+  await expect(dialog.locator('.warn').nth(1)).toHaveText('Use it, describe the voice, and update the preset.')
+})
+
 test('deleting an own voice tells which presets use it', async ({ page }) => {
   await open(page, 'voices&ready=pocket')
   await choose(model(page, 'Pocket TTS'))

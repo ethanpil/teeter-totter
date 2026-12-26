@@ -67,7 +67,7 @@
       {@render undo()}
     </div>
     <select {id} class="form-select form-select-sm" {value} aria-describedby="{id}-help" onchange={(e) => onchange(Number(e.currentTarget.value))}>
-      {#each control.options as o (o.value)}<option value={o.value}>{o.label}</option>{/each}
+      {#each control.options as o, i (i)}<option value={o.value}>{o.label}</option>{/each}
     </select>
   {:else}
     <div class="head">

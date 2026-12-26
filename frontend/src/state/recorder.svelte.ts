@@ -27,6 +27,8 @@ export class Recorder {
 
   room = $derived(maxTakes - this.takes.length)
 
+  #starting: Promise<boolean> | undefined
+  #again = false // starting over, and nobody has stopped it
   #soundAt = 0 // when the microphone last heard something, in seconds of the recording
   #heard = false // the present recording has sent news
   #quiet: ReturnType<typeof setTimeout> | undefined
@@ -56,6 +58,10 @@ export class Recorder {
 
   async start(microphone: string, language: string): Promise<boolean> {
     if (this.state !== 'off') return false
+    return (this.#starting = this.#start(microphone, language))
+  }
+
+  async #start(microphone: string, language: string): Promise<boolean> {
     // or the microphone would hear it
     sampler.stop()
     player.pause()
@@ -95,8 +101,10 @@ export class Recorder {
     this.#quiet = setTimeout(() => (this.loud = false), loudFor)
   }
 
-  /** Ends the recording and keeps it as a take. */
+  /** Ends the recording, also one that is about to start, and keeps it as a take. */
   async stop() {
+    this.#again = false
+    await this.#starting
     if (this.state !== 'on') return
     this.state = 'stopping'
     const take = await ui.try("Couldn't save the recording", () => api.voices.stopRecording())
@@ -110,6 +118,13 @@ export class Recorder {
     this.state = 'stopping'
     await ui.try("Couldn't stop the recording", () => api.voices.cancelRecording())
     this.#ended()
+  }
+
+  /** Forgets the recording and starts another one. */
+  async startOver(microphone: string, language: string) {
+    this.#again = true
+    await this.cancel()
+    if (this.#again) await this.start(microphone, language)
   }
 
   #ended() {

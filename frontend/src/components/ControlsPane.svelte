@@ -142,7 +142,8 @@
 
   <div class="block">
     <p class="links">
-      <button type="button" class="btn btn-link" onclick={() => open(spec.licence.url)}>{spec.licence.name}</button>
+      {#if spec.licence.url}<button type="button" class="btn btn-link" onclick={() => open(spec.licence.url)}>{spec.licence.name}</button>
+      {:else}<span>{spec.licence.name}</span>{/if}
       {#if spec.homepage}<button type="button" class="btn btn-link" onclick={() => open(spec.homepage)}>Model page</button>{/if}
     </p>
     {#if spec.licence.attribution}<p class="small">{spec.licence.attribution}</p>{/if}

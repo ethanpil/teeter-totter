@@ -87,6 +87,32 @@ describe('Recorder', () => {
     expect(r.takes.map((t) => t.id)).toEqual(['a'])
   })
 
+  it('can be stopped while the microphone still opens', async () => {
+    let opened = () => {}
+    calls.record.mockReturnValue(new Promise<void>((done) => (opened = done)))
+    calls.stopRecording.mockResolvedValue(take('a'))
+    const r = new Recorder()
+    void r.start('usb', 'de')
+    const stopped = r.stop()
+    opened()
+    await stopped
+    expect([r.state, r.takes.map((t) => t.id)]).toEqual(['off', ['a']])
+  })
+
+  it('does not start over when it is stopped meanwhile', async () => {
+    let cancelled = () => {}
+    calls.cancelRecording.mockReturnValue(new Promise<void>((done) => (cancelled = done)))
+    const r = await started()
+    const over = r.startOver('usb', 'de')
+    void r.stop()
+    cancelled()
+    await over
+    expect([r.state, calls.record.mock.calls.length]).toEqual(['off', 1])
+    await r.start('usb', 'de')
+    await r.startOver('usb', 'de')
+    expect([r.state, calls.record.mock.calls.length]).toEqual(['on', 3])
+  })
+
   it('counts the silence, and nothing after a recording that could not be kept', async () => {
     const r = await started()
     for (const [seconds, level] of [[2, 0], [4, 0.001], [5, 0.2], [8, 0.002]]) r.onUpdate({ ...update, seconds, level }) // prettier-ignore

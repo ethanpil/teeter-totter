@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte'
+  import { onMount, tick } from 'svelte'
   import Dialog from '../../components/Dialog.svelte'
   import Icon from '../../components/Icon.svelte'
   import TakeCard from '../../components/TakeCard.svelte'
@@ -14,14 +14,20 @@
   }
   let { chosen, onchoose, onrecord, onnext }: Props = $props()
 
-  let page: HTMLDivElement
+  let page: HTMLDivElement | undefined
   let leaving = $state.raw<Take>() // about to be deleted
 
-  onMount(() => page.querySelector<HTMLElement>('input:checked, button:enabled')?.focus())
+  function focusChosen() {
+    const first = (what: string) => page?.querySelector<HTMLElement>(what)
+    ;(first('input:checked') ?? first('button:enabled'))?.focus()
+  }
+  onMount(focusChosen)
 
   async function discard(take: Take) {
     leaving = undefined
     await recorder.discard(take)
+    await tick()
+    focusChosen()
   }
 </script>
 

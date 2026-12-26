@@ -6,14 +6,19 @@
   import { languageName } from '../../lib/spec'
 
   const words = $derived([...workspace.settings.pronunciations].sort((a, b) => a.word.localeCompare(b.word)))
-  const remove = (p: Pronunciation) => workspace.saveSettings({ pronunciations: workspace.settings.pronunciations.filter((x) => x !== p) })
+  let add: HTMLButtonElement | undefined
+
+  async function remove(p: Pronunciation) {
+    const pronunciations = workspace.settings.pronunciations.filter((x) => x !== p)
+    if (await workspace.saveSettings({ pronunciations })) add?.focus() // the button that was pressed is gone
+  }
 </script>
 
 {#if words.length}
   <table class="tt-words">
     <thead><tr><th>Word</th><th>Sounds like</th><th>IPA</th><th>Language</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
     <tbody>
-      {#each words as p (p.word + p.language)}
+      {#each words as p, i (i)}
         <tr>
           <td>{p.word}</td>
           <td>{p.say}</td>
@@ -30,4 +35,4 @@
 {:else}
   <p class="tt-empty">No pronunciations yet</p>
 {/if}
-<button type="button" class="btn btn-soft btn-sm" onclick={() => ui.open({ kind: 'pronounce', word: '' })}><Icon name="plus" size={12} />Add pronunciation</button>
+<button bind:this={add} type="button" class="btn btn-soft btn-sm" onclick={() => ui.open({ kind: 'pronounce', word: '' })}><Icon name="plus" size={12} />Add pronunciation</button>

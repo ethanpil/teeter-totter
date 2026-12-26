@@ -25,11 +25,10 @@ export function duration(seconds: number): string {
   if (s < 9.95) return `${s.toFixed(1).replace(/\.0$/, '')} s`
   const whole = Math.round(s)
   if (whole < 60) return `${whole} s`
-  const minutes = Math.floor(whole / 60)
-  if (minutes < 60) return whole % 60 ? `${minutes} min ${whole % 60} s` : `${minutes} min`
-  const rest = Math.round((whole % 3600) / 60)
-  const hours = Math.floor(whole / 3600)
-  return rest ? `${hours} h ${rest} min` : `${hours} h`
+  if (whole < 3600) return whole % 60 ? `${Math.floor(whole / 60)} min ${whole % 60} s` : `${whole / 60} min`
+  const minutes = Math.round(whole / 60)
+  const hours = Math.floor(minutes / 60)
+  return minutes % 60 ? `${hours} h ${minutes % 60} min` : `${hours} h`
 }
 
 /** "0:07", "12:30", "1:02:03" */

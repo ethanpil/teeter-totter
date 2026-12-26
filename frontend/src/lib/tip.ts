@@ -42,8 +42,8 @@ export function tip(text: string): Attachment {
       clearTimeout(timer)
       if (owner === el) hide()
     }
-    // Only the keyboard shows a tip on focus; a click already did its work.
-    const focus = (e: Event) => (e.target as Element).matches(':focus-visible') && later()
+    // Only the keyboard shows a tip on focus; a click already did its work. Safari 15.0 to 15.3 cannot tell.
+    const focus = (e: Event) => (!CSS.supports('selector(:focus-visible)') || (e.target as Element).matches(':focus-visible')) && later()
     const escape = (e: Event) => (e as KeyboardEvent).key === 'Escape' && stop()
     el.addEventListener('pointerenter', later)
     el.addEventListener('pointerleave', stop)

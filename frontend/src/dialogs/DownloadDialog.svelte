@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte'
+  import { onMount, tick } from 'svelte'
   import Dialog from '../components/Dialog.svelte'
   import FitBadge from '../components/FitBadge.svelte'
   import Icon from '../components/Icon.svelte'
@@ -36,10 +36,13 @@
   let plan = $state.raw<DownloadPlan>()
   let agreed = $state(false)
   let working = $state(false)
+  let go: HTMLButtonElement | undefined
 
   onMount(async () => {
     plan = await ui.try("Couldn't prepare the download", () => api.models.plan(spec.id, choice))
-    if (!plan) ui.close()
+    if (!plan) return ui.close()
+    await tick() // until then the button is disabled and cannot take the focus
+    if (document.activeElement?.matches('.tt-dialog')) go?.focus() // not away from another button
   })
 
   async function start() {
@@ -93,9 +96,9 @@
     {/if}
     <button type="button" class="btn btn-soft" onclick={() => ui.close()}>Cancel</button>
     <button
+      bind:this={go}
       type="button"
       class="btn btn-primary"
-      data-autofocus
       disabled={!plan?.fits || working || (askTerms && !agreed)}
       onclick={start}>Download {plan ? bytes(plan.bytes) : ''}</button
     >

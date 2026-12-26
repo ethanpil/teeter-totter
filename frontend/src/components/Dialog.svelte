@@ -1,3 +1,8 @@
+<script lang="ts" module>
+  /** What had the focus before any dialog was open. One dialog can take the place of another. */
+  let opener: HTMLElement | null = null
+</script>
+
 <script lang="ts">
   import { onMount, type Snippet } from 'svelte'
   import Icon from './Icon.svelte'
@@ -19,10 +24,11 @@
 
   // Not <dialog>: Safari 15.0 to 15.3, which macOS 12 can still have, lacks it.
   const before = document.activeElement as HTMLElement | null
+  if (!document.querySelector('.tt-dialog')) opener = before
   onMount(() => {
     // What is inside may have taken the focus already.
     if (!box.contains(document.activeElement)) (box.querySelector<HTMLElement>('[data-autofocus]') ?? box).focus()
-    return () => before?.focus()
+    return () => (before?.isConnected ? before : opener)?.focus()
   })
 
   /** An error can stand on top of another dialog. */

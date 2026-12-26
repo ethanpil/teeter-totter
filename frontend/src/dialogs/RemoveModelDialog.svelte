@@ -3,7 +3,7 @@
   import { api } from '../lib/api'
   import { bytes } from '../lib/format'
   import { select } from '../lib/session'
-  import type { Choice } from '../lib/types'
+  import { voiceBytes } from '../lib/spec'
   import { history } from '../state/history.svelte'
   import { ui } from '../state/ui.svelte'
   import { workspace } from '../state/workspace.svelte'
@@ -11,19 +11,15 @@
   let { id }: { id: string } = $props()
 
   const model = $derived(workspace.models.find((m) => m.spec.id === id)!)
-  const chosen = $derived(select(workspace.session, model, workspace.settings.hideNonCommercial))
-  /** Bytes that belong to the chosen voice alone. */
-  const voiceBytes = $derived(
-    model.spec.files
-      .filter((f) => f.voices.includes(chosen.choice.voice) && model.installed.includes(f.path))
-      .reduce((n, f) => n + f.bytes, 0),
-  )
+  const { voice } = $derived(select(workspace.session, model, workspace.settings.hideNonCommercial))
+  const freed = $derived(voice ? voiceBytes(model, voice.id) : 0)
   let working = $state(false)
 
-  async function remove(choice: Choice) {
+  /** Without a voice, everything goes. */
+  async function remove(voice = '') {
     working = true
     try {
-      await api.models.remove(id, choice)
+      await api.models.remove(id, { variant: '', language: '', voice })
     } catch (e) {
       ui.fail(e, "Couldn't delete the files")
       working = false
@@ -39,12 +35,12 @@
   <p>You can download them again.</p>
   {#snippet footer()}
     <button type="button" class="btn btn-soft" data-autofocus onclick={() => ui.close()}>Keep</button>
-    {#if voiceBytes > 0 && voiceBytes < model.diskBytes}
-      <button type="button" class="btn btn-outline-danger" disabled={working} onclick={() => remove(chosen.choice)}>
-        Delete {chosen.voice?.name} · {bytes(voiceBytes)}
+    {#if voice && freed > 0 && freed < model.diskBytes}
+      <button type="button" class="btn btn-outline-danger" disabled={working} onclick={() => remove(voice.id)}>
+        Delete {voice.name} · {bytes(freed)}
       </button>
     {/if}
-    <button type="button" class="btn btn-danger" disabled={working} onclick={() => remove({ variant: '', language: '', voice: '' })}>
+    <button type="button" class="btn btn-danger" disabled={working} onclick={() => remove()}>
       Delete all · {bytes(model.diskBytes)}
     </button>
   {/snippet}

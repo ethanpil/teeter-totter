@@ -81,6 +81,7 @@ class Player {
     if (version === this.#version) return
     this.#version = version
     this.#audio.pause()
+    this.playing = false // the pause event gets lost when the source changes
     this.position = (part !== undefined && clip?.sections[part]?.start) || 0
     this.duration = clip?.seconds ?? 0
     this.peaks = []

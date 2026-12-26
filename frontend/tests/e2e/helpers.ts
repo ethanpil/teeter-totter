@@ -18,6 +18,17 @@ export async function open(page: Page, options = '') {
 export const lastCall = (page: Page, name: string) =>
   page.evaluate((n) => window.mock.calls.filter((c) => c.name === n).pop()?.args as any[], name)
 
+/** Changes the description of a model, as a model file of one's own could have it. */
+export const describe = (page: Page, id: string, change: object) =>
+  page.evaluate(
+    ([id, change]) => {
+      const m = window.mock.models.find((x) => x.spec.id === id)!
+      m.spec = { ...m.spec, ...change }
+      window.mock.emit('models', id)
+    },
+    [id, change] as const,
+  )
+
 export async function addVoice(page: Page) {
   await page.getByRole('button', { name: 'Add voice' }).click()
   await expect(page.getByRole('dialog', { name: 'Add voice' })).toBeVisible()

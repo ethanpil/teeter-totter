@@ -133,6 +133,20 @@ describe('History', () => {
     expect(h.clips).toHaveLength(2)
   })
 
+  it('keeps what changed while an older list was on its way', async () => {
+    const answers: ((clips: Clip[]) => void)[] = []
+    api.history.list.mockImplementation(() => new Promise((done) => answers.push(done)))
+    api.history.info.mockResolvedValue(info)
+    const h = new History()
+    const loading = h.load()
+    h.upsert(clip('new', 2))
+    answers[0]([clip('old', 1)])
+    await vi.waitFor(() => expect(answers).toHaveLength(2))
+    answers[1]([clip('old', 1), clip('new', 2)])
+    await loading
+    expect(h.clips.map((c) => c.id)).toEqual(['new', 'old'])
+  })
+
   it('still lists the clips when the free space is unknown', async () => {
     api.history.list.mockResolvedValue([clip('a')])
     api.history.info.mockRejectedValue(new Error('no such call on this drive'))

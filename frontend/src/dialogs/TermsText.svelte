@@ -8,7 +8,7 @@
 <section class="tt-terms">
   <h3>Summary</h3>
   {#if licence.summary.length}
-    <ul>{#each licence.summary as point (point)}<li>{point}</li>{/each}</ul>
+    <ul>{#each licence.summary as point, i (i)}<li>{point}</li>{/each}</ul>
   {:else}
     <p>These terms apply to you and anyone you share the model with.</p>
   {/if}

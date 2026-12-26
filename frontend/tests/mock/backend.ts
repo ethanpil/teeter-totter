@@ -273,7 +273,7 @@ export class Backend implements Service {
     if (fit?.level === 'blocked') return { ...found, trouble: Trouble.TroubleMemory, problem: fit.message }
     if (missing.length) {
       const missingBytes = missing.reduce((n, f) => n + f.bytes, 0)
-      return { ...found, trouble: Trouble.TroubleDownload, problem: 'This choice is not downloaded yet.', missingBytes }
+      return { ...found, trouble: Trouble.TroubleDownload, problem: `${Math.round(missingBytes / 1e6)} MB still have to be downloaded.`, missingBytes }
     }
     return r.text.trim() ? found : { ...found, trouble: Trouble.TroubleText, problem: "There's nothing to read aloud. Add some text." }
   }

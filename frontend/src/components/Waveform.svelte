@@ -88,7 +88,7 @@
     <path d={shape} fill="url(#{id}-warm)" clip-path="url(#{id}-done)" />
   </svg>
   {#if duration > 0 && !disabled}
-    {#each sections.slice(1) as s (s.start)}<i style:left="{(100 * s.start) / duration}%"></i>{/each}
+    {#each sections.slice(1) as s, i (i)}<i style:left="{(100 * s.start) / duration}%"></i>{/each}
     <b style:left="{100 * done}%"></b>
   {/if}
 </div>

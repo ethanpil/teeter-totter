@@ -336,6 +336,11 @@ pre {
     outline-offset: 2px;
   }
 }
+// The knob of a switch that is off. The marks below replace it.
+.form-switch .form-check-input,
+.form-switch .form-check-input:focus {
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23838ca1'/%3e%3c/svg%3e");
+}
 @mixin mark($type, $svg) {
   .form-check-input:checked[type='#{$type}'] {
     background-image: url('data:image/svg+xml,#{$svg}');
@@ -351,10 +356,6 @@ pre {
 @include marks('white');
 [data-bs-theme='dark'] {
   @include marks('%2306201d');
-}
-.form-switch .form-check-input,
-.form-switch .form-check-input:focus {
-  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23838ca1'/%3e%3c/svg%3e");
 }
 
 // The filled part of a slider comes from --at, set where the slider is used.

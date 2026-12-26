@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte'
   import Dialog from '../components/Dialog.svelte'
   import { baseLanguage, findPronunciation } from '../lib/spec'
   import type { Pronunciation } from '../lib/types'
@@ -43,10 +44,12 @@
     ['ʃ', 'she'], ['ʒ', 'vision'], ['tʃ', 'chair'], ['dʒ', 'jam'], ['ŋ', 'sing'], ['j', 'yes'], ['ɹ', 'red'],
   ] // prettier-ignore
 
-  function add(sound: string) {
-    const { selectionStart, selectionEnd } = ipaBox
-    ipa = ipa.slice(0, selectionStart ?? ipa.length) + sound + ipa.slice(selectionEnd ?? ipa.length)
+  async function add(sound: string) {
+    const start = ipaBox.selectionStart ?? ipa.length
+    ipa = ipa.slice(0, start) + sound + ipa.slice(ipaBox.selectionEnd ?? ipa.length)
+    await tick()
     ipaBox.focus()
+    ipaBox.setSelectionRange(start + sound.length, start + sound.length)
   }
 
   async function save(e: SubmitEvent) {

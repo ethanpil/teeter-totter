@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { carryOver, closeGap, fixHint, placesOf } from '../../src/lib/issues'
 import { findMarks, isDeadTag, tagMark, vocabulary } from '../../src/lib/markup'
 import type { Edit, Issue, Model } from '../../src/lib/types'
@@ -64,6 +64,14 @@ describe('issues', () => {
   ])('carryOver: %s', (_, checked, now, want) =>
     expect(carryOver([cut(4, 7)], checked, now)).toEqual(want ? [cut(want[0], want[1])] : []),
   )
+  it('carryOver works in Safari 15.0, which has no String.at', () => {
+    const at = vi.spyOn(String.prototype, 'at').mockImplementation(() => {
+      throw new TypeError('at is not a function')
+    })
+    const moved = carryOver([cut(4, 7)], 'one two', 'and one two')
+    at.mockRestore()
+    expect(moved).toEqual([cut(8, 11)])
+  })
   it.each([
     ['a X b', 'a b'],
     ['X b', 'b'],

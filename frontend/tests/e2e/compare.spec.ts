@@ -52,8 +52,10 @@ test('says before the start what is missing, and makes the others', async ({ pag
   await header(page).click()
   await expect(card(page, 2).getByRole('button', { name: /^Download \d+ MB/ })).toBeVisible()
   await expect(card(page, 3)).toContainText('Needs about 8 GB of memory')
+  await page.evaluate(() => window.mock.emit('download', { model: 'qwen', choice: {}, state: 'running', done: 1, total: 2, rate: 0, file: '', error: '' }))
   await page.getByRole('button', { name: 'Make 1 clip' }).click()
   await expect(card(page, 1).getByRole('button', { name: 'Play choice 1' })).toBeVisible()
+  await expect(card(page, 3), 'a download would not help').not.toContainText('Downloading')
 
   // The download is for this choice, not for the model on the main screen.
   await card(page, 2).getByRole('button', { name: /^Download/ }).click()

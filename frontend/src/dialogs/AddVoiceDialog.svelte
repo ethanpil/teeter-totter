@@ -29,7 +29,11 @@
   })
   const step = $derived({ start: 0, record: 0, takes: 1, save: 2 }[page])
 
-  onMount(() => () => sampler.stop())
+  // The button of a message can open another dialog in place of this one.
+  onMount(() => () => {
+    sampler.stop()
+    void recorder.stop()
+  })
   // Discarding that take later must not open the page again.
   $effect(() => {
     if (recordingFrom !== undefined && page !== 'record') recordingFrom = undefined

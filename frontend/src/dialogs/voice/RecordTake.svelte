@@ -22,8 +22,8 @@
   )
   const access = $derived(recorder.microphones?.access)
   const microphones = $derived(recorder.microphones?.list ?? [])
-  /** The one that was used last may be unplugged now. */
-  const microphone = $derived(microphones.some((m) => m.id === layout.microphone) ? layout.microphone : '')
+  /** The one that was used last may be unplugged now, or be the default. */
+  const microphone = $derived(microphones.some((m) => m.id === layout.microphone && !m.default) ? layout.microphone : '')
   const usable = $derived(microphones.length > 0 && access !== 'ask' && access !== 'denied')
   const on = $derived(recorder.state === 'on' || recorder.state === 'stopping')
 
@@ -31,14 +31,9 @@
 
   const deaf = $derived(on && hearsNothing(recorder.silence))
 
-  const start = () => recorder.start(microphone, script?.language ?? '')
-  async function startOver() {
-    await recorder.cancel()
-    await start()
-  }
   function press() {
     if (recorder.state === 'on') void recorder.stop()
-    else void start()
+    else void recorder.start(microphone, script?.language ?? '')
   }
 </script>
 
@@ -90,7 +85,7 @@
   <div class="tt-actions">
     <button type="button" class="btn btn-soft first" disabled={recorder.state !== 'off'} onclick={onback}>Back</button>
     {#if on}
-      <button type="button" class="btn btn-soft" disabled={recorder.state !== 'on'} onclick={startOver}><Icon name="undo" size={13} />Start over</button>
+      <button type="button" class="btn btn-soft" disabled={recorder.state !== 'on'} onclick={() => recorder.startOver(microphone, script?.language ?? '')}><Icon name="undo" size={13} />Start over</button>
     {/if}
     <!-- One button for both, so that it keeps the focus. -->
     <button type="button" class="btn btn-primary wide" disabled={!usable || recorder.state === 'stopping'} onclick={press}>

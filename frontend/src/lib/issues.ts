@@ -15,7 +15,8 @@ export function carryOver(edits: Edit[], checked: string, now: string): Edit[] {
   let same = 0
   while (same < shorter && checked[same] === now[same]) same++
   let tail = 0
-  while (tail < shorter - same && checked.at(-1 - tail) === now.at(-1 - tail)) tail++
+  // Not at(-1): Safari 15.0 to 15.3 lacks it.
+  while (tail < shorter - same && checked[checked.length - 1 - tail] === now[now.length - 1 - tail]) tail++
   const shift = now.length - checked.length
   return edits.flatMap((e) => {
     if (e.end <= same) return [e]

@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import type { Model } from '../../src/lib/types'
-import { kokoro, settings } from './fixtures'
+import { kokoro, settings, supertonic } from './fixtures'
 
 const status = vi.fn()
 const list = vi.fn()
@@ -38,4 +38,13 @@ it('hears of files that are found while it starts, and keeps the newest answer',
   answers[1](having('a', 'b', 'c'))
   await last
   expect(workspace.models[0].installed).toEqual(['a', 'b', 'c'])
+})
+
+it('chooses another model when the chosen one is gone after reloading', async () => {
+  list.mockResolvedValue([kokoro, supertonic])
+  await workspace.refreshModel('')
+  workspace.chooseModel('supertonic')
+  list.mockResolvedValue([kokoro])
+  await workspace.refreshModel('')
+  expect([workspace.model?.spec.id, workspace.selection?.choice.voice]).toEqual(['kokoro', 'heart'])
 })

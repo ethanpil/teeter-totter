@@ -10,7 +10,7 @@ it.each([
 it.each([[8 * 2 ** 30, '8 GB'], [7.8 * 2 ** 30, '7.8 GB'], [350 * 2 ** 20, '350 MB']])('memory(%d)', (n, text) => expect(memory(n)).toBe(text))
 
 it.each([
-  [0, '0 s'], [1.24, '1.2 s'], [9.97, '10 s'], [59.6, '1 min'], [65, '1 min 5 s'], [3600, '1 h'], [7380, '2 h 3 min'],
+  [0, '0 s'], [1.24, '1.2 s'], [9.97, '10 s'], [59.6, '1 min'], [65, '1 min 5 s'], [3600, '1 h'], [7169, '1 h 59 min'], [7170, '2 h'], [7380, '2 h 3 min'],
 ])('duration(%d)', (s, text) => expect(duration(s)).toBe(text)) // prettier-ignore
 
 it.each([[7.9, '0:07'], [750, '12:30'], [3723, '1:02:03']])('clock(%d)', (s, text) => expect(clock(s)).toBe(text))

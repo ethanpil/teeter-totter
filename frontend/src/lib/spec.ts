@@ -116,6 +116,19 @@ const remaining = (m: Model, f: SpecFile) => f.bytes - (m.partial[f.path] ?? 0)
 export const missingBytes = (m: Model, c: Choice) => missingFiles(m, c).reduce((sum, f) => sum + remaining(m, f), 0)
 export const neededBytes = (m: Model, c: Choice) => total(neededFiles(m.spec, c))
 
+/**
+ * What deleting a voice frees: its files, apart from those that another installed voice needs.
+ * 0 when there is no other one, because then the files of the model would go as well.
+ */
+export function voiceBytes(m: Model, voice: string): number {
+  const { variants, languages, voices, files } = m.spec
+  const ready = (v: Voice) =>
+    variants.some((x) => languages.some((l) => speaks(x, l.code) && speaks(v, l.code) && !missingFiles(m, { variant: x.id, language: l.code, voice: v.id }).length))
+  const others = voices.filter((v) => v.id !== voice && ready(v))
+  if (!others.length) return 0
+  return total(files.filter((f) => f.voices.includes(voice) && m.installed.includes(f.path) && !others.some((v) => f.voices.includes(v.id))))
+}
+
 /** Bytes still to download for each voice, for models that keep files per voice. */
 export function voiceDownloads(m: Model, variant: string, language: string): Map<string, number> {
   const out = new Map<string, number>()

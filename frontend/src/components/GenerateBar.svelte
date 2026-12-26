@@ -53,7 +53,7 @@
     <button type="button" class="btn btn-outline-secondary main" disabled={!jobs.current || jobs.cancelling} onclick={() => jobs.cancel()}>
       {jobs.cancelling ? 'Stopping…' : 'Stop'}
     </button>
-  {:else if download}
+  {:else if download && workspace.missing > 0}
     <button type="button" class="btn btn-outline-secondary main" onclick={() => downloads.cancel(download.model)}>
       Stop download
     </button>

@@ -43,8 +43,10 @@
     }
     const instead = advice[look.trouble]
     if (!instead) return look.problem
-    // The last sentence of a problem gives advice for the main screen, such as "Choose another model."
-    return sentences(look.problem.slice(0, look.problem.lastIndexOf('. ') + 1), instead)
+    if (look.trouble === 'describe') return instead // it says the same as the problem
+    // A second sentence of a problem gives advice for the main screen, such as "Choose another model."
+    const end = look.problem.lastIndexOf('. ')
+    return sentences(end < 0 ? look.problem : look.problem.slice(0, end + 1), instead)
   }
 
   const actions = (p: Preset): MenuItem[] => [

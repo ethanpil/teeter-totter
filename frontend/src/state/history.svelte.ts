@@ -29,10 +29,23 @@ export class History {
     })
   })
 
+  /** How often the list has changed. */
+  #changes = 0
+  #set(clips: Clip[]) {
+    this.#changes++
+    this.clips = newestFirst(clips)
+  }
+
   /** Looks at the folder again. This happens unasked all the time, so a failure is shown in the history pane instead of a dialog. */
   async load() {
     try {
-      this.clips = newestFirst(await api.history.list())
+      let clips: Clip[]
+      let before: number
+      do {
+        before = this.#changes
+        clips = await api.history.list()
+      } while (before !== this.#changes) // it may have been read before the change
+      this.#set(clips)
       this.problem = undefined
     } catch (e) {
       console.warn('The history could not be read:', e)
@@ -71,7 +84,7 @@ export class History {
   }
 
   upsert(clip: Clip) {
-    this.clips = newestFirst([clip, ...this.clips.filter((c) => c.id !== clip.id)])
+    this.#set([clip, ...this.clips.filter((c) => c.id !== clip.id)])
   }
 
   async rename(clip: Clip, name: string): Promise<Clip | undefined> {
@@ -87,7 +100,7 @@ export class History {
       ui.fail(e, "Couldn't delete the clip")
       return false
     }
-    this.clips = this.clips.filter((c) => c.id !== clip.id)
+    this.#set(this.clips.filter((c) => c.id !== clip.id))
     void this.refreshInfo()
     return true
   }

@@ -131,12 +131,17 @@ class Workspace {
     this.#settings.load(settings)
     this.models = sorted(models)
     this.#restore(saved)
-    const first = this.model ?? this.models.find((m) => m.bundled) ?? this.models[0]
     this.dropLostVoice()
-    if (first) this.session = settle(this.session, first, settings.hideNonCommercial)
+    this.#settle()
     this.ready = true
     for (const id of this.#changed) void this.refreshModel(id)
     this.#changed.clear()
+  }
+
+  /** Goes on with the chosen model, or with another one when it is gone. */
+  #settle() {
+    const m = this.model ?? this.models.find((x) => x.bundled) ?? this.models[0]
+    if (m) this.session = settle(this.session, m, this.settings.hideNonCommercial)
   }
 
   #restore(json: string) {
@@ -184,7 +189,9 @@ class Workspace {
   async #refresh(id: string) {
     if (!id) {
       const models = await ui.try("Couldn't load the models", () => api.models.list())
-      if (models) this.models = sorted(models)
+      if (!models) return
+      this.models = sorted(models)
+      if (!this.model) this.#settle()
       return
     }
     const status = await ui.try("Couldn't load the model", () => api.models.status(id))

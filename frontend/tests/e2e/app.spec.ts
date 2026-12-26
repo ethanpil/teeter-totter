@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { blendVoice, choose, editor, lastCall, model, open, voice, write } from './helpers'
+import { blendVoice, choose, describe, editor, lastCall, model, open, voice, write } from './helpers'
 
 test('first run says what runs here and starts with the ready model', async ({ page }) => {
   await open(page, 'first')
@@ -88,6 +88,33 @@ test('an older clip can be heard while another one is made', async ({ page }) =>
   await expect(player.getByRole('strong').first()).toContainText('One. Two. Three.mp3')
 })
 
+test('a message about a new clip leads to it while an older one plays', async ({ page }) => {
+  await open(page)
+  const player = page.getByRole('region', { name: 'Player' })
+  await write(page, 'The first part. The second part is STUCK. The third part.')
+  await page.getByRole('button', { name: 'Generate', exact: true }).click()
+  await page.getByRole('region', { name: 'History' }).getByRole('button', { name: 'Play Harbour walk.mp3' }).click()
+  await page.getByRole('button', { name: 'Show part 2' }).click()
+  await expect(player).toContainText('Part 2 of 3')
+  await player.getByRole('button', { name: 'Play', exact: true }).click()
+  await expect(player.getByRole('button', { name: 'Pause' })).toBeVisible()
+  await expect(player).toContainText('Part 3 of 3')
+})
+
+test('a clip with a part that has no sound is shown like any other', async ({ page }) => {
+  await open(page)
+  await page.evaluate(() => {
+    const [clip] = window.mock.clips
+    const [a, b, c] = clip.sections!
+    window.mock.clips = [{ ...clip, name: 'silent part.mp3', sections: [a, { ...b, seconds: 0 }, { ...c, start: b.start }] }]
+    window.mock.emit('history', '')
+  })
+  await expect(page.getByRole('region', { name: 'History' })).toContainText('silent part.mp3')
+  const player = page.getByRole('region', { name: 'Player' })
+  await expect(player).toContainText('silent part.mp3')
+  await expect(player.locator('.tt-wave i')).toHaveCount(2)
+})
+
 test('a part that cannot sound different says so', async ({ page }) => {
   await open(page)
   await page.evaluate(() => {
@@ -119,6 +146,21 @@ test('a part that cannot be made again says why, also to the keyboard', async ({
   await expect(page.getByRole('tooltip')).toHaveText("This clip's parts weren't saved")
   await page.keyboard.press('Enter')
   expect(await lastCall(page, 'SynthService.Redo')).toBeUndefined()
+})
+
+test('the keyboard gets tips also in Safari 15.0, which does not know :focus-visible', async ({ page }) => {
+  await page.addInitScript(() => {
+    const { matches } = Element.prototype
+    Element.prototype.matches = function (selector) {
+      if (selector.includes(':focus-visible')) throw new SyntaxError(selector)
+      return matches.call(this, selector)
+    }
+    const { supports } = CSS
+    CSS.supports = (...args: string[]) => !args[0].includes(':focus-visible') && supports.apply(CSS, args as [string])
+  })
+  await open(page, 'empty')
+  await page.getByRole('button', { name: 'Generate', exact: true }).focus()
+  await expect(page.getByRole('tooltip')).toHaveText('Add some text')
 })
 
 test('stopping a part leaves the clip alone, and a deleted clip needs no message', async ({ page }) => {
@@ -226,6 +268,63 @@ test('terms must be accepted before a download, then the model can speak', async
   await expect(page.getByText('Supertonic 3 downloaded')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Generate', exact: true })).toBeEnabled()
   expect(await lastCall(page, 'ModelService.AcceptTerms')).toBeTruthy()
+})
+
+test('a voice that is there can speak while another one is downloaded', async ({ page }) => {
+  await open(page, 'pace=300')
+  await write(page, 'Hello.')
+  await choose(model(page, 'Piper'))
+  await choose(voice(page, 'Joe'))
+  const start = page.locator('.tt-generate').getByRole('button', { name: /^Download/ })
+  await start.focus()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('dialog').getByRole('button', { name: /^Download/ })).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('button', { name: 'Stop download' })).toBeVisible()
+  await choose(voice(page, 'Kristin'))
+  await expect(page.getByRole('button', { name: 'Generate', exact: true })).toBeVisible()
+  await choose(voice(page, 'Joe'))
+  await expect(page.getByRole('button', { name: 'Stop download' })).toBeVisible()
+})
+
+test('a download that is slow to prepare leaves the focus where the person put it', async ({ page }) => {
+  await open(page, 'pace=300')
+  await page.evaluate(() => {
+    const plan = window.mock.methods['ModelService.Plan']
+    window.mock.methods['ModelService.Plan'] = async (...args: Parameters<typeof plan>) => {
+      await new Promise((done) => setTimeout(done, 500))
+      return plan(...args)
+    }
+  })
+  await choose(model(page, 'Kokoro'))
+  await page.locator('.tt-generate').getByRole('button', { name: /^Download/ }).click()
+  const cancel = page.getByRole('dialog').getByRole('button', { name: 'Cancel' })
+  await cancel.focus()
+  await expect(page.getByRole('dialog').getByRole('button', { name: /^Download \d/ })).toBeEnabled()
+  await expect(cancel).toBeFocused()
+})
+
+test('deleting a voice deletes it for every size and language', async ({ page }) => {
+  await open(page, 'ready=piper')
+  await choose(model(page, 'Piper'))
+  await page.getByRole('button', { name: 'Delete files' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: /^Delete Kristin/ }).click()
+  await expect(page.getByRole('alertdialog')).toHaveCount(0)
+  expect(await lastCall(page, 'ModelService.Remove')).toEqual(['piper', { variant: '', language: '', voice: 'en_US-kristin-medium' }])
+})
+
+test("a model file of one's own may lack an address and say things twice", async ({ page }) => {
+  await open(page)
+  const control = { id: 'mood', label: 'Mood', help: '', type: 'select', min: 0, max: 0, step: 0, default: 1, advanced: false }
+  const options = [{ value: 1, label: 'Calm' }, { value: 1, label: 'Quiet' }] // prettier-ignore
+  await describe(page, 'supertonic', { licence: { name: 'My licence', url: '', terms: 'Be nice.', summary: ['Be nice', 'Be nice'] }, controls: [{ ...control, options }] })
+  await choose(model(page, 'Supertonic 3'))
+  await expect(page.getByLabel('Mood', { exact: true })).toHaveValue('1')
+  const settings = page.getByRole('complementary', { name: /^Settings of/ })
+  await expect(settings.getByText('My licence')).toBeVisible()
+  await expect(settings.getByRole('button', { name: 'My licence' })).toHaveCount(0)
+  await page.locator('.tt-generate').getByRole('button', { name: /^Download/ }).click()
+  await expect(page.getByRole('dialog').getByRole('listitem')).toHaveText(['Be nice', 'Be nice'])
 })
 
 test('the voices of a blend are switches in the list', async ({ page }) => {
@@ -400,6 +499,36 @@ test('pronunciations: for every text, or only here', async ({ page }) => {
   await dialog.getByRole('button', { name: 'Save' }).click()
   const [saved] = await lastCall(page, 'SettingsService.Save')
   expect(saved.pronunciations).toContainEqual({ word: 'Goethe', say: 'GUR-tuh', ipa: '', language: 'en' })
+})
+
+test('IPA symbols go where the cursor is, one after another', async ({ page }) => {
+  await open(page)
+  await page.getByRole('button', { name: 'Pronunciation', exact: true }).click()
+  const ipa = page.getByLabel('IPA (optional)')
+  await ipa.fill('hlo')
+  await page.getByText('IPA symbols').click()
+  await ipa.evaluate((el: HTMLInputElement) => el.setSelectionRange(1, 1))
+  for (const symbol of ['ə about', 'ˈ stress next']) await page.getByRole('button', { name: symbol }).click()
+  await expect(ipa).toHaveValue('həˈlo')
+  await expect(ipa).toBeFocused()
+})
+
+test('any two words can be listed, and one be removed', async ({ page }) => {
+  await open(page)
+  const dialog = page.getByRole('dialog', { name: 'Add pronunciation' })
+  for (const [word, everyLanguage] of [['gold', false], ['golden', true]] as const) {
+    await page.getByRole('button', { name: 'Pronunciation', exact: true }).click()
+    await dialog.getByLabel('Word', { exact: true }).fill(word)
+    await dialog.getByLabel('Sounds like').fill('goald')
+    await dialog.getByLabel('All languages').setChecked(everyLanguage)
+    await dialog.getByRole('button', { name: 'Save' }).click()
+  }
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await page.getByRole('tab', { name: 'Pronunciation', exact: true }).click()
+  await page.getByRole('button', { name: 'Remove golden' }).click()
+  await expect(page.getByRole('button', { name: 'Remove golden' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Remove gold', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Add pronunciation' })).toBeFocused()
 })
 
 test('a pronunciation that cannot be saved stays in its dialog', async ({ page }) => {
@@ -634,6 +763,21 @@ test('a version that invents voices has a description of its own', async ({ page
   await expect(settings.getByText('The model finds the language out from the text.')).toBeVisible()
 })
 
+test('a switch that was just turned on looks like it', async ({ page }) => {
+  await open(page, 'theme=light')
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await page.getByRole('tab', { name: 'About' }).click()
+  const box = page.getByLabel('Debug tab')
+  const knob = () => box.evaluate((el) => getComputedStyle(el).backgroundImage)
+  const off = await knob()
+  await box.check()
+  await expect(box).toBeFocused()
+  const on = await knob()
+  await box.blur()
+  expect(on).toBe(await knob())
+  expect(on).not.toBe(off)
+})
+
 test('everything can be reached and closed with the keyboard', async ({ page }) => {
   await open(page)
   await page.getByRole('button', { name: 'Settings', exact: true }).focus()
@@ -643,6 +787,17 @@ test('everything can be reached and closed with the keyboard', async ({ page }) 
   expect(await page.evaluate(() => document.activeElement?.closest('[role=dialog]') !== null)).toBe(true)
   await page.keyboard.press('Escape')
   await expect(page.getByRole('button', { name: 'Settings', exact: true })).toBeFocused()
+
+  await page.keyboard.press('Enter')
+  await page.getByRole('tab', { name: 'About' }).click()
+  await page.getByRole('button', { name: 'View licences' }).click()
+  await expect(page.getByRole('dialog', { name: 'Licences' })).toBeFocused()
+  for (const name of ['Licences', 'Settings']) {
+    await expect(page.getByRole('dialog', { name })).toBeVisible()
+    await page.keyboard.press('Escape')
+  }
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Settings', exact: true }), 'after two dialogs').toBeFocused()
 
   const bar = page.getByRole('separator', { name: 'Height of the player and history' })
   const before = Number(await bar.getAttribute('aria-valuenow'))

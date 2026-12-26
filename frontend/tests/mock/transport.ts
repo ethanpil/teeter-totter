@@ -17,12 +17,12 @@ export interface Service {
 }
 
 export function connect(service: Service) {
-  const byID = new Map(Object.entries(service.methods).map(([name, run]) => [methodID(name), run]))
+  const names = new Map(Object.keys(service.methods).map((name) => [methodID(name), name]))
 
   setTransport({
     async call(object: number, _method: number, _window: string, args: { methodID?: number; args?: never[] }) {
       if (object !== objectNames.Call) return null
-      const run = byID.get(args.methodID ?? 0)
+      const run = service.methods[names.get(args.methodID ?? 0) ?? ''] // looked up now: a test may have replaced it
       if (!run) throw new ReferenceError(`unknown bound method id ${args.methodID}`)
       return structuredClone(await run(...(args.args ?? [])))
     },

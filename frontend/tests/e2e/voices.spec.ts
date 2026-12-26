@@ -181,6 +181,7 @@ test('takes are compared, survive closing the dialog and can be discarded', asyn
   await dialog(page).getByRole('button', { name: 'Delete' }).last().click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
   await expect(dialog(page).getByRole('radio')).toHaveCount(2)
+  await expect(dialog(page).getByRole('radio', { checked: true }), 'the keyboard goes on here').toBeFocused()
 })
 
 test('discarding the only take does not go back to the recording', async ({ page }) => {
@@ -221,6 +222,29 @@ test('closing while recording asks first', async ({ page }) => {
   await expect(dialog(page)).toBeHidden()
   await addVoice(page)
   await expect(dialog(page).getByRole('radio')).toHaveCount(1)
+})
+
+test('a recording ends and is kept when another dialog takes the place of this one', async ({ page }) => {
+  await pocket(page)
+  await addVoice(page)
+  await dialog(page).getByRole('button', { name: /^Record/ }).click()
+  await dialog(page).getByRole('button', { name: 'Record', exact: true }).click()
+  await expect(page.getByRole('timer')).toHaveText(/0:(0[4-9]|[1-5]\d)/)
+  await page.evaluate(() => window.mock.emit('machine', window.mock.methods['SystemService.Machine']()))
+  await page.getByRole('button', { name: 'Check again' }).click()
+  await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible()
+  await expect.poll(() => lastCall(page, 'VoiceService.StopRecording')).toEqual([])
+  await page.keyboard.press('Escape')
+  await addVoice(page)
+  await expect(dialog(page).getByRole('radio', { name: /^Recording 1/ })).toBeChecked()
+})
+
+test('the microphone used last may have become the default one', async ({ page }) => {
+  await page.addInitScript(() => sessionStorage.setItem('mock-ui', JSON.stringify({ version: 1, layout: { microphone: 'array' } })))
+  await pocket(page)
+  await addVoice(page)
+  await dialog(page).getByRole('button', { name: /^Record/ }).click()
+  await expect(dialog(page).getByLabel('Microphone').locator('option:checked')).toHaveText('Microphone Array (Realtek Audio)')
 })
 
 test('a clip stops playing when the microphone opens', async ({ page }) => {

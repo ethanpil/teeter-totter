@@ -129,7 +129,7 @@
         <Icon name="warning" size={13} />
         <div>
           <p>{look.problem}</p>
-          {#if download}
+          {#if look.trouble === 'download' && download}
             <p>{#if download.state === 'waiting'}{noServer}{:else}Downloading, {download.total > 0 ? Math.floor((100 * download.done) / download.total) : 0} %{/if}</p>
           {:else if look.trouble === 'download'}
             <button type="button" class="btn btn-soft btn-sm" onclick={getFiles}><Icon name="download" size={12} />Download {bytes(look.missingBytes)}</button>
