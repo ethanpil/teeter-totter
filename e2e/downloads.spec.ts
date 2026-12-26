@@ -60,8 +60,10 @@ test('a stopped download goes on where it was, and the files can be removed', as
   const voiceFile = path.join(app.models, 'piper', filesOf(piper)[0].path)
   const arrived = fs.statSync(`${voiceFile}.part`).size
   expect(arrived).toBeGreaterThan(5e6)
+  const all = filesOf(piper).reduce((n, f) => n + f.bytes, 0) / 1e6
+  const megabytes = async () => Number(/\d+/.exec((await start.textContent())!)![0])
+  await expect.poll(megabytes, 'what has arrived is taken off').toBeLessThan(all - 4)
   const left = await start.textContent()
-  expect(Number(/\d+/.exec(left!)![0])).toBeLessThan(filesOf(piper).reduce((n, f) => n + f.bytes, 0) / 1e6 - 4)
 
   app.internet.rate = 0
   app.internet.hits = []

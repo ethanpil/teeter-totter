@@ -74,7 +74,7 @@ test('cancelling keeps the finished parts, and so does closing the app', async (
 
   await page.getByLabel('File name').fill('closed')
   await page.getByRole('button', { name: 'Generate', exact: true }).click()
-  await expect(player(page)).toContainText(/Generating part [3-9] of 36/, { timeout: 60_000 })
+  await expect(player(page)).toContainText(/Generating part [5-9] of 36/, { timeout: 60_000 })
   await close(page, app)
   expect(readWav(app.clip('closed.wav')).seconds).toBeGreaterThan(8)
   await app.start()
@@ -86,7 +86,7 @@ test('the finished parts survive a crash', async ({ page, app }) => {
   await write(page, Array(12).fill(text).join('\n\n'))
   await page.getByLabel('File name').fill('crashed')
   await page.getByRole('button', { name: 'Generate', exact: true }).click()
-  await expect(player(page)).toContainText(/Generating part [3-9] of 36/, { timeout: 60_000 })
+  await expect(player(page)).toContainText(/Generating part [5-9] of 36/, { timeout: 60_000 }) // four finished parts
   await page.goto('about:blank')
   await app.crash()
   expect(fs.existsSync(app.clip('crashed.wav'))).toBe(false)
