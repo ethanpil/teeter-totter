@@ -63,12 +63,15 @@ func TestValidate(t *testing.T) {
 		`language "fr" has no variant`: func(s *core.ModelSpec) {
 			s.Variants[0].Languages, s.Variants[1].Languages = []string{"en-US"}, []string{"en-US"}
 		},
-		"for cloning, which the model":     func(s *core.ModelSpec) { s.Files[0].Cloning = true },
-		"chunkMax must not be above":       func(s *core.ModelSpec) { s.Languages[1].ChunkMax = 301 },
-		`the voice "ann" does not speak`:   func(s *core.ModelSpec) { s.Languages[1].Voice = "ann" },
-		"only one can be recommended":      func(s *core.ModelSpec) { s.Variants[1].Recommended = true },
-		`type "slider"`:                    func(s *core.ModelSpec) { s.Controls[0].Type = "slider" },
-		"min must be below max":            func(s *core.ModelSpec) { s.Controls[0].Min = 2 },
+		"for cloning, which the model":   func(s *core.ModelSpec) { s.Files[0].Cloning = true },
+		"chunkMax must not be above":     func(s *core.ModelSpec) { s.Languages[1].ChunkMax = 301 },
+		`the voice "ann" does not speak`: func(s *core.ModelSpec) { s.Languages[1].Voice = "ann" },
+		"only one can be recommended":    func(s *core.ModelSpec) { s.Variants[1].Recommended = true },
+		`type "slider"`:                  func(s *core.ModelSpec) { s.Controls[0].Type = "slider" },
+		"min must be below max":          func(s *core.ModelSpec) { s.Controls[0].Min = 2 },
+		"the option 5 is listed twice": func(s *core.ModelSpec) {
+			s.Controls[1].Options = append(s.Controls[1].Options, core.Option{Value: 5, Label: "Slow"})
+		},
 		"default 9 is not a possible":      func(s *core.ModelSpec) { s.Controls[1].Default = 9 },
 		"step does not fit":                func(s *core.ModelSpec) { s.Controls[0].Step = 0 },
 		"shared can only be":               func(s *core.ModelSpec) { s.Controls[0].Shared = "pitch" },
@@ -98,6 +101,7 @@ func TestValidate(t *testing.T) {
 		"sha256 must be 64":                func(s *core.ModelSpec) { s.Files[0].SHA256 = "" },
 		"has no download address":          func(s *core.ModelSpec) { s.Files[0].Source = "" },
 		`there is no source "hub"`:         func(s *core.ModelSpec) { s.Files[0].Source = "hub" },
+		`"voices/bea.bin" "": only https`:  func(s *core.ModelSpec) { s.Files[3].URLs[0] = "" },
 		"only https":                       func(s *core.ModelSpec) { s.Files[3].URLs[0] = "http://example.org/bea" },
 		"not a path inside the repository": func(s *core.ModelSpec) { s.Files[0].Remote = "a/../../b" },
 		`mirror "a/b"`:                     func(s *core.ModelSpec) { s.Files[0].Mirror = "a/b" },

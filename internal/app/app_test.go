@@ -13,6 +13,7 @@ import (
 
 	"github.com/ethanpil/teeter-totter/internal/core"
 	"github.com/ethanpil/teeter-totter/internal/download"
+	"github.com/ethanpil/teeter-totter/internal/library"
 	"github.com/ethanpil/teeter-totter/internal/store"
 	"github.com/ethanpil/teeter-totter/internal/sysinfo"
 )
@@ -157,6 +158,41 @@ func TestChooseFolders(t *testing.T) {
 		if got, err := a.Settings.ChooseModelsFolder(move); err != nil || got.ModelsDir != shell.answer || a.catalog.ModelsDir() != shell.answer {
 			t.Error(move, got, err)
 		}
+	}
+	readOnly := t.TempDir()
+	if err := os.Chmod(readOnly, 0o500); err != nil {
+		t.Fatal(err)
+	}
+	refused := []string{blocked, readOnly}
+	if store.TryWriting(readOnly) == nil { // this user, or this system, may write everywhere
+		refused = refused[:1]
+	}
+	good = a.catalog.ModelsDir()
+	for _, shell.answer = range refused {
+		for _, move := range []bool{false, true} {
+			got, err := a.Settings.ChooseModelsFolder(move)
+			wantUserError(t, err, "Can't write to "+shell.answer)
+			if got.ModelsDir != good || a.catalog.ModelsDir() != good {
+				t.Error("a folder that cannot be written to was used:", move, got.ModelsDir)
+			}
+		}
+	}
+}
+
+func TestSaveCopyOfAClipWithoutExtension(t *testing.T) {
+	a, shell := newTestApp(t)
+	sound := filepath.Join(t.TempDir(), "sound")
+	write(t, sound, "x")
+	clip, err := a.library.Add(core.Clip{ID: library.NewID()}, sound, "hello")
+	if err != nil {
+		t.Fatal(err)
+	}
+	shell.answer = filepath.Join(t.TempDir(), "copy")
+	if to, err := a.History.SaveCopy(clip.ID); err != nil || to != shell.answer {
+		t.Error(to, err)
+	}
+	if _, err := os.Stat(shell.answer); err != nil {
+		t.Error(err)
 	}
 }
 

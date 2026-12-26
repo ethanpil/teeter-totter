@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io/fs"
 	"log/slog"
+	"os"
 	"path/filepath"
 	"slices"
 	"sync"
@@ -45,7 +46,7 @@ func Open(ctx context.Context, opt Options) (c *Catalog, refused []string, err e
 		opt.EngineExists = func(name string) bool { _, ok := core.EngineByName(name); return ok }
 	}
 	c = &Catalog{opt: opt, modelsDir: opt.ModelsDir, records: map[string]record{}}
-	if err := store.ReadJSON(opt.RecordFile, &c.records); err != nil {
+	if err := store.ReadJSON(opt.RecordFile, &c.records); err != nil || c.records == nil { // nil: the file says "null"
 		if !errors.Is(err, fs.ErrNotExist) {
 			slog.Warn("model files will be checked again", "error", err)
 		}
@@ -101,14 +102,32 @@ func (c *Catalog) ModelsDir() string {
 	return c.modelsDir
 }
 
-// SetModelsDir uses another folder and leaves the old one as it is. Call
-// Refresh afterwards to check what is in it.
-func (c *Catalog) SetModelsDir(dir string) {
+// SetModelsDir uses another folder and leaves the old one as it is. commit
+// should save the new setting. Call Refresh afterwards to check what is in the
+// folder.
+func (c *Catalog) SetModelsDir(dir string, commit func() error) error {
 	c.change.Lock()
 	defer c.change.Unlock()
+	if err := makeWritable(dir); err != nil {
+		return err
+	}
+	if err := commit(); err != nil {
+		return err
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.modelsDir = dir
+	return nil
+}
+
+// makeWritable creates a folder for models when needed, and refuses one that
+// cannot be written to.
+func makeWritable(dir string) error {
+	err := os.MkdirAll(dir, 0o755)
+	if err == nil {
+		err = store.TryWriting(dir)
+	}
+	return store.SaveError(err, dir)
 }
 
 func (c *Catalog) inModels(spec *core.ModelSpec, path string) string {

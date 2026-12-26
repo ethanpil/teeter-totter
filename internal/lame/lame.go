@@ -32,6 +32,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"unicode/utf16"
 	"unsafe"
 )
@@ -41,7 +42,7 @@ type Tags struct{ Title, Artist, Album, Comment string }
 
 // Options for NewWriter. Bitrate 0 means 128 kbps.
 type Options struct {
-	SampleRate int // of the sound: 8000 to 48000
+	SampleRate int // of the sound: 8000 to 96000
 	Bitrate    int // kbps, constant; one of Bitrates
 	Tags       Tags
 }
@@ -53,21 +54,24 @@ var Bitrates = []int{64, 96, 128, 160, 192, 256, 320}
 var mp3Rates = []int{8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000}
 
 // OutputRate is the sample rate of the MP3 for sound at rate in. LAME resamples
-// when they differ. Below 32 kHz MP3 stops at 160 kbps, so higher bitrates need a
-// higher rate.
+// when they differ. Below 16 kHz MP3 stops at 64 kbps and below 32 kHz at 160, so
+// higher bitrates need a higher rate, if possible a multiple of in.
 func OutputRate(in, kbps int) int {
-	if kbps > 160 && in < 32000 {
-		if in == 22050 || in == 11025 {
-			return 44100
-		}
+	lowest := in
+	switch {
+	case kbps > 160:
+		lowest = max(in, 32000)
+	case kbps > 64:
+		lowest = max(in, 16000)
+	}
+	fits := slices.DeleteFunc(slices.Clone(mp3Rates), func(r int) bool { return r < lowest })
+	if len(fits) == 0 {
 		return 48000
 	}
-	for _, r := range mp3Rates {
-		if r >= in {
-			return r
-		}
+	if i := slices.IndexFunc(fits, func(r int) bool { return r%in == 0 }); i >= 0 {
+		return fits[i]
 	}
-	return 48000
+	return fits[0]
 }
 
 const chunk = 1 << 14 // samples per cgo call
@@ -90,10 +94,11 @@ func NewWriter(w io.Writer, o Options) (*Writer, error) {
 	if o.Bitrate == 0 {
 		o.Bitrate = 128
 	}
-	if o.SampleRate < 8000 || o.SampleRate > 48000 {
+	if o.SampleRate < 8000 || o.SampleRate > 96000 {
 		return nil, fmt.Errorf("lame: unsupported sample rate %d", o.SampleRate)
 	}
-	g := C.tt_open(C.int(o.SampleRate), C.int(OutputRate(o.SampleRate, o.Bitrate)), C.int(o.Bitrate), 2)
+	rate := OutputRate(o.SampleRate, o.Bitrate)
+	g := C.tt_open(C.int(o.SampleRate), C.int(rate), C.int(o.Bitrate), 2)
 	if g == nil {
 		return nil, fmt.Errorf("lame: unsupported settings (%d Hz, %d kbps)", o.SampleRate, o.Bitrate)
 	}
@@ -101,7 +106,8 @@ func NewWriter(w io.Writer, o Options) (*Writer, error) {
 		C.lame_close(g)
 		return nil, fmt.Errorf("lame: %d kbps is not possible at %d Hz (LAME chose %d)", o.Bitrate, o.SampleRate, got)
 	}
-	e := &Writer{w: w, g: g, buf: make([]byte, chunk*5/4*3+7200)}
+	samples := chunk * rate / o.SampleRate // of the MP3, for one call
+	e := &Writer{w: w, g: g, buf: make([]byte, max(chunk, samples)*5/4+7200)}
 	if s, ok := w.(io.Seeker); ok {
 		e.base, e.err = s.Seek(0, io.SeekCurrent)
 	} else {

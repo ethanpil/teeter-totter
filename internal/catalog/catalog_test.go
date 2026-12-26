@@ -170,6 +170,26 @@ func TestDamagedAndChangedFiles(t *testing.T) {
 	}
 }
 
+func TestUnreadableFileDoesNotHideTheOthers(t *testing.T) {
+	l := newLab(t, nil)
+	l.put(l.opt.ModelsDir)
+	path := filepath.Join(l.opt.ModelsDir, "tiny", "full.onnx")
+	if err := os.Chmod(path, 0); err != nil {
+		t.Fatal(err)
+	}
+	if f, err := os.Open(path); err == nil {
+		f.Close()
+		t.Skip("this user, or this system, may read everything")
+	}
+	changed := 0
+	if err := l.Refresh(t.Context(), func(string) { changed++ }); !isUserError(err) || changed != 1 {
+		t.Error(changed, err)
+	}
+	if got := l.installed(); got != "small.onnx voices/ann.bin voices/bea.bin" {
+		t.Error(got)
+	}
+}
+
 func TestBundledFiles(t *testing.T) {
 	l := newLab(t, nil)
 	l.put(l.opt.BundledDir, "full.onnx", "voices/ann.bin")
@@ -464,12 +484,14 @@ func TestMoveOntoTheSameFiles(t *testing.T) {
 }
 
 func TestDamagedRecordFileIsNotFatal(t *testing.T) {
-	l := newLab(t, nil)
-	l.put(l.opt.ModelsDir)
-	os.WriteFile(l.opt.RecordFile, []byte("{"), 0o600)
-	l.reopen()
-	l.refresh()
-	if got := l.installed(); len(strings.Fields(got)) != 4 {
-		t.Error(got)
+	for _, damaged := range []string{"{", "null"} {
+		l := newLab(t, nil)
+		l.put(l.opt.ModelsDir)
+		os.WriteFile(l.opt.RecordFile, []byte(damaged), 0o600)
+		l.reopen()
+		l.refresh()
+		if got := l.installed(); len(strings.Fields(got)) != 4 {
+			t.Errorf("%s: %s", damaged, got)
+		}
 	}
 }

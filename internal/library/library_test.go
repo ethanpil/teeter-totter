@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/ethanpil/teeter-totter/internal/core"
+	"github.com/ethanpil/teeter-totter/internal/store"
 )
 
 func message(err error) string {
@@ -160,8 +161,8 @@ func TestDeleteAndDiscard(t *testing.T) {
 		t.Error("a finished clip was discarded")
 	}
 	os.Remove(b.Path) // deleting a clip whose file is gone must work
-	if err := l.Delete([]string{a.ID, b.ID}); err != nil {
-		t.Fatal(err)
+	if err := l.Delete([]string{NewID(), a.ID, b.ID}); !errors.Is(err, ErrNoClip) || !strings.Contains(message(err), "no longer") {
+		t.Error("a clip that is not there:", err)
 	}
 	if got := names(t, l); got != "" {
 		t.Error(got)
@@ -253,6 +254,76 @@ func TestFailedAddKeepsTheSound(t *testing.T) {
 	}
 }
 
+// TestSoundHeldByAnotherProgram has a virus scanner read the new file, which
+// Windows then neither moves nor removes.
+func TestSoundHeldByAnotherProgram(t *testing.T) {
+	held := errors.New("in use")
+	rename = func(string, string) error { return held }
+	remove = func(string) error { return held }
+	release := func() { rename, remove = store.Rename, os.Remove }
+	t.Cleanup(release)
+
+	l := Open(t.TempDir())
+	id := NewID()
+	work, err := l.WorkDir(id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	audio := filepath.Join(work, "clip.mp3")
+	write := func(path, text string) {
+		t.Helper()
+		if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	left := func(clip, original string, note bool) {
+		t.Helper()
+		if found, err := l.Unfinished("me"); err != nil || len(found) != 0 {
+			t.Error("a finished clip is to be saved again:", found, err)
+		}
+		got, _ := os.ReadFile(filepath.Join(l.Dir(), "one.mp3"))
+		kept, _ := os.ReadFile(audio)
+		if string(got) != clip || string(kept) != original || exists(filepath.Join(work, workFile)) != note {
+			t.Errorf("clip %q, original %q", got, kept)
+		}
+	}
+	write(audio, "sound")
+	if err := l.Note(Unfinished{Clip: core.Clip{ID: id}, Sound: "clip.mp3", Owner: "me"}); err != nil {
+		t.Fatal(err)
+	}
+	c, err := l.Add(core.Clip{ID: id}, audio, "one")
+	if err != nil || content(t, c.Path) != "sound" {
+		t.Fatal(c, err)
+	}
+	left("sound", "sound", true)
+	write(filepath.Join(work, "joined.mp3"), "newer")
+	if c, err = l.Update(c, filepath.Join(work, "joined.mp3")); err != nil {
+		t.Fatal(err)
+	}
+	left("newer", "sound", true)
+
+	release()
+	write(c.Path, "cut by somebody")
+	left("cut by somebody", "sound", true)
+	write(c.Path, "") // as Add leaves it when the app stops in the middle
+	left("sound", "", false)
+
+	write(audio, "sound")
+	if err := l.Note(Unfinished{Clip: core.Clip{ID: id}, Sound: "clip.mp3", Owner: "me"}); err != nil {
+		t.Fatal(err)
+	}
+	left("sound", "", false)
+
+	write(audio, "sound")
+	if err := l.Note(Unfinished{Clip: core.Clip{ID: id}, Sound: "clip.mp3", Owner: "me"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(c.Path); err != nil {
+		t.Fatal(err)
+	}
+	left("", "", false)
+}
+
 func TestReadyOnUnwritableFolder(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "file")
 	os.WriteFile(file, nil, 0o600)
@@ -311,6 +382,10 @@ func TestUnfinishedOfAnotherCopyIsLeftAlone(t *testing.T) {
 	if err := l.Note(Unfinished{Clip: core.Clip{ID: id}, Sound: "../../clip.wav", Owner: "portable"}); err != nil {
 		t.Fatal(err)
 	}
+	odd := NewID()
+	if err := l.Note(Unfinished{Clip: core.Clip{ID: odd}, Sound: "..", Owner: "portable"}); err != nil {
+		t.Fatal(err)
+	}
 	count := func(owner string) int {
 		found, err := l.Unfinished(owner)
 		if err != nil {
@@ -342,7 +417,7 @@ func TestReadOnlyFolderIsNamedAsTheCause(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { os.Chmod(l.dir, 0o755) })
-	if tryWriting(l.dir) == nil {
+	if store.TryWriting(l.dir) == nil {
 		t.Skip("this user, or this system, may write everywhere")
 	}
 	if _, err := l.Rename(c.ID, "two"); !strings.Contains(message(err), "Can't write to") {

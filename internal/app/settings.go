@@ -104,11 +104,7 @@ func (a *App) useModelsFolder(ctx context.Context, dir string, move bool) error 
 		return err
 	}
 	if !move {
-		if err := save(); err != nil {
-			return err
-		}
-		a.catalog.SetModelsDir(dir)
-		return nil
+		return a.catalog.SetModelsDir(dir, save)
 	}
 	left, err := a.catalog.MoveTo(ctx, dir, a.moveProgress(), save)
 	if len(left) > 0 {

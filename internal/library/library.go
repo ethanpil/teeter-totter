@@ -95,21 +95,13 @@ func (l *Library) Ready() error {
 	if err := l.prepare(); err != nil {
 		return store.SaveError(err, l.dir)
 	}
-	return store.SaveError(tryWriting(filepath.Join(l.dir, sideFolder)), l.dir)
-}
-
-func tryWriting(dir string) error {
-	probe, err := os.CreateTemp(dir, ".tmp-*")
-	if err != nil {
-		return err
-	}
-	return errors.Join(probe.Close(), os.Remove(probe.Name()))
+	return store.SaveError(store.TryWriting(filepath.Join(l.dir, sideFolder)), l.dir)
 }
 
 // refused explains why a file in the folder could not be changed: the folder is
 // read-only, or another program holds the file.
 func (l *Library) refused(err error) error {
-	if tryWriting(l.dir) != nil {
+	if store.TryWriting(l.dir) != nil {
 		return core.Userf(err, "Can't write to %s. Check its permissions.", l.dir)
 	}
 	return core.Userf(err, "The file may be in use. Close other apps and try again.")
@@ -215,14 +207,20 @@ func (l *Library) add(clip core.Clip, audio, name string) (core.Clip, error) {
 		clip.Created = time.Now().UnixMilli()
 	}
 	path := filepath.Join(l.dir, clip.Name)
-	if err = l.writeClip(clip); err == nil {
-		err = moveFile(audio, path)
+	if err := l.writeClip(clip); err != nil {
+		return clip, errors.Join(err, os.Remove(path))
 	}
-	if err != nil {
-		return clip, errors.Join(err, os.Remove(path), removeIfThere(filepath.Join(l.side(clip.ID), clipFile)))
+	if err := moveFile(audio, path); err != nil {
+		failed := removeIfThere(filepath.Join(l.side(clip.ID), clipFile))
+		if failed == nil { // else finishAdd needs the empty file
+			failed = os.Remove(path)
+		}
+		return clip, errors.Join(err, failed)
 	}
-	if err := removeIfThere(filepath.Join(l.side(clip.ID), workFile)); err != nil {
-		slog.Warn("working notes not removed", "error", err)
+	if !exists(audio) { // else the note is there to finish this later
+		if err := removeIfThere(filepath.Join(l.side(clip.ID), workFile)); err != nil {
+			slog.Warn("working notes not removed", "error", err)
+		}
 	}
 	return l.keep(clip), nil
 }
@@ -362,18 +360,16 @@ func (l *Library) Delete(ids []string) error {
 	for _, id := range ids {
 		e, err := l.find(id)
 		if err != nil {
-			return err
+			failed = append(failed, err)
+			continue
 		}
 		if err := l.delete(e.clip); err != nil {
-			failed = append(failed, err)
+			failed = append(failed, l.refused(err))
 			continue
 		}
 		delete(l.clips, id)
 	}
-	if len(failed) == 0 {
-		return nil
-	}
-	return l.refused(errors.Join(failed...))
+	return errors.Join(failed...)
 }
 
 func (l *Library) delete(c core.Clip) error {
@@ -562,15 +558,23 @@ func (l *Library) writeClip(c core.Clip) error {
 	return store.WriteJSON(filepath.Join(l.side(c.ID), clipFile), c)
 }
 
+// Changed by tests: only Windows refuses these for a file that another program reads.
+var rename, remove = store.Rename, os.Remove
+
+// moveFile counts as done when to is complete, even if from could not be removed.
 func moveFile(from, to string) error {
-	if store.Rename(from, to) == nil {
+	if rename(from, to) == nil {
 		return nil
 	}
-	// Another drive, or a file system that cannot rename: copy instead.
+	// Another drive, a file system that cannot rename, or a virus scanner that
+	// reads the new file: copy instead.
 	if err := store.CopyFile(context.Background(), from, to, nil); err != nil {
 		return err
 	}
-	return os.Remove(from)
+	if err := remove(from); err != nil {
+		slog.Warn("file is still there after it was copied", "error", err)
+	}
+	return nil
 }
 
 func removeIfThere(path string) error {

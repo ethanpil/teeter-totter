@@ -215,11 +215,7 @@ func possible(c *core.Control, v, def float64) float64 {
 
 func textOptions(spec *core.ModelSpec, req core.SynthRequest, s core.Settings) text.Options {
 	own := *spec
-	for _, id := range []string{sentencePause, sectionPause} {
-		if gap, ok := req.Settings[id]; ok {
-			own.Chunk.Gap = gap
-		}
-	}
+	own.Chunk.Gap = gap(spec, req.Settings)
 	if length, ok := req.Settings[sectionLength]; ok {
 		own.Chunk.Max = min(own.Chunk.Max, int(length))
 	}
@@ -228,6 +224,16 @@ func textOptions(spec *core.ModelSpec, req core.SynthRequest, s core.Settings) t
 		Tidy: req.Tidy, KeepTags: req.KeepTags, NoGaps: s.NoGaps, Pronunciations: s.Pronunciations,
 		FewSections: spec.DesignsVoice(req.Variant),
 	}
+}
+
+// gap is the silence between two sections, in seconds.
+func gap(spec *core.ModelSpec, settings map[string]float64) float64 {
+	for _, id := range []string{sectionPause, sentencePause} {
+		if gap, ok := settings[id]; ok {
+			return gap
+		}
+	}
+	return spec.Chunk.Gap
 }
 
 // speed is the value of the control that stands for the pace, 1 being normal.
@@ -312,11 +318,15 @@ func (p *plan) voices() []string {
 }
 
 func (p *plan) input(s text.Section, seed int64) core.Input {
-	return core.Input{
+	in := core.Input{
 		Spans: s.Spans, Language: p.req.Language, Voice: p.req.Voice, Speaker: p.req.Speaker,
 		Blend: p.req.Blend, Clone: p.clone, Instruction: p.req.Instruction, Settings: p.req.Settings, Seed: seed,
 		KeepSilence: p.settings.KeepSilence,
 	}
+	if !p.settings.NoGaps {
+		in.Gap = gap(p.spec, p.req.Settings)
+	}
+	return in
 }
 
 // describe lists everything that was passed to the model, for the Debug tab

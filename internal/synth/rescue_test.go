@@ -1,6 +1,7 @@
 package synth
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -65,6 +66,81 @@ func TestRescue(t *testing.T) {
 		if n := after.Rescue(); n != 0 {
 			t.Error("found again:", n)
 		}
+	}
+}
+
+// TestRescueOfAClipThatCouldNotBeSaved has the disk or the history folder refuse a
+// clip when all of it is spoken.
+func TestRescueOfAClipThatCouldNotBeSaved(t *testing.T) {
+	inTheWay := func(c *newClip) string { return filepath.Join(filepath.Dir(c.out.path), "clip.json") }
+	for name, refuse := range map[string]func(c *newClip) error{
+		"end of the file": func(c *newClip) error { return c.out.file.Close() },
+		"description":     func(c *newClip) error { return os.MkdirAll(filepath.Join(inTheWay(c), "x"), 0o755) },
+	} {
+		for _, format := range []string{"wav", "mp3"} {
+			t.Run(name+"/"+format, func(t *testing.T) {
+				l := newLab(t)
+				req := request("The first sentence is about this long. The second sentence is about this long.")
+				req.Format = format
+				p, err := l.newPlan(req)
+				if err != nil {
+					t.Fatal(err)
+				}
+				rec, err := l.open(t.Context(), p, newProgress(l.opt.Notify, core.JobUpdate{}), 0, false)
+				if err != nil {
+					t.Fatal(err)
+				}
+				c, err := rec.newClip(library.NewID())
+				if err != nil {
+					t.Fatal(err)
+				}
+				if err := errors.Join(c.addSections(t.Context()), refuse(c)); err != nil {
+					t.Fatal(err)
+				}
+				if made, err := c.save(nil); made != nil || err == nil {
+					t.Fatalf("%+v %v", made, err)
+				}
+				if err := os.RemoveAll(inTheWay(c)); err != nil {
+					t.Fatal(err)
+				}
+				if n := l.Rescue(); n != 1 {
+					t.Fatal(n, l.workFiles(c.clip.ID))
+				}
+				saved, err := l.lib.Get(c.clip.ID)
+				if err != nil || saved.Partial || len(saved.Sections) != 2 || !saved.Sections[1].CanRedo || saved.Trace == nil {
+					t.Errorf("%+v %v", saved, err)
+				}
+				near(t, "length", l.load(saved.Path).Seconds(), saved.Seconds, 0.2)
+			})
+		}
+	}
+}
+
+// TestRescueDuringTheFirstPart must not leave the working files on the disk.
+func TestRescueDuringTheFirstPart(t *testing.T) {
+	l := newLab(t)
+	id, err := l.Generate(request("Speak forever."))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 2000 {
+		if notes, err := l.lib.Unfinished(""); err != nil || len(notes) > 0 {
+			break
+		}
+		time.Sleep(time.Millisecond)
+	}
+	left := filepath.Join(t.TempDir(), "history")
+	if err := os.CopyFS(left, os.DirFS(l.lib.Dir())); err != nil {
+		t.Fatal(err)
+	}
+	l.Cancel(id)
+	l.end()
+	after := newLabIn(t, left)
+	if len(after.workFiles(id)) == 0 {
+		t.Fatal("nothing to clean up")
+	}
+	if n := after.Rescue(); n != 0 || after.workFiles(id) != nil {
+		t.Error(n, after.workFiles(id))
 	}
 }
 

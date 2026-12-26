@@ -218,9 +218,9 @@ func (s *Shelf) cloneOfTake(id string, level bool) (core.Clone, string, error) {
 	if _, err := s.findTake(id); err != nil {
 		return core.Clone{}, "", err
 	}
-	folder := "plain"
+	folder := plainFolder
 	if level {
-		folder = "level"
+		folder = levelFolder
 	}
 	c, err := prepared(id+"-"+folder, filepath.Join(s.take(id), folder), s.take(id), level)
 	return c, "Recording", err

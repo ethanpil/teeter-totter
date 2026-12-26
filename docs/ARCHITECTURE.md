@@ -38,14 +38,14 @@ Two fields of a model description say what it needs from the processor. `threads
 
 The variants of a model are normally the same thing in different sizes. A variant with `voiceDesign` does something else: it has no ready-made voices, and the instruction describes the voice and is required. Ask `ModelSpec.DesignsVoice` and not the capabilities of the model. `defaults` of a variant replaces the defaults of controls.
 
-A model that misreads digits sets `spellNumbers` in its catalog options. `internal/text/numbers` then writes numbers out in the language that is spoken. `misreadsNumbers` lists the languages where the text check warns about digits, because `numbers` cannot spell them.
+A model that misreads digits sets `spellNumbers` in its catalog options. `internal/text/numbers` then writes numbers out in the language that is spoken. `misreadsNumbers` lists the languages where the text check warns about digits, because `numbers` cannot spell them. A voice that was trained on letters instead of sounds has the option `letters`, and the text check warns about everything else that people would say.
 
 ## From click to clip
 
 1. The screen sends a `core.SynthRequest`.
 2. `text.Plan` parses markup, applies the pronunciation list, tidies the text, and splits at sentences into sections sized by `spec.chunk`.
 3. `synth` checks fit and disk space, loads the engine if needed (one model at a time), and calls `Speak` for each section.
-4. Audio is played as it arrives and written to section files. Sections are joined, encoded and saved to the history folder. Until then `unfinished.json` beside the section files names what is done, so that the next start can save it after a crash.
+4. Audio is played as it arrives and written to section files. Sections are joined, encoded and saved to the history folder. Until then `unfinished.json` beside the section files names what is done, so that the next start can save it after a crash, or when the finished clip could not be saved.
 5. `job` events carry progress. The clip keeps the request, the section times and seeds, so one section can be made again. The screen calls a section a **part**.
 
 ## Compare and presets

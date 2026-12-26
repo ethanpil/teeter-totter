@@ -81,8 +81,12 @@ func plausibleRate(r int) bool { return r >= 8000 && r <= 96000 }
 
 func (c *checker) optionalURL(where, address string) {
 	if address != "" {
-		c.want(isHTTPS(address), "%s %q: only https addresses are allowed", where, address)
+		c.url(where, address)
 	}
+}
+
+func (c *checker) url(where, address string) {
+	c.want(isHTTPS(address), "%s %q: only https addresses are allowed", where, address)
 }
 
 func isHTTPS(address string) bool {
@@ -148,6 +152,10 @@ func (c *checker) controls() {
 		case "toggle":
 		case "select":
 			c.want(len(x.Options) > 0, "control %q has no options", x.ID)
+			for i, o := range x.Options {
+				first := slices.IndexFunc(x.Options, func(p core.Option) bool { return p.Value == o.Value })
+				c.want(first == i, "control %q: the option %v is listed twice", x.ID, o.Value)
+			}
 		default:
 			c.add("control %q: type %q must be range, toggle or select", x.ID, x.Type)
 			continue
@@ -271,7 +279,7 @@ func (c *checker) origins(where string, f *core.File) {
 	c.want(f.Remote == "" || isRemotePath(f.Remote), "%s: remote %q is not a path inside the repository", where, f.Remote)
 	c.want(f.Mirror == "" || asset.MatchString(f.Mirror), "%s: mirror %q is not a usable file name", where, f.Mirror)
 	for _, u := range f.URLs {
-		c.optionalURL(where, u)
+		c.url(where, u)
 	}
 }
 

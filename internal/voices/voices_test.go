@@ -302,8 +302,14 @@ func TestDamagedFolders(t *testing.T) {
 	put(t, filepath.Join(s.voices, "a file"), "")
 	put(t, filepath.Join(s.voices, trash+"old", voiceFile), `{"name": "Old"}`)
 	put(t, filepath.Join(s.takes, "nothing", takeFile), `{}`)
-	put(t, filepath.Join(s.voices, "remains", cacheFolder, "model.bin"), "a voice")
-	put(t, filepath.Join(s.takes, "remains", "plain", modelFile), "RIFF")
+	remains, begun, more := newID(), newID(), newID()
+	put(t, filepath.Join(s.voices, remains, cacheFolder, "model.bin"), "a voice")
+	put(t, filepath.Join(s.takes, remains, plainFolder, modelFile), "RIFF")
+	put(t, filepath.Join(s.takes, begun, ".tmp-1"), "RIFF") // may be all there is of a recording
+	put(t, filepath.Join(s.voices, more, cacheFolder, "model.bin"), "a voice")
+	put(t, filepath.Join(s.voices, more, "anna.wav"), "RIFF")
+	put(t, filepath.Join(s.voices, "backup", "anna.wav"), "RIFF")
+	put(t, filepath.Join(s.voices, "voices", good.ID, "recording.wav"), "RIFF")
 	put(t, filepath.Join(s.takes, "mp3", "recording.mp3"), "ID3")
 	if got := names(t, s); !slices.Equal(got, []string{"Ann"}) {
 		t.Error(got)
@@ -322,8 +328,9 @@ func TestDamagedFolders(t *testing.T) {
 		t.Error(err)
 	}
 	for path, stays := range map[string]bool{
-		s.voice(trash + "old"): false, s.voice("remains"): false, s.take("remains"): false, s.take("nothing"): false,
-		s.voice("halfwritten"): true, s.voice("nameless"): true, s.voice("Not ours"): true, s.take("mp3"): true,
+		s.voice(trash + "old"): false, s.voice(remains): false, s.take(remains): false,
+		s.voice("halfwritten"): true, s.voice("nameless"): true, s.voice("Not ours"): true, s.take("mp3"): true, s.take("nothing"): true,
+		s.take(begun): true, s.voice(more): true, s.voice("backup"): true, s.voice("voices"): true,
 	} {
 		if exists(path) != stays {
 			t.Errorf("%s: want it there: %v", path, stays)

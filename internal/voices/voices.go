@@ -34,6 +34,8 @@ const (
 	voiceFile   = "voice.json"
 	modelFile   = "voice.wav"
 	cacheFolder = "cache"
+	plainFolder = "plain"     // of a take: what the models hear, as it is
+	levelFolder = "level"     // the same with its loudness evened out
 	trash       = ".deleted-" // folders that could not be removed at once
 
 	// MaxLength is the longest recording that can be opened.
@@ -53,24 +55,22 @@ type Shelf struct {
 
 // Open uses two folders, which need not exist yet.
 func Open(voices, takes string) *Shelf {
-	clean(voices, append([]string{voiceFile, modelFile}, originals...))
-	clean(takes, originals)
+	clean(voices)
+	clean(takes)
 	return &Shelf{voices: voices, takes: takes, skipped: map[string]bool{}}
 }
 
 // clean removes what is left of deleted voices or takes: folders that were set
-// aside, and those without any of the files in precious, where a model saved
-// something too late.
-func clean(dir string, precious []string) {
+// aside, and those where a model saved something too late. Everything else may be
+// somebody's recording.
+func clean(dir string) {
 	entries, err := os.ReadDir(dir)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		slog.Warn("deleted voices not looked for", "error", err)
 	}
 	for _, e := range entries {
 		path := filepath.Join(dir, e.Name())
-		empty := e.IsDir() && validID.MatchString(e.Name()) &&
-			!slices.ContainsFunc(precious, func(name string) bool { return !gone(filepath.Join(path, name)) })
-		if !empty && !strings.HasPrefix(e.Name(), trash) {
+		if !strings.HasPrefix(e.Name(), trash) && !(madeID.MatchString(e.Name()) && worthless(path)) {
 			continue
 		}
 		if err := os.RemoveAll(path); err != nil {
@@ -79,14 +79,17 @@ func clean(dir string, precious []string) {
 	}
 }
 
-// gone is not the opposite of exists: a file that cannot be looked at may be there.
-func gone(path string) bool {
-	_, err := os.Stat(path)
-	return errors.Is(err, fs.ErrNotExist)
+// worthless reports a folder that holds only what the app makes from a recording.
+func worthless(dir string) bool {
+	entries, err := os.ReadDir(dir)
+	return err == nil && !slices.ContainsFunc(entries, func(e os.DirEntry) bool {
+		return !e.IsDir() || !slices.Contains([]string{cacheFolder, plainFolder, levelFolder}, e.Name())
+	})
 }
 
 var (
 	validID       = regexp.MustCompile(`^[a-z0-9]{1,64}$`)
+	madeID        = regexp.MustCompile(`^[a-z2-7]{26}$`) // by newID
 	validLanguage = regexp.MustCompile(`^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$`)
 )
 

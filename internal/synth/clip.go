@@ -300,9 +300,11 @@ func (rec *recording) newClip(id string) (*newClip, error) {
 	if err != nil {
 		return nil, errors.Join(store.SaveError(err, dir), rec.r.opt.Library.Discard(id))
 	}
-	return &newClip{recording: rec, out: out, keep: p.settings.KeepSections, clip: core.Clip{
+	c := &newClip{recording: rec, out: out, keep: p.settings.KeepSections, clip: core.Clip{
 		ID: id, ModelName: p.spec.Name, VoiceName: p.voiceName, Group: p.group, Place: p.place, Request: p.req, Sections: []core.Section{},
-	}}, nil
+	}}
+	c.note(c.soFar())
+	return c, nil
 }
 
 func (p *plan) createFile(path string, rate int) (*soundFile, error) {
@@ -337,7 +339,7 @@ func (c *newClip) addSections(ctx context.Context) error {
 		if err := c.add(s, pcm, made); err != nil {
 			return store.SaveError(err, c.r.opt.Library.Dir())
 		}
-		c.note()
+		c.note(c.soFar())
 		c.live.silence(s.PauseAfter)
 	}
 	return nil
@@ -364,7 +366,8 @@ func (c *newClip) add(s text.Section, pcm []float32, made core.Section) error {
 }
 
 // save closes the file and puts it into the history. cause is why the work
-// ended early, or nil.
+// ended early, or nil. When something was spoken but cannot be saved, Rescue tries
+// again at the next start.
 func (c *newClip) save(cause error) (*core.Clip, error) {
 	made := c.trace.Sections[:len(c.clip.Sections)]
 	speech, spent := total(made)
@@ -374,23 +377,24 @@ func (c *newClip) save(cause error) (*core.Clip, error) {
 	if store.IsDiskFull(cause) { // the shorter clip matters more than the sections
 		c.dropSections()
 	}
-	closeErr := c.out.close()
-	if speech == 0 || closeErr != nil {
-		return nil, errors.Join(cause, store.SaveError(closeErr, c.r.opt.Library.Dir()), c.discard())
+	err := store.SaveError(c.out.close(), c.r.opt.Library.Dir())
+	if speech == 0 {
+		return nil, errors.Join(cause, err, c.r.opt.Library.Discard(c.clip.ID))
 	}
 	clip := c.clip
 	clip.Partial = cause != nil
 	clip.Seconds, clip.SpentSecs, clip.RTF = c.out.seconds(), spent, spent/speech
 	clip.PeakMemory, clip.Trace = c.trace.PeakMemory, &c.trace
-	added, err := c.r.opt.Library.Add(clip, c.out.path, c.p.name())
+	if err == nil {
+		clip, err = c.r.opt.Library.Add(clip, c.out.path, c.p.name())
+	}
 	if err != nil {
-		return nil, errors.Join(cause, err, c.discard())
+		c.note(clip)
+		return nil, errors.Join(cause, err)
 	}
 	c.r.learn(c.p, made)
-	return &added, cause
+	return &clip, cause
 }
-
-func (c *newClip) discard() error { return c.r.opt.Library.Discard(c.clip.ID) }
 
 func (c *newClip) dropSections() {
 	for i := range len(c.clip.Sections) + 1 { // the last one may be unfinished

@@ -114,7 +114,7 @@ func (s *HistoryService) SaveCopy(id string) (string, error) {
 		return "", err
 	}
 	ext := strings.ToLower(filepath.Ext(c.Name))
-	to, err := s.a.shell.SaveFile("Save a copy", c.Name, strings.ToUpper(ext[1:])+" file", "*"+ext)
+	to, err := s.a.shell.SaveFile("Save a copy", c.Name, strings.ToUpper(strings.TrimPrefix(ext, "."))+" file", "*"+ext)
 	if err != nil || to == "" {
 		return "", err
 	}

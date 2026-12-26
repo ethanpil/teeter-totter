@@ -40,7 +40,7 @@ func purity(pcm []float32, rate int) float64 {
 }
 
 func TestFiles(t *testing.T) {
-	for _, rate := range []int{16000, 22050, 23456, 24000, 44100, 48000} {
+	for _, rate := range []int{8000, 11025, 12000, 16000, 22050, 23456, 24000, 44100, 48000, 96000} {
 		for _, kbps := range Bitrates {
 			t.Run(fmt.Sprintf("%dHz_%dkbps", rate, kbps), func(t *testing.T) {
 				f, err := os.Create(filepath.Join(t.TempDir(), "Grüße.mp3"))
@@ -127,7 +127,7 @@ func TestEmptyClip(t *testing.T) {
 }
 
 func TestBadOptions(t *testing.T) {
-	for _, o := range []Options{{SampleRate: 0}, {SampleRate: 96000}, {SampleRate: 24000, Bitrate: 111}} {
+	for _, o := range []Options{{SampleRate: 0}, {SampleRate: 96001}, {SampleRate: 24000, Bitrate: 111}} {
 		if _, err := NewWriter(io.Discard, o); err == nil {
 			t.Errorf("%+v accepted", o)
 		}

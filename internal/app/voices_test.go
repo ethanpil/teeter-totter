@@ -146,7 +146,7 @@ func TestMicrophone(t *testing.T) {
 	}
 	wantUserError(t, a.Voices.Record("", "en"), "already running")
 	_, err = a.openPlayer(24000)
-	wantUserError(t, err, "while the microphone is on")
+	wantUserError(t, err, "Muted while recording")
 
 	player, err := a.sound.NewPlayer(sound.PlayerOptions{SampleRate: 24000}) // someone in the room
 	if err != nil {

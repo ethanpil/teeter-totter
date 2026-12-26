@@ -108,6 +108,15 @@ func IsFile(folder string) bool {
 	return err == nil && !info.IsDir()
 }
 
+// TryWriting makes a file in a folder and removes it again.
+func TryWriting(folder string) error {
+	probe, err := os.CreateTemp(folder, ".tmp-*")
+	if err != nil {
+		return err
+	}
+	return errors.Join(probe.Close(), os.Remove(probe.Name()))
+}
+
 // SaveError turns a failed write into a sentence for people: why it failed and
 // what to do. Whoever shows it says what could not be saved.
 func SaveError(err error, folder string) error {

@@ -239,7 +239,7 @@ func fillDisk(t *testing.T, dir, format string, keep bool) {
 	req := request(strings.Repeat("The first sentence is about this long. ", 2000))
 	req.Format = format
 	u := l.speak(req)
-	if u.State != core.JobFailed || !strings.Contains(u.Error, "not enough disk space") {
+	if u.State != core.JobFailed || !strings.Contains(u.Error, "is full") {
 		t.Fatalf("%+v", u)
 	}
 	if u.Clip == nil {
@@ -330,6 +330,42 @@ func TestSilentPart(t *testing.T) {
 	u := newLab(t).speak(request("The first sentence is about this long. The second one is a silent one here."))
 	if u.Clip == nil || len(u.Clip.Sections) != 2 || u.Clip.Sections[0].Incomplete || !u.Clip.Sections[1].Incomplete {
 		t.Errorf("%+v", u.Clip)
+	}
+}
+
+// TestRedoSpeaksTheSamePart has parts that say something else when they are taken
+// for a whole text: one that ends within a sentence, and pieces of one long word.
+func TestRedoSpeaksTheSamePart(t *testing.T) {
+	l := newLab(t)
+	const cut = "This sentence goes on for much longer than the model can take in one go and so it is cut somewhere"
+	clip := l.speak(request("Yes. " + cut + ". " + strings.Repeat("abcdefghi", 25) + " and more. Yes. The end is near now.")).Clip
+	old, err := l.lib.Get(clip.ID)
+	if err != nil || len(old.Sections) < 6 {
+		t.Fatalf("%+v %v", old.Sections, err)
+	}
+	redo := func(section int) (sent string) {
+		t.Helper()
+		if _, err := l.Redo(clip.ID, section, false); err != nil {
+			t.Fatal(err)
+		}
+		u := l.end()
+		if u.State != core.JobDone {
+			t.Fatalf("part %d: %+v", section+1, u)
+		}
+		for _, s := range u.Trace.Sections {
+			sent += s.Sent
+		}
+		return sent
+	}
+	for i, s := range old.Trace.Sections {
+		if got := redo(i); got != s.Sent {
+			t.Errorf("part %d: got %q, want %q", i+1, got, s.Sent)
+		}
+	}
+	// A word that became so long that the text is divided in other places.
+	l.settings.Pronunciations = []core.Pronunciation{{Word: "sentence", Say: strings.Repeat("sentence ", 12)}}
+	if got := redo(1); !strings.Contains(got, "sentence sentence") {
+		t.Errorf("without the pronunciation list: %q", got)
 	}
 }
 

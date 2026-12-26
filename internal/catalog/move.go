@@ -64,10 +64,7 @@ func (m *move) checkFolders() error {
 	if inside(m.from, m.to) || inside(m.to, m.from) {
 		return core.Userf(nil, "One folder can't be inside the other. Choose another folder.")
 	}
-	if err := os.MkdirAll(m.to, 0o755); err != nil {
-		return store.SaveError(err, m.to)
-	}
-	return nil
+	return makeWritable(m.to)
 }
 
 func (m *move) run(ctx context.Context) error {

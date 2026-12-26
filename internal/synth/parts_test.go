@@ -8,6 +8,7 @@ import (
 
 	"github.com/ethanpil/teeter-totter/internal/core"
 	"github.com/ethanpil/teeter-totter/internal/sound"
+	"github.com/ethanpil/teeter-totter/internal/text"
 )
 
 func TestTrimmer(t *testing.T) {
@@ -145,6 +146,22 @@ func TestTextOptions(t *testing.T) {
 	}
 	if spec.Chunk.Max != 300 || spec.Chunk.Gap != 0.3 {
 		t.Error("the description of the model changed")
+	}
+}
+
+func TestGapWithinASection(t *testing.T) {
+	spec := &core.ModelSpec{Chunk: core.Chunk{Gap: 0.3}}
+	for _, c := range []struct {
+		settings map[string]float64
+		noGaps   bool
+		want     float64
+	}{
+		{nil, false, 0.3}, {map[string]float64{sectionPause: 1}, false, 1}, {map[string]float64{sectionPause: 1}, true, 0}, {nil, true, 0},
+	} {
+		p := &plan{spec: spec, req: core.SynthRequest{Settings: c.settings}, settings: core.Settings{NoGaps: c.noGaps}}
+		if got := p.input(text.Section{}, 1).Gap; got != c.want {
+			t.Errorf("%+v: got %v", c, got)
+		}
 	}
 }
 

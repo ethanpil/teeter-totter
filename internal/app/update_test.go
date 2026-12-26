@@ -84,20 +84,27 @@ func TestCheckUpdate(t *testing.T) {
 	if u, err := updated.daily(t.Context()); err != nil || u.Available {
 		t.Error("the version that runs is offered", u, err)
 	}
+	final := newUpdateCheck(a.updates.file, "0.0.9")
+	final.api = server.URL
+	for range 2 {
+		if u, err := final.daily(t.Context()); err != nil || u.Available || asked != 3 {
+			t.Error("a test version is offered to somebody who uses none, or asked every time", u, err, asked)
+		}
+	}
 	if err := store.WriteJSON(a.updates.file, lastAnswer{Asked: time.Now().Add(-25 * time.Hour), Newest: want}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := a.System.CheckUpdate(t.Context()); err != nil || asked != 3 {
+	if _, err := a.System.CheckUpdate(t.Context()); err != nil || asked != 4 {
 		t.Error("not asked again the next day", err, asked)
 	}
 
 	own := newUpdateCheck(filepath.Join(t.TempDir(), "u.json"), "dev")
 	own.api = server.URL
-	if u, err := own.daily(t.Context()); err != nil || u.Available || asked != 3 {
+	if u, err := own.daily(t.Context()); err != nil || u.Available || asked != 4 {
 		t.Error("a copy built from source asked", u, err)
 	}
 	want.Available, want.Unknown = false, true
-	if u, err := own.now(t.Context()); err != nil || u != want || asked != 4 {
+	if u, err := own.now(t.Context()); err != nil || u != want || asked != 5 {
 		t.Error("the button on a copy built from source", u, err, asked)
 	}
 }

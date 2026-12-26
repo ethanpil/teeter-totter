@@ -146,22 +146,21 @@ func (c *Catalog) Refresh(ctx context.Context, changed func(model string)) error
 }
 
 // verify checks the unchecked files of one model in one place and counts the
-// good ones.
+// good ones. A file that cannot be read does not keep it from the others.
 func (c *Catalog) verify(ctx context.Context, spec *core.ModelSpec, place func(*core.ModelSpec, string) string) (good int, err error) {
+	var failed []error
 	for _, f := range spec.Files {
 		path := place(spec, f.Path)
 		if c.look(path, f) != unchecked {
 			continue
 		}
 		ok, err := c.check(ctx, path, f)
-		if err != nil {
-			return good, err
-		}
 		if ok {
 			good++
 		}
+		failed = append(failed, err)
 	}
-	return good, nil
+	return good, errors.Join(failed...)
 }
 
 type diskFile struct {

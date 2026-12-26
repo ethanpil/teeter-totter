@@ -74,7 +74,9 @@ func (u *updateCheck) daily(ctx context.Context) (Update, error) {
 	if err := store.ReadJSON(u.file, &last); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		slog.Warn("last update check forgotten", "error", err)
 	}
-	if age := time.Since(last.Asked); age < 0 || age >= updateEvery {
+	// The answer may be from a test version that used the same data folder.
+	wrong := isBeta(last.Newest.Version) && !isBeta(u.version)
+	if age := time.Since(last.Asked); age < 0 || age >= updateEvery || wrong {
 		return u.ask(ctx)
 	}
 	return u.compare(last.Newest), nil

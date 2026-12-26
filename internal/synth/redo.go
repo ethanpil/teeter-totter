@@ -15,6 +15,7 @@ import (
 	"github.com/ethanpil/teeter-totter/internal/library"
 	"github.com/ethanpil/teeter-totter/internal/sound"
 	"github.com/ethanpil/teeter-totter/internal/store"
+	"github.com/ethanpil/teeter-totter/internal/text"
 	"github.com/ethanpil/teeter-totter/internal/voices"
 )
 
@@ -32,10 +33,7 @@ func (r *Runner) Redo(clipID string, section int, newSeed bool) (string, error) 
 	if section < 0 || section >= len(clip.Sections) || slices.ContainsFunc(clip.Sections, func(s core.Section) bool { return !s.CanRedo }) {
 		return "", core.Userf(nil, "This clip's parts weren't saved. Generate the clip again.")
 	}
-	req := clip.Request
-	req.Text = clip.Sections[section].Text
-	req.Filename = strings.TrimSuffix(clip.Name, filepath.Ext(clip.Name)) // the title inside the file
-	p, err := r.newPlan(req)
+	p, err := r.planAgain(clip, section)
 	if errors.Is(err, voices.ErrNoVoice) {
 		return "", core.Userf(err, "%s was deleted. Generate a new clip with another voice.", clip.VoiceName)
 	}
@@ -59,6 +57,39 @@ func (r *Runner) Redo(clipID string, section int, newSeed bool) (string, error) 
 		}
 		return made, trace, err
 	})
+}
+
+// planAgain plans one section of a clip. The whole text is planned, because the
+// words around a section decide how it begins and ends, and because the parts of a
+// very long word have the same source.
+func (r *Runner) planAgain(clip core.Clip, section int) (*plan, error) {
+	req := clip.Request
+	req.Filename = strings.TrimSuffix(clip.Name, filepath.Ext(clip.Name)) // the title inside the file
+	p, err := r.newPlan(req)
+	if err != nil {
+		return nil, err
+	}
+	source := clip.Sections[section].Text
+	same := 0 // sections before this one with the same source
+	for _, s := range clip.Sections[:section] {
+		if s.Text == source {
+			same++
+		}
+	}
+	for _, s := range p.sections {
+		if s.Source != source {
+			continue
+		}
+		if same == 0 {
+			p.sections = []text.Section{s}
+			return p, nil
+		}
+		same--
+	}
+	// The text is divided differently now, for example because the pronunciation
+	// list has changed.
+	req.Text = source
+	return r.newPlan(req)
 }
 
 // remake speaks the section and builds the file again from the kept sections.
@@ -106,7 +137,7 @@ func (rec *recording) speakAll(ctx context.Context, seed int64) ([]float32, erro
 	return all, nil
 }
 
-func (rec *recording) replace(ctx context.Context, old *core.Clip, section int, seed int64, pcm []float32) (clip *core.Clip, err error) {
+func (rec *recording) replace(ctx context.Context, old *core.Clip, section int, seed int64, pcm []float32) (*core.Clip, error) {
 	lib := rec.r.opt.Library
 	files := make([]string, len(old.Sections))
 	for i := range files {
@@ -120,7 +151,7 @@ func (rec *recording) replace(ctx context.Context, old *core.Clip, section int, 
 	kept, fresh := files[section], filepath.Join(dir, "redo.wav")
 	files[section] = fresh
 	target := filepath.Join(dir, "joined."+rec.p.req.Format)
-	defer func() { err = errors.Join(err, removeAll(fresh, target)) }()
+	defer removeAll(fresh, target)
 	if err := writeWAV(fresh, rate, sound.Resample(pcm, rec.rate, rate)); err != nil {
 		return nil, err
 	}
@@ -213,14 +244,13 @@ func sameContent(a, b string) (bool, error) {
 	return bytes.Equal(one, other), err
 }
 
-func removeAll(paths ...string) error {
-	var failed []error
+// removeAll removes files that the next redo would write over anyway.
+func removeAll(paths ...string) {
 	for _, p := range paths {
 		if err := os.Remove(p); err != nil && !errors.Is(err, fs.ErrNotExist) {
-			failed = append(failed, err)
+			slog.Warn("working file not removed", "error", err)
 		}
 	}
-	return errors.Join(failed...)
 }
 
 // replaceTrace returns a copy of the clip's trace with the new section in it.
