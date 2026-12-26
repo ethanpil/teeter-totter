@@ -32,7 +32,15 @@ type tidier struct {
 	spoken   bool // it was written by say
 	dateEnd  int  // where the last date written in numbers ended
 	manyEnd  int  // where the last decade, such as "the 60s", ended
+	verseEnd int  // where the last verse, such as "John 3:16", ended
+	monthDue int  // where the second month of a range such as "Jan–Mar" starts
 	shout    int  // words in capitals before this position are shouted
+
+	joined     int // where the next number of an amount such as "10x15 cm" starts
+	joinedFrom int // where that amount begins
+	quotes     int // quotation marks before quotesTo, without those that mean inches
+	quotesTo   int
+	inchEnd    int // where the last size such as `27"` ended
 }
 
 // say writes words in place of what is read, kept apart from their neighbours.
@@ -97,7 +105,7 @@ func (t *tidier) step() {
 		return
 	}
 	switch {
-	case isASCIILetter(c):
+	case isASCIILetter(c), c >= utf8.RuneSelf && startsWord(firstRune(t.s[t.i:])):
 		t.word()
 	case isDigit(c):
 		t.number()
@@ -111,6 +119,12 @@ func (t *tidier) step() {
 	default:
 		t.symbol()
 	}
+}
+
+// startsWord reports letters outside ASCII that begin a word, as in "École", and
+// are not symbols such as π.
+func startsWord(r rune) bool {
+	return unicode.IsLetter(r) && !isUnspaced(r) && symbolWords[r] == "" && !unicode.Is(unicode.Greek, r)
 }
 
 // wordEnd returns the end of the word that starts at i. Apostrophes inside a
@@ -130,8 +144,15 @@ func wordEnd(s string, i int) int {
 // wordBefore returns the word that ends at or just before i.
 func wordBefore(s string, i int) string {
 	s = strings.TrimRight(s[:i], " ")
-	from := strings.LastIndexFunc(s, func(r rune) bool { return !unicode.IsLetter(r) && r != '\'' }) + 1
-	return s[min(from, len(s)):]
+	from := len(s)
+	for from > 0 {
+		r, n := utf8.DecodeLastRuneInString(s[:from])
+		if !unicode.IsLetter(r) && r != '\'' {
+			break
+		}
+		from -= n
+	}
+	return s[from:]
 }
 
 // wordAfterSpace returns the word that follows a space at j, or "".

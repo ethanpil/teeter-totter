@@ -124,9 +124,9 @@ func (p *planner) split(whole rendered, lineStart bool, mark string) []rendered 
 		}
 		parts := max(2, math.Ceil(left/(0.8*float64(p.max))))
 		ideal := int(float64(e.to-e.from) / parts)
-		cut := bestCut(p.shade, extent{e.from, min(e.to, e.from+4*ideal)}, ideal)
+		cut := p.bestCut(extent{e.from, min(e.to, e.from+4*ideal)}, ideal)
 		if cut == 0 {
-			cut = bestCut(p.shade, e, ideal)
+			cut = p.bestCut(e, ideal)
 		}
 		if cut == 0 {
 			break
@@ -145,7 +145,7 @@ func (p *planner) appendFitting(out []rendered, r rendered, lineStart bool, mark
 		return out
 	case r.chars <= p.max:
 		return append(out, r)
-	case bestCut(p.shade, r.extent, (r.to-r.from)/2) > 0:
+	case p.bestCut(r.extent, (r.to-r.from)/2) > 0:
 		return append(out, p.split(r, lineStart, mark)...)
 	}
 	return append(out, hardSplit(r, p.max)...)
@@ -153,15 +153,20 @@ func (p *planner) appendFitting(out []rendered, r rendered, lineStart bool, mark
 
 // bestCut finds a place near from+ideal to cut a sentence: after a sentence
 // mark or semicolon, else a comma, else between words. 0 means there is none.
-func bestCut(s string, e extent, ideal int) int {
+func (p *planner) bestCut(e extent, ideal int) int {
 	const kinds = 5
+	s := p.shade
 	var best [kinds]int
 	want := e.from + ideal
 	better := func(cut, old int) bool { return old == 0 || abs(cut-want) < abs(old-want) }
 	before := rune(0)
 	for i := e.from; i < e.to; {
 		r, n := utf8.DecodeRuneInString(s[i:e.to])
-		if kind := cutKind(before, r, s[i+n:e.to]); kind >= 0 && i > e.from && better(i, best[kind]) {
+		kind := cutKind(before, r, s[i+n:e.to])
+		if kind == 0 && before == '.' && !strings.HasSuffix(s[e.from:i], "..") && p.lang.isAbbreviation(s[:i-1], e.from, strings.TrimLeftFunc(s[i:e.to], isBlank)) {
+			kind = kinds - 1
+		}
+		if kind >= 0 && i > e.from && better(i, best[kind]) {
 			best[kind] = i
 		}
 		before = r
@@ -196,7 +201,7 @@ func cutKind(before, r rune, rest string) int {
 		case isCloser(before) || isOpener(next):
 			return 2
 		case unicode.IsDigit(before) || unicode.IsDigit(next): // "5 km", "March 5"
-			return 4
+			return 4 // also for "Dr. Smith", see bestCut
 		}
 		return 3
 	case isUnspaced(before) && !unicode.IsMark(r) && !isPause(r) && !isCloser(r) && !endsSentence(r):

@@ -195,17 +195,23 @@ func TestRequests(t *testing.T) {
 	if pcm, _, err := speak(func(in *core.Input) { in.Voice = "ff_siwis" }); err != nil || len(pcm) < 24000 {
 		t.Errorf("French voice in English: %d samples, %v", len(pcm), err)
 	}
-	long := func(limit float64) core.Trace {
-		_, trace, err := speak(func(in *core.Input) {
+	long := func(limit, gap float64) (int, core.Trace) {
+		pcm, trace, err := speak(func(in *core.Input) {
 			in.Spans = []core.Span{{Text: strings.Repeat("Hello there, my friend. ", 6)}}
-			in.Settings["part_length"] = limit
+			in.Settings["part_length"], in.Gap = limit, gap
 		})
 		if err != nil {
 			t.Fatal(err)
 		}
-		return trace
+		return len(pcm), trace
 	}
-	if one, many := long(510), long(50); strings.Contains(one.Phonemes, "\n") || strings.Count(many.Phonemes, "\n") < 2 {
+	_, one := long(510, 0)
+	without, many := long(50, 0)
+	cuts := strings.Count(many.Phonemes, "\n")
+	if strings.Contains(one.Phonemes, "\n") || cuts < 2 {
 		t.Errorf("parts: got %q and %q", one.Phonemes, many.Phonemes)
+	}
+	if with, _ := long(50, 0.5); with != without+cuts*12000 {
+		t.Errorf("%d cuts with half a second each: %d samples, and %d without", cuts, with, without)
 	}
 }

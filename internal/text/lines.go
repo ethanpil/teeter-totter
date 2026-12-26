@@ -55,7 +55,7 @@ func (l language) block(shade string, all extent) []piece {
 	for _, paragraph := range paragraphs(shade, all) {
 		for _, line := range joinWrapped(shade, paragraph) {
 			for at := line.from; at < line.to; {
-				end := at + l.sentenceEnd(shade[at:line.to])
+				end := line.from + l.sentenceEnd(shade[line.from:line.to], at-line.from)
 				p := piece{extent: extent{at, end}, lineStart: at == line.from, end: endSentence}
 				at = end + blanks(shade[end:line.to])
 				if at == line.to {

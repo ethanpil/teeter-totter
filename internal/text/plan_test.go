@@ -4,6 +4,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 	"unicode/utf16"
 	"unicode/utf8"
 
@@ -163,6 +164,17 @@ func TestPlanCutsAtClauses(t *testing.T) {
 	}
 }
 
+func TestPlanDoesNotCutBehindShortForms(t *testing.T) {
+	long := "When the whole family came together after the winter they had, for reasons that nobody could explain, decided to invite "
+	for _, name := range []string{"Dr. Smith", "Mr. Bennet", "the U.S. government", "No. 5"} {
+		for _, s := range Plan(long+name+" from the university hospital in the town where everything had begun so many years ago.", testOptions()) {
+			if text := s.Text(); !strings.HasSuffix(text, ",") && !strings.HasSuffix(text, "ago.") {
+				t.Errorf("cut behind %q", text)
+			}
+		}
+	}
+}
+
 func TestPlanSource(t *testing.T) {
 	src := "😀 First sentence, which is long enough to stand on its own here.\r\n\r\nSecond “part” [pause 1s] with é and 你好 at the end."
 	units := utf16.Encode([]rune(src))
@@ -175,6 +187,16 @@ func TestPlanSource(t *testing.T) {
 			t.Errorf("sections overlap at %d", s.Start)
 		}
 		last = s.End
+	}
+}
+
+func TestLongTextIsQuick(t *testing.T) {
+	for _, s := range []string{"![picture](data:image/png;base64," + strings.Repeat("iVBORw0KGgo/AAAA+NSUhEUgA", 6000) + ")", strings.Repeat("1,2,", 40_000), strings.Repeat("a. ", 27_000)} {
+		start := time.Now()
+		Plan(s, testOptions())
+		if d := time.Since(start); d > 5*time.Second {
+			t.Errorf("%.40q: %v", s, d)
+		}
 	}
 }
 
@@ -224,6 +246,62 @@ func TestPronunciations(t *testing.T) {
 	o.Spec.Capabilities.Phonemes = false
 	if got := Preview(Plan("A GIF file.", o)); got != "A jif file." {
 		t.Errorf("without phonemes: got %q", got)
+	}
+}
+
+// A word with a pronunciation must not change how its neighbours are read.
+func TestPronunciationsKeepTheirNeighbours(t *testing.T) {
+	listed := testOptions()
+	listed.Pronunciations = []core.Pronunciation{{Word: "Siobhan", Say: "shiv-awn"}, {Word: "24/7", Say: "all day"}}
+	raw := listed
+	raw.Tidy = false
+	french := listed
+	french.Language = "fr"
+	for _, c := range []struct {
+		src  string
+		o    Options
+		want string
+	}{
+		{"Ask Dr. Siobhan Murphy about it.", listed, "Ask Doctor shiv-awn Murphy about it."},
+		{"We met St. Siobhan there.", listed, "We met Saint shiv-awn there."},
+		{"At 5 p.m. Siobhan left.", listed, "At five PM shiv-awn left."},
+		{"Siobhan II is open 24/7, 5 km away.", listed, "shiv-awn two is open all day, five kilometers away."},
+		{"SIOBHAN SAID NO", listed, "shiv-awn said no."},
+		{"Qq and qq met **Siobhan**.", listed, "Qq and qq met shiv-awn."},
+		{"Dr. Siobhan, *ok*", raw, "Dr. shiv-awn, *ok*"},
+		{"Bonjour *Siobhan* !", french, "Bonjour shiv-awn!"},
+	} {
+		if got := Preview(Plan(c.src, c.o)); got != c.want {
+			t.Errorf("%q: got %q, want %q", c.src, got, c.want)
+		}
+	}
+	want := []core.Span{{Text: "Ask Doctor "}, {IPA: "ʃɪˈvɔːn", Word: "Siobhan"}, {Text: " now."}}
+	if got := Plan("Ask Dr. [Siobhan](/ʃɪˈvɔːn/) now.", testOptions()); !reflect.DeepEqual(got[0].Spans, want) {
+		t.Errorf("typed: got %+v, want %+v", got[0].Spans, want)
+	}
+}
+
+func TestPhoneticEndings(t *testing.T) {
+	o := testOptions()
+	o.Pronunciations = []core.Pronunciation{{Word: "Yosemite", IPA: "joʊˈsɛmɪti"}, {Word: "cache", IPA: "kæʃ"}}
+	french := o
+	french.Language = "fr"
+	for _, c := range []struct {
+		src       string
+		o         Options
+		word, ipa string
+	}{
+		{"[Wayne](/wˈeɪn/)'s car", o, "Wayne's", "wˈeɪnz"},
+		{"[GIF](/dʒɪf/)s here", o, "GIFs", "dʒɪfs"},
+		{"[GIF](/dʒɪf/) stays", o, "GIF", "dʒɪf"},
+		{"[GIF](/dʒɪf/)super", o, "GIF", "dʒɪf"},
+		{"Yosemite’s cliffs", o, "Yosemite's", "joʊˈsɛmɪtiz"},
+		{"cache's size", o, "cache's", "kæʃɪz"},
+		{"[Wayne](/wˈeɪn/)'s", french, "Wayne", "wˈeɪn"},
+	} {
+		if got := Plan(c.src, c.o)[0].Spans[0]; got.Word != c.word || got.IPA != c.ipa {
+			t.Errorf("%q: got %+v, want %s as %s", c.src, got, c.word, c.ipa)
+		}
 	}
 }
 

@@ -95,7 +95,7 @@ func speakable(s string) bool {
 
 // unsupported returns the letters, each once, of scripts that none of the languages
 // of the model has.
-func unsupported(_ *core.ModelSpec, _, s string) []rune {
+func unsupported(_ *core.ModelSpec, _ core.Choice, s string) []rune {
 	var out []rune
 	seen := map[rune]bool{}
 	for _, r := range s {

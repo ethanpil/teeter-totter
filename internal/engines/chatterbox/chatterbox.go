@@ -178,6 +178,6 @@ func (e *engine) preset(id string) (voice, error) {
 }
 
 // unsupported returns the letters, each once, that the model never learned.
-func unsupported(_ *core.ModelSpec, _, text string) []rune { return []rune(foreign(text)) }
+func unsupported(_ *core.ModelSpec, _ core.Choice, text string) []rune { return []rune(foreign(text)) }
 
 func (t text) speakable() bool { return t.tags > 0 || strings.ContainsFunc(t.words, readable) }

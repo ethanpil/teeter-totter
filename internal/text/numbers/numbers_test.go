@@ -94,6 +94,11 @@ func TestFrench(t *testing.T) {
 		{"du 1 au 15 août, la saison 2023/24", "du premier au quinze août, la saison deux mille vingt-trois vingt-quatre"},
 		{"12,50 €/m², 5,4 l/100 km, 7,5/10", "douze euros cinquante par mètre carré, cinq virgule quatre litres par cent kilomètres, sept virgule cinq sur dix"},
 		{"1/4 l, 1/2 cuillère, 1m85", "un quart de litre, une demi cuillère, un mètre quatre-vingt-cinq"},
+		{"le 1/4 d'heure, le 1/2 litre, au 1/3 du total", "le un quart d'heure, le un demi litre, au un tiers du total"},
+		{"le 1/4 à 14h, du 1/2 au 1/4, le 3/5 des amis", "le premier avril à quatorze heures, du premier février au premier avril, le trois mai des amis"},
+		{"3.14 est le nombre pi, Chanel nº5", "trois point quatorze est le nombre pi, Chanel numéro cinq"},
+		{"le 1/2 s'est tenu, la v3 s'exécute, 3 s", "le premier février s'est tenu, la v trois s'exécute, trois secondes"},
+		{"14.30 : départ du train", "quatorze heures trente : départ du train"},
 	})
 }
 
@@ -113,6 +118,11 @@ func TestGerman(t *testing.T) {
 		{"14:30 Uhr, um 8:05, 14.30 Uhr, 1 Uhr", "vierzehn Uhr dreißig, um acht Uhr fünf, vierzehn Uhr dreißig, ein Uhr"},
 		{"die 90er Jahre, 1980er", "die neunziger Jahre, neunzehnhundertachtziger"},
 		{"3:2, 10-12 Tage, -5 Grad", "drei zu zwei, zehn bis zwölf Tage, minus fünf Grad"},
+		{"100 − 1, 100−1, 5 € − 3 €", "einhundert minus eins, einhundert minus eins, fünf Euro minus drei Euro"}, // U+2212
+		{"Das Ergebnis von 5 − 3 ist 2.", "Das Ergebnis von fünf minus drei ist zwei."},
+		{"−5 Grad, bis −10 °C, 10^−3", "minus fünf Grad, bis minus zehn Grad, zehn hoch minus drei"},
+		{"Er kam − wie immer − zu spät, x−y, x−1", "Er kam - wie immer - zu spät, x-y, x minus eins"},
+		{"Es stand 5 - 3, nach 100 - 200 Tagen", "Es stand fünf zu drei, nach einhundert bis zweihundert Tagen"},
 		{"0170 1234567", "null eins sieben null, eins zwei drei vier fünf sechs sieben"},
 		{"Version 1.2.3", "Version eins Punkt zwei Punkt drei"},
 		{"192.168.0.10, 1,2,3", "einhundertzweiundneunzig Punkt einhundertachtundsechzig Punkt null Punkt zehn, eins, zwei, drei"},
@@ -134,6 +144,12 @@ func TestGerman(t *testing.T) {
 		{"30 Min. backen, 1/2 l, 2 1/2 Stunden, 100%ig", "dreißig Minuten backen, ein halb Liter, zwei einhalb Stunden, einhundertprozentig"},
 		{"ISBN 978-3-446-20000-5, 10 cm x 20 cm", "ISBN neun sieben acht, drei, vier vier sechs, zwei null null null null, fünf, zehn Zentimeter mal zwanzig Zentimeter"},
 		{"(030) 12 34 56 78, 1500 €, 9,58 s", "(null drei null) zwölf, vierunddreißig, sechsundfünfzig, achtundsiebzig, fünfzehnhundert Euro, neun Komma fünf acht Sekunden"},
+		{"bis 1/3 der Menge, ab 1/4 Tasse, am 1/2, am 1.2. der Chef", "bis ein Drittel der Menge, ab ein Viertel Tasse, am ersten Februar, am ersten Februar der Chef"},
+		{"3.50 war zu viel", "drei Punkt fünfzig war zu viel"},
+		{"3.50 Uhr", "drei Uhr fünfzig"},
+		{"9.00 Begrüßung\n8.30 Frühstück", "neun Uhr Begrüßung\nacht Uhr dreißig Frühstück"},
+		{"Ab 1/4 Abendkurse, am 1/4 der Kurs", "Ab ersten April Abendkurse, am ersten April der Kurs"},
+		{"Klassen 5-10 = 5 €, 10-5=5", "Klassen fünf bis zehn gleich fünf Euro, zehn minus fünf gleich fünf"},
 	})
 }
 
@@ -158,6 +174,9 @@ func TestSpanish(t *testing.T) {
 		{"912 345 678, 300 000 000 de euros", "nueve uno dos, tres cuatro cinco, seis siete ocho, trescientos millones de euros"},
 		{"$1,250.50, $1,200, 1,599 €", "mil doscientos cincuenta dólares con cincuenta centavos, mil doscientos dólares, uno coma cinco nueve nueve euros"},
 		{"Ley 39/2015, a la 1, 1/2 taza, 3x al día", "Ley treinta y nueve dos mil quince, a la una, media taza, tres veces al día"},
+		{"3.14 es el número pi, nº5, 5ºB", "tres punto catorce es el número pi, número cinco, cinco ºB"},
+		{"el 1/3 de la población, el 1/3 a las 5, el 1/3 de 2024", "el un tercio de la población, el uno de marzo a las cinco, el uno de marzo de dos mil veinticuatro"},
+		{"el 3/4 de las 10 a las 12", "el tres de abril de las diez a las doce"},
 	})
 }
 
@@ -179,6 +198,8 @@ func TestItalian(t *testing.T) {
 		{"dal 1 al 15 agosto, dall'1 all'8 marzo", "dal primo al quindici agosto, dall'uno all'otto marzo"},
 		{"1 ora, 1h30, la 1a volta, Via Roma 1a", "un'ora, una e trenta, la prima volta, Via Roma uno a"},
 		{"tel. 333 1234567, 10 000 000 €", "tel. tre tre tre, uno due tre quattro cinque sei sette, dieci milioni di euro"},
+		{"3.50 è troppo, il 1/3 della torta, il 1/3 al mare", "tre punto cinquanta è troppo, il un terzo della torta, il primo marzo al mare"},
+		{"9.30 Registrazione, il 2/3 di sera, dal 1/3 del prossimo anno", "nove e trenta Registrazione, il due marzo di sera, dal primo marzo del prossimo anno"},
 	})
 }
 
@@ -196,6 +217,8 @@ func TestPortuguese(t *testing.T) {
 		{"R$ 1 mi, R$ 3 bi, 1 M€, 200 mil pessoas", "um milhão de reais, três bilhões de reais, um milhão de euros, duzentas mil pessoas"},
 		{"venceu por 3x1, 2 x 2 Santos, 3 x 4 = 12, 10x20 cm", "venceu por três a um, dois a dois Santos, três vezes quatro é igual a doze, dez vezes vinte centímetros"},
 		{"(11) 3456-7890, Lei nº 8.078/1990", "(onze) três quatro cinco seis, sete oito nove zero, Lei número oito mil e setenta e oito mil novecentos e noventa"},
+		{"Em 2/3 dos casos, em 3/5 dos casos, no 3/5 dos pais, em 1/2 de 2024", "Em dois terços dos casos, em três sobre cinco dos casos, no três de maio dos pais, em primeiro de fevereiro de dois mil e vinte e quatro"},
+		{"no dia 1/3 da próxima semana", "no dia primeiro de março da próxima semana"},
 	})
 	check(t, "pt-PT", []example{{"16, 2.000.000.000", "dezasseis, dois mil milhões"}})
 }
@@ -216,6 +239,9 @@ func TestDutch(t *testing.T) {
 		{"vanaf 4.50 euro, vanaf 9.30", "vanaf vier euro vijftig, vanaf negen uur dertig"},
 		{"€ 1 mln, 1 mld. euro, € 5-10", "één miljoen euro, één miljard euro, vijf tot tien euro"},
 		{"3-0, 1 t/m 15 mei, 1 °C, 1500 euro", "drie nul, één tot en met vijftien mei, één graad, vijftienhonderd euro"},
+		{"van 1/2 liter, op 1/3 van de weg, van 1/2 tot 1/3, op 3/5 de bakker", "van een half liter, op een derde van de weg, van één februari tot één maart, op drie mei de bakker"},
+		{"3.50 is veel", "drie punt vijftig is veel"},
+		{"9.00 Ontvangst\n10.30: pauze", "negen uur Ontvangst\ntien uur dertig: pauze"},
 	})
 }
 

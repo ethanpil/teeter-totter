@@ -1,7 +1,9 @@
 package text
 
 import (
+	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -114,10 +116,12 @@ func (p *planner) render(e extent, lineStart bool, mark string) rendered {
 	if b.exact {
 		mark = ""
 	}
+	text := stretch{lineStart: lineStart}
 	for i := p.itemAt(e.from); i < len(p.items) && p.items[i].from < e.to; i++ {
 		it := p.items[i]
 		switch it.Kind {
 		case KindTag:
+			p.renderText(&b, &text)
 			if p.o.KeepTags {
 				b.add(it.Source)
 				continue
@@ -129,38 +133,119 @@ func (p *planner) render(e extent, lineStart bool, mark string) rendered {
 			}
 		case KindPhonetic:
 			if p.phonemes {
-				b.special(core.Span{IPA: it.IPA, Word: it.Word})
+				text.give(it.Word, core.Span{IPA: it.IPA, Word: it.Word})
 			} else {
-				b.add(it.Word)
+				text.give(it.Word, core.Span{Text: it.Word})
 			}
 		case KindText:
-			from, to := max(it.from, e.from), min(it.to, e.to)
-			p.renderText(&b, p.src[from:to], lineStart && from == e.from)
+			p.applyList(&text, p.src[max(it.from, e.from):min(it.to, e.to)])
 		}
 	}
+	p.renderText(&b, &text)
 	r := rendered{extent: e, spans: b.finish(mark)}
 	r.chars = spokenLength(r.spans)
 	return r
 }
 
-// renderText applies the pronunciation list and tidies what is between.
-func (p *planner) renderText(b *spanBuilder, s string, lineStart bool) {
+// stretch is text between two tags on its way to the tidying. In place of every
+// word whose sound the person gave stands another word, so that the rules see
+// that there is one: "Dr. Siobhan" is a doctor. The sounds follow afterwards.
+type stretch struct {
+	text      strings.Builder
+	lineStart bool
+	given     []core.Span
+}
+
+// A stand-in is "Qq" or "qq" and the number of the word, with ten letters of the
+// Deseret alphabet for its digits. Nobody types those.
+const standInZero = '\U00010428'
+
+var reStandIn = regexp.MustCompile(`[Qq]q([\x{10428}-\x{10431}]+)`)
+
+func (s *stretch) give(word string, sound core.Span) {
+	standIn := "qq"
+	if unicode.IsUpper(firstRune(word)) {
+		standIn = "Qq"
+	}
+	s.text.WriteString(standIn)
+	for _, digit := range strconv.Itoa(len(s.given)) {
+		s.text.WriteRune(standInZero + digit - '0')
+	}
+	s.given = append(s.given, sound)
+}
+
+// sound returns what the digits of a stand-in stand for.
+func (s *stretch) sound(digits string) core.Span {
+	n, err := strconv.Atoi(strings.Map(func(r rune) rune { return r - standInZero + '0' }, digits))
+	if err != nil || n >= len(s.given) { // typed after all
+		return core.Span{Text: digits}
+	}
+	return s.given[n]
+}
+
+// applyList adds source text, with the words of the pronunciation list replaced.
+func (p *planner) applyList(text *stretch, s string) {
 	if p.o.Tidy {
 		s = cleanHidden(s)
 	}
 	p.personal.each(s, func(plain string, entry *core.Pronunciation, word string) {
-		b.add(p.tidy(plain, lineStart))
-		lineStart = false
+		text.text.WriteString(plain)
 		switch {
 		case entry == nil:
 		case entry.IPA != "" && p.phonemes:
-			b.special(core.Span{IPA: strings.Trim(strings.TrimSpace(entry.IPA), "/[]"), Word: word})
+			text.give(word, core.Span{IPA: strings.Trim(strings.TrimSpace(entry.IPA), "/[]"), Word: word})
 		case entry.Say != "":
-			b.add(entry.Say)
+			text.give(word, core.Span{Text: entry.Say})
 		default:
-			b.add(p.tidy(word, false))
+			text.text.WriteString(word)
 		}
 	})
+}
+
+// renderText tidies the text collected so far and empties it.
+func (p *planner) renderText(b *spanBuilder, text *stretch) {
+	s := p.tidy(text.text.String(), text.lineStart)
+	for len(text.given) > 0 {
+		m := reStandIn.FindStringSubmatchIndex(s)
+		if m == nil {
+			break
+		}
+		span := text.sound(s[m[2]:m[3]])
+		b.add(s[:m[0]])
+		s = s[m[1]:]
+		if span.IPA == "" {
+			b.add(span.Text)
+			continue
+		}
+		if ending := rePossessive.FindString(s); ending != "" && p.lang.english() {
+			span.IPA, span.Word = withS(span.IPA), span.Word+ending
+			s = s[len(ending):]
+		}
+		b.special(span)
+	}
+	b.add(s)
+	*text = stretch{}
+}
+
+var rePossessive = regexp.MustCompile(`^['’]?[sS]\b`)
+
+// withS adds the sound of "'s", which depends on the last sound: Pat's, Ann's,
+// Liz's.
+func withS(ipa string) string {
+	ipa = strings.TrimRight(ipa, " .")
+	last := rune(0)
+	for _, r := range ipa {
+		if unicode.IsLetter(r) && !unicode.Is(unicode.Lm, r) { // no marks for length or stress
+			last = r
+		}
+	}
+	switch {
+	case strings.ContainsRune("szʃʒʧʤʂʐɕʑ", last):
+		return ipa + "ɪz"
+	case strings.ContainsRune("ptkfθcqxχ", last):
+		return ipa + "s"
+	}
+	return ipa + "z"
 }
 
 func (p *planner) tidy(s string, lineStart bool) string {

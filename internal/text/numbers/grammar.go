@@ -59,6 +59,7 @@ type grammar struct {
 	scaleOf      string          // "de" in "tres millones de euros"
 	units        map[string]unit
 	halves       map[string]string // words for 1/2, 2/3 and so on
+	partWords    string            // words that follow a fraction and not a date
 	labels       string            // words that a number names, not counts: "Satz 1"
 	phones       *regexp.Regexp    // phone numbers that do not start with 0 or +, or nil
 	shortForms   map[string]string // "Nr." before a number

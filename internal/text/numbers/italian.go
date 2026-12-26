@@ -181,6 +181,7 @@ var italian = &grammar{
 		°F|grado Fahrenheit|gradi Fahrenheit
 		°|grado|gradi`),
 	halves:       pairs("1/2=mezzo, 1/3=un terzo, 2/3=due terzi, 1/4=un quarto, 3/4=tre quarti, 1/8=un ottavo, 24/7=ventiquattro sette"),
+	partWords:    "di del dello della dell dei degli delle",
 	halfFeminine: "mezza",
 	shortForms:   pairs("n.=numero, N.=numero, nr.=numero, n°=numero, nº=numero, N°=numero, Nº=numero"),
 	signs:        map[rune]string{'^': "alla", '±': "più o meno", '&': "e", '+': "più", '=': "uguale a", '@': "chiocciola", '#': "cancelletto", '×': "per"},

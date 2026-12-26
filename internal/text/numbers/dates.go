@@ -16,6 +16,14 @@ var (
 	// nextDay follows a day that shares its month with another one: "1. bis 3. Mai".
 	nextDay = regexp.MustCompile(`^(?: ?[-–/,] ?| (?:bis(?: zum)?|und|oder|au|et(?: le)?|al|all'|e|e il|a|y|t/m|tot|en) ?)\d{1,2}(\.?)`)
 
+	// timeAfterDate stands behind a date and not a fraction: "il 2/3 di sera", "el
+	// 3/4 de las 10 a las 12", "1/2 de 2024".
+	timeAfterDate = regexp.MustCompile(`^ \pL+ (?:las? )?(?:\d|sera\b|notte\b|mattina\b|pomeriggio\b|tarde\b|noche\b|noite\b|manhã|mañana|madrugada\b|pr[oó]xim|prossim)`)
+
+	// entryAfterTime follows a time at the start of a line, as in a timetable:
+	// "9.30 Frühstück", but not "3.14 ist".
+	entryAfterTime = regexp.MustCompile(`^(?: ?[:–—-]| \p{Lu})`)
+
 	monthNumber = regexp.MustCompile(`^\d{1,2}\.`)
 
 	// timeRange is what stands between two times. The first group holds the words
@@ -63,8 +71,23 @@ func (t *speller) shortDate() bool {
 	if m == nil || !listed && !has(t.g.dateWords, t.wordBeforeAny(" '’.,")) || !isDate(atoi(m[1]), atoi(m[2])) || !t.ends(t.i+len(m[0])) {
 		return false
 	}
+	if t.at(t.i+len(m[1])) == '/' && t.isPart(m[0], atoi(m[1]), atoi(m[2])) {
+		return false
+	}
 	t.sayDate(atoi(m[1]), atoi(m[2]), "", t.i+len(m[0]))
 	return true
+}
+
+// isPart tells the fraction in "bis 1/3 der Menge" from a date. After an article,
+// as in "le 3/5 des amis sont venus", only a fraction with a name counts.
+func (t *speller) isPart(fraction string, a, b int) bool {
+	end := t.i + len(fraction)
+	named := t.g.halves[fraction] != ""
+	before := t.wordBefore()
+	if a >= b || has("am dia día", before) || !named && !has("em até bis op tot van", before) {
+		return false
+	}
+	return t.amountFollows(end) || has(t.g.partWords, t.wordAfter(end)) && !timeAfterDate.MatchString(t.from(end))
 }
 
 // dayAndMonth reads the day in "3. Mai" or "1er mai", also when another day
@@ -190,7 +213,8 @@ func (t *speller) isTime(c clockTime) bool {
 			return true
 		}
 	}
-	return t.i == t.until || has(t.g.clockWords, t.wordBefore())
+	return t.until > 0 && t.i == t.until || has(t.g.clockWords, t.wordBefore()) ||
+		(t.i == 0 || t.at(t.i-1) == '\n') && (c.minute == 0 || entryAfterTime.MatchString(t.from(c.end)))
 }
 
 // hourAt reports whether a full hour such as "18 Uhr" stands at j.

@@ -201,6 +201,7 @@ var portuguese = &grammar{
 		°F|grau Fahrenheit|graus Fahrenheit
 		°|grau|graus`),
 	halves:       pairs("1/2=meio, 1/3=um terço, 2/3=dois terços, 1/4=um quarto, 3/4=três quartos, 1/8=um oitavo, 24/7=vinte e quatro sete"),
+	partWords:    "de do da dos das",
 	halfFeminine: "meia",
 	shortForms:   pairs("n.º=número, nº=número, n°=número, N.º=número, Nº=número, N°=número, §=parágrafo, §§=parágrafos"),
 	signs:        map[rune]string{'^': "elevado a", '±': "mais ou menos", '&': "e", '+': "mais", '=': "é igual a", '@': "arroba", '#': "cerquilha", '×': "vezes"},

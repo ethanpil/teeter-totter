@@ -52,7 +52,7 @@ func Estimate(sections []Section, languageCode string, speed, sentencePause floa
 func (l language) sentences(s string) int {
 	n := 0
 	for s != "" {
-		end := l.sentenceEnd(s)
+		end := l.sentenceEnd(s, 0)
 		if strings.ContainsFunc(s[:end], isWordRune) {
 			n++
 		}

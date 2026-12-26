@@ -8,6 +8,7 @@
 package numbers
 
 import (
+	"regexp"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -47,7 +48,7 @@ func Spell(text, language string) string {
 // plain replaces variants that mean the same, so that the rules need to know
 // only one form.
 var plain = strings.NewReplacer(" ½", " 1/2", "½", " 1/2", " ¼", " 1/4", "¼", " 1/4", " ¾", " 3/4", "¾", " 3/4", "⅓", " 1/3", "⅔", " 2/3",
-	"℃", "°C", "℉", "°F", "\u2212", "-", "\u00a0", " ", "\u202f", " ", "\u2009", " ")
+	"℃", "°C", "℉", "°F", "\u00a0", " ", "\u202f", " ", "\u2009", " ")
 
 // speller walks through the text once. At each place the first rule that fits
 // writes its words.
@@ -138,8 +139,10 @@ func (t *speller) wordAfter(j int) string {
 	return s
 }
 
+var elided = regexp.MustCompile(`^['’]\pL`)
+
 // longest finds the longest key of a table that s starts with. A key that ends
-// with a letter must not go on as a longer word.
+// with a letter must not go on as a longer word, nor be one itself, as in "s'est".
 func longest[T any](table map[string]T, s string) (key string) {
 	for k := range table {
 		if len(k) <= len(key) || !strings.HasPrefix(s, k) {
@@ -147,7 +150,7 @@ func longest[T any](table map[string]T, s string) (key string) {
 		}
 		last, _ := utf8.DecodeLastRuneInString(k)
 		next, _ := utf8.DecodeRuneInString(s[len(k):])
-		if !unicode.IsLetter(last) || !isWord(next) {
+		if !unicode.IsLetter(last) || !isWord(next) && !elided.MatchString(s[len(k):]) || last == 'º' && unicode.IsDigit(next) { // nº5
 			key = k
 		}
 	}
@@ -160,7 +163,7 @@ func (t *speller) step() bool {
 	case isDigit(c):
 		return t.phone() || t.fullDate() || t.isoDate() || t.codeNumber() || t.dayAndMonth() || t.shortDate() ||
 			t.time() || t.hours() || t.fraction() || t.number()
-	case c == '-' || strings.HasPrefix(t.s[t.i:], "–"):
+	case c == '-' || strings.HasPrefix(t.s[t.i:], "–") || strings.HasPrefix(t.s[t.i:], minusSign):
 		return t.dash()
 	case c == '+' && t.phone():
 		return true
@@ -174,14 +177,21 @@ func (t *speller) step() bool {
 
 // ---- signs -----------------------------------------------------------------
 
+// minusSign is no hyphen: between numbers it never means a range or a score.
+const minusSign = "−"
+
 // dash reads "-5" as minus and "10-20" as "10 to 20".
 func (t *speller) dash() bool {
 	end := t.i + 1
 	if t.s[t.i] != '-' {
 		end = t.i + len("–")
 	}
-	before := t.at(t.i - 1)
+	before, isMinus := t.at(t.i-1), t.s[t.i:end] == minusSign
 	switch {
+	case isMinus && !isDigit(t.at(end)): // models know only the hyphen
+		t.b.WriteByte('-')
+		t.i, t.last = end, '-'
+		return true
 	case !isDigit(t.at(end)):
 		return false
 	case t.spoken == t.i && t.i > 0 && before != '^':
@@ -189,6 +199,9 @@ func (t *speller) dash() bool {
 		return true
 	case t.i == 0 || strings.IndexByte(" (\n^", before) >= 0:
 		t.say(t.g.minus+" ", end)
+		return true
+	case isMinus: // k−1
+		t.say(" "+t.g.minus+" ", end)
 		return true
 	}
 	return false
@@ -203,7 +216,7 @@ func (t *speller) dashWord(end int) string {
 	next := t.scan(end)
 	after := strings.TrimLeft(t.from(next.end)[:min(2, len(t.s)-next.end)], " ")
 	switch from, to := atoiShort(t.read.whole), atoiShort(next.whole); {
-	case strings.HasPrefix(after, "="):
+	case strings.HasPrefix(after, "=") && from >= to, strings.Contains(t.s[t.i:end], minusSign):
 		return " " + t.g.minus + " "
 	case t.read.end != t.i || t.read.frac != "" || next.frac != "" || from < to,
 		len(t.read.whole) == 4 && len(next.whole) == 2,                    // 1990-95
@@ -222,13 +235,13 @@ func (t *speller) betweenNumbers() bool {
 	if t.spoken != t.i || t.i == 0 {
 		return false
 	}
-	for _, sign := range []string{" – ", " - ", " x ", " · "} {
+	for _, sign := range []string{" – ", " - ", " − ", " x ", " · "} {
 		end := t.i + len(sign)
 		if !strings.HasPrefix(t.s[t.i:], sign) || !isDigit(t.at(end)) {
 			continue
 		}
 		words := " " + t.g.signs['×'] + " "
-		if strings.ContainsAny(sign, "-–") {
+		if strings.ContainsAny(sign, "-–−") {
 			words = t.dashWord(end)
 		}
 		t.say(words, end)
@@ -296,7 +309,7 @@ func (t *speller) sign() bool {
 	if r == '·' {
 		words = t.g.signs['×']
 	}
-	if (r == '^' || r == '·') && (t.spoken != t.i || !isDigit(t.at(t.i+1)) && t.at(t.i+1) != '-') {
+	if (r == '^' || r == '·') && (t.spoken != t.i || !isDigit(t.at(t.i+1)) && t.at(t.i+1) != '-' && !strings.HasPrefix(t.s[t.i+1:], minusSign)) {
 		return false
 	}
 	switch r {

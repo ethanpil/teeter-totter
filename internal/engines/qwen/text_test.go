@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/ethanpil/teeter-totter/internal/core"
 )
 
 func readJSON[T any](t testing.TB, file string) T {
@@ -140,7 +142,7 @@ func TestUnsupported(t *testing.T) {
 	for text, want := range map[string]string{
 		"Café “ja” Привет 日本 ひらカナー 한국 42 %": "", "Hi שלום ש": "שלום", "ไทย!": "ไทย",
 	} {
-		if got := string(unsupported(nil, "en", text)); got != want {
+		if got := string(unsupported(nil, core.Choice{Language: "en"}, text)); got != want {
 			t.Errorf("%q: got %q, want %q", text, got, want)
 		}
 	}

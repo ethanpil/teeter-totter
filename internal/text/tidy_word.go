@@ -4,6 +4,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"unicode"
 )
 
 // word copies a word, or says it in full when it is a short form.
@@ -24,7 +25,7 @@ func (t *tidier) word() {
 		t.say("number", end+len("°"))
 		return
 	}
-	if w[0] >= 'a' {
+	if !unicode.IsUpper(firstRune(w)) {
 		if full := bareLower[w]; full != "" {
 			t.say(full, end)
 			return
@@ -82,15 +83,28 @@ var numberWords = map[string]string{
 	"Vol": "Volume", "vol": "volume", "Vols": "Volumes", "vols": "volumes", "Fig": "Figure", "fig": "figure",
 	"Figs": "Figures", "figs": "figures", "Ch": "Chapter", "ch": "chapter", "Sec": "Section", "sec": "section",
 	"Art": "Article", "art": "article", "Eq": "Equation", "eq": "equation", "Ref": "Reference", "ref": "reference",
-	"Ext": "Extension", "ext": "extension", "Sat": "Saturday", "Sun": "Sunday",
+	"Ext": "Extension", "ext": "extension", "Pt": "Part", "Rev": "Revision", "rev": "revision",
 }
+
+// beforeJanuary are words that tell the month from the name Jan.
+var beforeJanuary = wordSet(`in since until till last next early late mid this every during through`)
 
 func (t *tidier) abbreviation(w string, end int) bool {
 	after := end + 1
-	full := abbreviations[w]
+	full, following := abbreviations[w], strings.TrimLeft(t.s[after:], " ")
 	switch {
+	case w == "Ms" && t.afterM():
+		return false
 	case weekdays[w] != "" && t.weekdayRange(weekdays[w], after):
 		return true
+	case (w == "Sat" || w == "Sun") && (reDayAhead.MatchString(following) || reGoesOn.MatchString(following)):
+		full = weekdays[w]
+	case w == "Rev" && reVerse.MatchString(following):
+		full = "Revelation"
+	case numberWords[w] != "" && (t.nextIsDigit(after) || isNumeralOf(numberWords[w], following)):
+		full = numberWords[w]
+	case nothingAfter(following) && (w == "apt" || w == "Jan" && t.isNameJan()): // "The comparison is apt."
+		return false
 	case full != "":
 	case w == "Dr" || w == "St":
 		full = t.doctorOrDrive(w, after)
@@ -107,16 +121,24 @@ func (t *tidier) abbreviation(w string, end int) bool {
 		return true
 	case t.nextIsUpper(after) && nameTitles[w] != "":
 		full = nameTitles[w]
-	case t.nextIsDigit(after) && numberWords[w] != "":
-		full = numberWords[w]
 	default:
 		return false
 	}
-	t.say(full, t.afterStop(end))
-	if monthOf(full) != "" {
-		t.day()
+	if month := monthOf(full); month != "" {
+		t.month(month, t.afterStop(end))
+		return true
 	}
+	t.say(full, t.afterStop(end))
 	return true
+}
+
+// afterM spots "M&Ms".
+func (t *tidier) afterM() bool { return strings.HasSuffix(t.s[:t.i], "M&") }
+
+// isNameJan decides about "Jan." at the end of a sentence.
+func (t *tidier) isNameJan() bool {
+	before := lastRune(strings.TrimRight(t.s[:t.i], " "))
+	return unicode.IsLetter(before) && !beforeJanuary[strings.ToLower(wordBefore(t.s, t.i))]
 }
 
 // beforeSaint are words that stand before "St." in place names.
@@ -142,33 +164,29 @@ func (t *tidier) doctorOrDrive(w string, after int) string {
 
 // title reads "Mr Smith", without a full stop.
 func (t *tidier) title(w string, end int) bool {
-	switch w {
-	case "Mr", "Mrs", "Ms", "Prof":
-	case "Dr":
-		if t.nextIsUpper(end) {
-			t.say("Doctor", end)
-			return true
-		}
-		return false
+	switch {
+	case w == "Ms" && (t.afterM() || !t.nextIsUpper(end) && strings.EqualFold(wordBefore(t.s, t.i), "the")):
+		t.say("M's", end)
+	case w == "Mr", w == "Mrs", w == "Prof", w == "Ms" && t.nextIsUpper(end):
+		t.say(abbreviations[w], end)
+	case w == "Dr" && t.nextIsUpper(end):
+		t.say("Doctor", end)
 	default:
 		return false
 	}
-	t.say(abbreviations[w], end)
 	return true
 }
 
-var reInitials = regexp.MustCompile(`^(?:[A-Za-z]\. ?)*[A-Za-z]\.(?:[A-Za-z]\b)?`)
+var reInitials = regexp.MustCompile(`^(?:[A-Za-z]\.)+(?:[A-Za-z]\b)?`)
 
 var dottedWords = map[string]string{
 	"eg": "for example", "ie": "that is", "am": "AM", "pm": "PM", "aka": "also known as", "ps": "PS",
 }
 
-// initials reads single letters with full stops: "e.g.", "U.S.", "J. K.".
+// initials reads single letters with full stops: "e.g.", "U.S.", and "J. K." one
+// at a time.
 func (t *tidier) initials() {
 	run := reInitials.FindString(t.s[t.i:])
-	if i := strings.IndexByte(run, ' '); i > 0 { // "J. K. Rowling" one at a time
-		run = run[:i]
-	}
 	end := t.i + len(run)
 	letters := strings.ReplaceAll(run, ".", "")
 	if len(letters) == 1 {
@@ -192,7 +210,7 @@ func (t *tidier) singleInitial(end int) {
 		return
 	}
 	middle := isUpper(c) && isUpper(firstByte(following)) && !startsSentence(following) // George V. Higgins
-	if (!middle || numberedThings[wordBefore(t.s, t.i)]) && t.roman(string(c), end-1) {
+	if (!middle || numberedThings[t.thingBefore()]) && t.roman(string(c), end-1) {
 		return
 	}
 	t.copy(end - 1)
@@ -206,9 +224,11 @@ func (t *tidier) singleInitial(end int) {
 func (t *tidier) slashed(w string, end int) bool {
 	rest := strings.ToLower(t.s[end+1 : wordEnd(t.s, end+1)])
 	switch pair := strings.ToLower(w) + "/" + rest; {
-	case pair == "w/o":
-		t.say("without", end+2)
-	case pair == "w/":
+	case pair == "w/o", pair == "w/out":
+		t.say("without", end+1+len(rest))
+	case pair == "w/in":
+		t.say("within", end+1+len(rest))
+	case pair == "w/", w == "w" && len(rest) > 1 && t.before() != '/': // w/milk, but not w/h
 		t.say("with", end+1)
 	case pair == "c/o":
 		t.say("care of", end+2)
@@ -270,19 +290,20 @@ var (
 	reYearAfter     = regexp.MustCompile(`^ \d{4}\b`)
 	reDayRange      = regexp.MustCompile(`^ ?[-–—] ?(\d{1,2})\b`)
 	reWeekdayRange  = regexp.MustCompile(`^( ?[-–—] ?|/)([A-Z][a-z]{2,4})\b`)
-	reDateAhead     = regexp.MustCompile(`^,? (?:\d|(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec))`)
+	reMonthRange    = regexp.MustCompile(`^( ?)([-–—]) ?(\d{1,2} )?([A-Z][a-z]{2,8})\b(\.? \d)?`)
+	reGoesOn        = regexp.MustCompile(`^[,;a-z]`)
+	reDateAhead     = regexp.MustCompile(`^(?:\d|` + monthPattern + `)`)
 )
 
 // dateWord reads month names with their day, and short names of days.
 func (t *tidier) dateWord(w string, end int) bool {
 	if month := monthOf(w); month != "" {
 		rest := t.s[end:]
-		dated := reDayAfterMonth.MatchString(rest) || reYearAfter.MatchString(rest)
+		dated := reDayAfterMonth.MatchString(rest) || reYearAfter.MatchString(rest) || t.i > 0 && t.i == t.monthDue || t.rangeOfMonths(end) > 0
 		if !dated && w != "Sept" && !isDigit(byte(lastRune(strings.TrimRight(t.s[:t.i], " ")))) {
 			return false
 		}
-		t.say(month, end)
-		t.day()
+		t.month(month, end)
 		return true
 	}
 	day := weekdays[w]
@@ -292,11 +313,36 @@ func (t *tidier) dateWord(w string, end int) bool {
 	if t.weekdayRange(day, end) {
 		return true
 	}
-	if !reDateAhead.MatchString(t.s[end:]) {
+	following, spaced := strings.CutPrefix(strings.TrimPrefix(t.s[end:], ","), " ")
+	ahead := reDateAhead
+	if w == "Sat" || w == "Sun" || w == "Wed" { // words of their own
+		ahead = reDayAhead
+	}
+	if !spaced || !ahead.MatchString(following) || w == "Sun" && strings.EqualFold(wordBefore(t.s, t.i), "the") {
 		return false
 	}
 	t.say(day, end)
 	return true
+}
+
+// month says a month, the day behind it and the "to" of "Dec. 24–Jan. 2".
+func (t *tidier) month(name string, end int) {
+	t.say(name, end)
+	t.day()
+	if next := t.rangeOfMonths(t.i); next > 0 {
+		t.say("to", next)
+		t.monthDue = next
+	}
+}
+
+// rangeOfMonths returns where the second date starts if a dash to one is at j, or
+// 0. A dash between spaces may be part of the sentence, unless there is a number.
+func (t *tidier) rangeOfMonths(j int) int {
+	m := reMonthRange.FindStringSubmatch(t.s[j:])
+	if m == nil || monthOf(m[4]) == "" || (m[1] != "" || m[2] == "—") && m[3]+m[5] == "" {
+		return 0
+	}
+	return j + strings.IndexFunc(m[0], isWordRune)
 }
 
 // weekdayRange reads "Mon-Fri" and "Sat./Sun.".
@@ -393,6 +439,10 @@ var afterNumeral = wordSet(`of is was and or to in on begins starts ends covers 
 // roman reads "Chapter IV" as four and "Henry VIII" as the eighth. A lone "I"
 // is nearly always the word, so it needs more proof.
 func (t *tidier) roman(w string, end int) bool {
+	following := strings.TrimLeft(t.s[end:], " ")
+	if numeral, ok := strings.CutSuffix(w, "'s"); ok { // Henry VIII's wives
+		w, end, following = numeral, end-len("'s"), ""
+	}
 	value := romanValue(w)
 	if value == "" || strings.Trim(w, "CL") == "" || t.i == 0 || t.at(t.i-1) != ' ' { // Appendix C
 		return false
@@ -402,18 +452,18 @@ func (t *tidier) roman(w string, end int) bool {
 	if previous != "" {
 		beforeThat = wordBefore(t.s, strings.LastIndex(t.s[:t.i], previous))
 	}
-	following := strings.TrimLeft(t.s[end:], " ")
+	thing := t.thingBefore()
 	next := following[:wordEnd(following, 0)]
 	number := func() { t.say(t.cardinal(value), end) }
 	switch {
-	case numberedThings[previous]:
-		if !isPartNumber(w, previous, following) && beforeThat+previous != "WorldWar" {
+	case numberedThings[thing]:
+		if !isPartNumber(w, thing, following) && inSmallLetters(beforeThat)+thing != "WorldWar" {
 			return false
 		}
 		number()
 	case w == "IV" && isDrip(previous, next):
 		return false
-	case regnalNames[previous] && w != "X" && (len(w) > 1 || rulers[beforeThat] || next == "" || next == "of" || w == "V" && !isUpper(next[0])),
+	case regnalNames[thing] && w != "X" && (len(w) > 1 || rulers[inSmallLetters(beforeThat)] || next == "" || next == "of" || w == "V" && !isUpper(next[0])),
 		len(w) > 1 && isGeneration(w) && regnalNames[beforeThat] && isName(previous): // John Smith III
 		t.say("the "+t.ordinal(value), end)
 	case len(w) > 1 && isGeneration(w) && isName(previous): // Rocky II
@@ -422,6 +472,33 @@ func (t *tidier) roman(w string, end int) bool {
 		return false
 	}
 	return true
+}
+
+// thingBefore returns the word before the reading position the way the lists of
+// numbered things have it: "Chapter" for "CHAPTER" and "Volume" for "Vol.".
+func (t *tidier) thingBefore() string {
+	if before := strings.TrimRight(t.s[:t.i], " "); strings.HasSuffix(before, ".") {
+		return numberWords[wordBefore(before, len(before)-1)]
+	}
+	return inSmallLetters(wordBefore(t.s, t.i))
+}
+
+// inSmallLetters turns "CHAPTER" into "Chapter".
+func inSmallLetters(w string) string {
+	if len(w) < 2 || w != strings.ToUpper(w) {
+		return w
+	}
+	return w[:1] + strings.ToLower(w[1:])
+}
+
+// isNumeralOf reports whether s begins with the Roman number of thing, as in
+// "Vol. II".
+func isNumeralOf(thing, s string) bool {
+	if !numberedThings[thing] {
+		return false
+	}
+	w := s[:wordEnd(s, 0)]
+	return romanValue(w) != "" && strings.Trim(w, "CL") != "" && isPartNumber(w, thing, strings.TrimLeft(s[len(w):], " "))
 }
 
 // isPartNumber decides whether w counts the thing before it, as in "Part V".
@@ -474,7 +551,8 @@ func (t *tidier) capitals(w string, end int) {
 	}
 	lower := strings.ToLower(w)
 	if t.last == 0 || strings.HasPrefix(lower, "i'") {
-		lower = w[:1] + lower[1:]
+		first := string(firstRune(w))
+		lower = first + strings.ToLower(w[len(first):])
 	}
 	t.say(lower, end)
 }

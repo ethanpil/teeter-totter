@@ -146,12 +146,13 @@ func TestUnsupported(t *testing.T) {
 	spec := enginetest.Spec(t, "pocket")
 	for _, c := range []struct{ language, text, want string }{
 		{"en", "I paid $3.50 — \"really\"? 🙂", "🙂"},
-		{"fr", "«Où êtes-vous»? 25 kiwis!", "25w"},
+		{"fr", "«Où êtes-vous»? 25 kiwis!", "25"},
+		{"it", "Ho visto un hotel. Kiwi?", ""},
 		{"de", "Größe & Café…", "&é"},
 		{"es", "¿Cómo estás? ¡Bien!", ""},
 		{"xx", "日本", ""},
 	} {
-		if got := string(unsupported(spec, c.language, c.text)); got != c.want {
+		if got := string(unsupported(spec, core.Choice{Language: c.language}, c.text)); got != c.want {
 			t.Errorf("%s: got %q, want %q", c.language, got, c.want)
 		}
 	}

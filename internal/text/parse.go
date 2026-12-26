@@ -1,6 +1,7 @@
 package text
 
 import (
+	"regexp"
 	"strconv"
 	"strings"
 )
@@ -149,21 +150,30 @@ func pauseLength(inner string) (seconds float64, ok bool) {
 	return parseSeconds(strings.TrimLeft(s, " :=-"))
 }
 
-// ssmlBreak reads break time="500ms"/, which other speech programs use.
+// ssmlBreak reads break time="500ms"/ and break strength="strong"/, which other speech programs use.
 func ssmlBreak(inner string) (seconds float64, ok bool) {
 	s, ok := strings.CutPrefix(strings.ToLower(inner), "break")
-	if !ok {
+	if !ok || s != "" && strings.IndexByte(" \t/", s[0]) < 0 {
 		return 0, false
 	}
-	s = strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(s), "/"))
-	if s == "" {
+	if strings.Trim(s, " \t/") == "" {
 		return defaultPause, true
 	}
-	s, ok = strings.CutPrefix(s, "time=")
-	if !ok {
-		return 0, false
+	values := map[string]string{}
+	for _, m := range reBreakValue.FindAllStringSubmatch(s, -1) {
+		values[m[1]] = m[2] + m[3] + m[4]
 	}
-	return parseSeconds(strings.Trim(s, `"'`))
+	if time := values["time"]; time != "" {
+		return parseSeconds(time)
+	}
+	seconds, ok = breakStrengths[values["strength"]]
+	return seconds, ok
+}
+
+var reBreakValue = regexp.MustCompile(`\s(time|strength)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s/]+))`)
+
+var breakStrengths = map[string]float64{
+	"none": MinPause, "x-weak": 0.1, "weak": 0.25, "medium": defaultPause, "strong": 1, "x-strong": 2,
 }
 
 func parseSeconds(s string) (float64, bool) {

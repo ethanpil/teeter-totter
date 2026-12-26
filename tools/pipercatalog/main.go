@@ -7,8 +7,9 @@
 // "use" in voices.json is "commercial-ok" when the voice is on Piper's own
 // reviewed list (docs/COMMERCIAL_USE.md in OHF-Voice/piper1-gpl), and
 // "non-commercial" or "unknown" otherwise. "hide" marks voices that need a text
-// front end the app does not have. "genderSource" is a note on how the gender was
-// found out.
+// front end the app does not have. "letters" is all that a voice can read that was
+// trained on letters instead of sounds, from phoneme_id_map in its config.
+// "genderSource" is a note on how the gender was found out.
 package main
 
 import (
@@ -56,6 +57,7 @@ type voice struct {
 	Hide     string   `json:"hide"`
 	Rank     int      `json:"rank"` // recommended voices, best first; 0 = not recommended
 	HiFi     bool     `json:"hifi"` // trained on top of NVIDIA's Hi-Fi TTS data
+	Letters  string   `json:"letters"`
 }
 
 // file is written as [path in the repository, bytes, sha256].
@@ -219,6 +221,9 @@ func convertVoice(v voice, src source) (core.Voice, error) {
 	}
 	if v.Key == hebrew {
 		out.LicenceURL = "https://www.openslr.org/134/"
+	}
+	if v.Letters != "" {
+		out.Options = map[string]any{"letters": v.Letters}
 	}
 	out.RTF, out.PeakMemoryMB = cost(v)
 	return out, nil

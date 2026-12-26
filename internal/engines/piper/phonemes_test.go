@@ -12,6 +12,7 @@ import (
 	"github.com/ethanpil/teeter-totter/internal/bundle"
 	"github.com/ethanpil/teeter-totter/internal/core"
 	"github.com/ethanpil/teeter-totter/internal/engines/enginekit"
+	"github.com/ethanpil/teeter-totter/internal/engines/enginekit/enginetest"
 	"github.com/ethanpil/teeter-totter/internal/espeak"
 )
 
@@ -222,12 +223,25 @@ func TestUnsupported(t *testing.T) {
 	if !ok {
 		t.Fatal("not registered")
 	}
-	for _, tt := range []struct{ language, text, want string }{
-		{"en-US", "héllo 你", "你"},
-		{"he-IL", "שלום 你 5.", "你"},
+	spec := enginetest.Spec(t, "piper")
+	const lada, letters = "uk_UA-lada-medium", "uk_UA-ukrainian_tts-medium"
+	for _, tt := range []struct{ language, voice, text, want string }{
+		{"en-US", "", "héllo 你", "你"},
+		{"he-IL", "", "שלום 你 5.", "你"},
+		{"uk-UA", lada, "У 2024 році 5 % від Google.", ""},
+		{"uk-UA", letters, "У 2024 році 5 % $ від Google. Ы", "2045%$GogleЫ"},
+		{"uk-UA", letters, "«П’ять» їжаків — це… ґанок (ще й ёлка); так-то!", ""},
 	} {
-		if got := string(kind.Unsupported(nil, tt.language, tt.text)); got != tt.want {
-			t.Errorf("%s: got %q, want %q", tt.language, got, tt.want)
+		if got := string(kind.Unsupported(spec, core.Choice{Language: tt.language, Voice: tt.voice}, tt.text)); got != tt.want {
+			t.Errorf("%s %s: got %q, want %q", tt.language, tt.voice, got, tt.want)
+		}
+	}
+
+	// The description of the voice must fit what the voice was trained on.
+	known := spec.Voice(letters).Options["letters"].(string)
+	for symbol := range frontendOnly(t, letters).config.PhonemeIDs {
+		if special := strings.Contains(symbolPad+symbolStart+symbolEnd, symbol); strings.Contains(known, symbol) == special {
+			t.Errorf("%q: missing in the description, or there by mistake", symbol)
 		}
 	}
 }

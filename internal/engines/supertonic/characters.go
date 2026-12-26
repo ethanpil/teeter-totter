@@ -27,7 +27,7 @@ var unspoken = []*unicode.RangeTable{unicode.Hebrew, unicode.Thai, unicode.Tamil
 
 // unsupported returns the characters, each once, that the model does not get or
 // cannot say.
-func unsupported(_ *core.ModelSpec, _, text string) []rune {
+func unsupported(_ *core.ModelSpec, _ core.Choice, text string) []rune {
 	var out []rune
 	for _, r := range text {
 		if !isSpace(r) && !readable(r) && !slices.Contains(out, r) {

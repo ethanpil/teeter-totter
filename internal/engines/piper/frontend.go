@@ -2,6 +2,7 @@ package piper
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"unicode"
 
@@ -94,14 +95,32 @@ func (f hebrewFrontend) read(ctx context.Context, text string) (reading, error) 
 }
 
 // textFrontend is for voices that were trained on letters instead of sounds.
-// They know only small letters.
+// They know only small letters. The description of such a voice lists them in its
+// option "letters".
 type textFrontend struct{}
 
 var typedForms = strings.NewReplacer("’", "'", "ʼ", "'", "–", "—", "…", ".")
 
 func (textFrontend) read(_ context.Context, text string) (reading, error) {
-	text = typedForms.Replace(strings.ToLower(text))
+	text = smallLetters(text)
 	return reading{text: text, sentences: splitSentences(norm.NFD.String(text))}, nil
+}
+
+func smallLetters(text string) string { return typedForms.Replace(strings.ToLower(text)) }
+
+// notIn returns the characters of text, each once, that a voice with these letters
+// leaves out although people would say them.
+func notIn(letters, text string) []rune {
+	var out []rune
+	for _, r := range text {
+		said := unicode.IsLetter(r) || unicode.IsNumber(r) || unicode.IsSymbol(r) || strings.ContainsRune("%&@#§", r)
+		if said && !slices.Contains(out, r) && strings.ContainsFunc(norm.NFD.String(smallLetters(string(r))), func(r rune) bool {
+			return !strings.ContainsRune(letters, r)
+		}) {
+			out = append(out, r)
+		}
+	}
+	return out
 }
 
 func (textFrontend) Close() error { return nil }

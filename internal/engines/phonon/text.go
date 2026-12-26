@@ -168,7 +168,7 @@ func (t *tokenizer) middle(words []string) int {
 // unsupported reports the characters that the model cannot read, after its text
 // rules have replaced those they know. The list of characters comes from the
 // tokenizer and is part of the model description.
-func unsupported(spec *core.ModelSpec, _, text string) []rune {
+func unsupported(spec *core.ModelSpec, _ core.Choice, text string) []rune {
 	known, _ := spec.Options["characters"].(string)
 	if known == "" {
 		return nil

@@ -71,10 +71,11 @@ func (c *checker) run(sections []Section) {
 		}
 	}
 	c.characters()
-	c.numbers()
+	bad := c.unsupported(sections)
+	c.numbers(bad)
 	wrong, sameLetters := c.language()
 	if wrong == "" || sameLetters { // else nearly every letter would be listed
-		c.unreadable(sections)
+		c.unreadable(bad)
 	}
 	c.words(c.lang.english() && wrong == "")
 	c.lengths(sections)
@@ -353,28 +354,41 @@ func emojiLength(s string) int {
 	return len(s)
 }
 
-// numbers warns about digits in the languages where the model misreads them. It
-// names them with "misreadsNumbers" in the options of its description.
-func (c *checker) numbers() {
+// numbers warns about digits that cannot be read, and about all of them in the
+// languages where the model misreads them. It names those with "misreadsNumbers" in
+// the options of its description.
+func (c *checker) numbers(bad map[rune]bool) {
 	if c.o.Spec == nil {
 		return
 	}
-	misread, _ := c.o.Spec.Options["misreadsNumbers"].([]any)
-	if !slices.ContainsFunc(misread, func(code any) bool { return code == c.o.Language }) {
-		return
-	}
-	for _, it := range c.items {
-		if it.Kind != KindText {
-			continue
-		}
-		at := it.from
-		c.personal.each(c.src[it.from:it.to], func(plain string, _ *core.Pronunciation, word string) {
-			for _, n := range number.FindAllStringIndex(plain, -1) {
-				c.add("number", at+n[0], at+n[1], core.Issue{Kind: kindAwkward, Severity: warning, OfModel: true,
-					Message: "Numbers are often misread. Write them as words."})
+	languages, _ := c.o.Spec.Options["misreadsNumbers"].([]any)
+	misread := slices.Contains(languages, any(c.o.Language))
+	c.readByModel(func(at int, plain string) {
+		for _, n := range number.FindAllStringIndex(plain, -1) {
+			if !misread && !strings.ContainsFunc(plain[n[0]:n[1]], func(r rune) bool { return bad[r] }) {
+				continue
 			}
-			at += len(plain) + len(word)
-		})
+			c.add("number", at+n[0], at+n[1], core.Issue{Kind: kindAwkward, Severity: warning, OfModel: true,
+				Message: "Numbers are often misread. Write them as words."})
+		}
+	})
+}
+
+// readByModel calls found with every stretch of the source that the model reads by
+// itself, and where it starts. Tags, pauses and words whose sound the person gave
+// are left out.
+func (c *checker) readByModel(found func(at int, plain string)) {
+	for _, it := range c.items {
+		switch {
+		case it.Kind == KindText:
+			at := it.from
+			c.personal.each(c.src[it.from:it.to], func(plain string, _ *core.Pronunciation, word string) {
+				found(at, plain)
+				at += len(plain) + len(word)
+			})
+		case it.Kind == KindPhonetic && !c.phonemes:
+			found(it.from+strings.Index(c.src[it.from:it.to], it.Word), it.Word)
+		}
 	}
 }
 
@@ -383,36 +397,43 @@ var number = regexp.MustCompile(`\p{Nd}+(?:[.,:/\-\x{A0}\x{202F} ]\p{Nd}+)*`)
 
 const maxUnreadable = 8
 
-// unreadable asks the engine which characters it has no sound for.
-func (c *checker) unreadable(sections []Section) {
+// unsupported asks the engine which characters it has no sound for.
+func (c *checker) unsupported(sections []Section) map[rune]bool {
 	if c.o.Spec == nil {
-		return
+		return nil
 	}
 	engine, ok := core.EngineByName(c.o.Spec.Engine)
 	if !ok || engine.Unsupported == nil {
-		return
+		return nil
 	}
 	bad := map[rune]bool{}
-	for _, r := range engine.Unsupported(c.o.Spec, c.o.Language, distinctRunes(sections)) {
+	for _, r := range engine.Unsupported(c.o.Spec, core.Choice{Language: c.o.Language, Voice: c.o.Voice}, distinctRunes(sections)) {
 		if !unicode.IsSpace(r) {
 			bad[r] = true
 		}
 	}
+	return bad
+}
+
+// unreadable lists the characters in bad, without digits; see numbers.
+func (c *checker) unreadable(bad map[rune]bool) {
 	if len(bad) == 0 {
 		return
 	}
-	for i, r := range c.src {
-		if !bad[r] || isEmoji(r) || isHidden(r) {
-			continue
+	c.readByModel(func(at int, plain string) {
+		for i, r := range plain {
+			if !bad[r] || isEmoji(r) || isHidden(r) || unicode.IsDigit(r) {
+				continue
+			}
+			is := core.Issue{Kind: kindCharacter, Severity: warning, OfModel: true, Fix: "Remove",
+				Message: fmt.Sprintf("This model can't read “%c”", r)}
+			key := "char:" + string(r)
+			if len(bad) > maxUnreadable {
+				key, is.Message = "chars", "Some characters can't be read"
+			}
+			c.add(key, at+i, at+i+utf8.RuneLen(r), is)
 		}
-		is := core.Issue{Kind: kindCharacter, Severity: warning, OfModel: true, Fix: "Remove",
-			Message: fmt.Sprintf("This model can't read “%c”", r)}
-		key := "char:" + string(r)
-		if len(bad) > maxUnreadable {
-			key, is.Message = "chars", "Some characters can't be read"
-		}
-		c.add(key, i, i+utf8.RuneLen(r), is)
-	}
+	})
 }
 
 func distinctRunes(sections []Section) string {
@@ -421,11 +442,9 @@ func distinctRunes(sections []Section) string {
 	for _, s := range sections {
 		for _, span := range s.Spans {
 			for _, r := range span.Text + span.Word {
-				if r >= utf8.RuneSelf || !isASCIILetter(byte(r)) && r != ' ' {
-					if !seen[r] {
-						seen[r] = true
-						b.WriteRune(r)
-					}
+				if !seen[r] {
+					seen[r] = true
+					b.WriteRune(r)
 				}
 			}
 		}

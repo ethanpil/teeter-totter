@@ -10,6 +10,7 @@ import (
 	"testing"
 	"unicode"
 
+	"github.com/ethanpil/teeter-totter/internal/core"
 	"github.com/ethanpil/teeter-totter/internal/engines/enginekit"
 	"github.com/ethanpil/teeter-totter/internal/engines/enginekit/enginetest"
 )
@@ -224,7 +225,7 @@ func TestUnsupported(t *testing.T) {
 		"Привет 日本":                                   "Привет日本",
 		"a_b ~ c^d":                                   "_^",
 	} {
-		if got := string(unsupported(spec, "en", text)); got != want {
+		if got := string(unsupported(spec, core.Choice{Language: "en"}, text)); got != want {
 			t.Errorf("%q: got %q, want %q", text, got, want)
 		}
 	}

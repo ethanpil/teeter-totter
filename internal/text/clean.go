@@ -2,6 +2,7 @@ package text
 
 import (
 	"html"
+	"regexp"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -28,6 +29,8 @@ func cleanHidden(s string) string {
 				continue
 			}
 			r = ' '
+		case r == '\u2010' || r == '\u2011': // hyphens from Word and chatbots
+			r = '-'
 		case isHidden(r) && !isJoinerInWord(r, before):
 			continue
 		case r != '\n' && unicode.IsSpace(r):
@@ -88,13 +91,13 @@ const markupBytes = "*_`~[]<&|\\#>-+="
 
 // cleanMarkup drops emoji and the symbols of Markdown and HTML, keeping the
 // words. lineStart is true when s begins a line, where list and heading marks
-// can stand. With addresses, web and e-mail addresses are left for tidyEnglish,
-// which says their marks by name.
-func cleanMarkup(s string, lineStart, addresses bool) string {
+// can stand. In English, web addresses, e-mail addresses and the star of a "4*
+// hotel" are left for tidyEnglish, which says them.
+func cleanMarkup(s string, lineStart, english bool) string {
 	if isPlainASCII(s) && !strings.ContainsAny(s, markupBytes) {
 		return s
 	}
-	c := cleaner{s: s, addresses: addresses}
+	c := cleaner{s: s, english: english}
 	c.b.Grow(len(s))
 	if lineStart {
 		c.i = lineMarks(s)
@@ -135,14 +138,16 @@ type cleaner struct {
 	i int
 	b strings.Builder
 
-	addresses bool // leave them alone
+	english   bool // tidyEnglish comes next
+	stars     int  // single stars dropped so far
+	highlight int  // where the second mark of ==these words== stands
 }
 
 func (c *cleaner) step() {
 	r, n := utf8.DecodeRuneInString(c.s[c.i:])
 	rest := c.s[c.i+n:]
 	before, after := c.around(n)
-	if c.addresses && isWordRune(r) && !isWordRune(before) && c.address() {
+	if c.english && isWordRune(r) && !isWordRune(before) && c.address() {
 		return
 	}
 	switch {
@@ -229,13 +234,40 @@ func (c *cleaner) repeated(mark byte) {
 		}
 	case mark == '*' && n == 1 && between(c.s, c.i, isDigit): // 5 * 3
 		c.put("*", n)
+	case mark == '*' && n == 1 && c.english && c.stars%2 == 0 && c.isStarRating():
+		c.put("*", n)
 	case mark == '_' && inWord:
 		c.put(" ", n)
+	case mark == '=' && n == 2 && (c.i > 0 && c.i == c.highlight || c.opensHighlight(before)):
+		c.put("", n)
 	case mark == '*', mark == '_', mark == '~' && n >= 2, n >= 3:
+		if run == "*" {
+			c.stars++
+		}
 		c.put(gap(before, after), n)
 	default:
 		c.put(run, n)
 	}
+}
+
+var reStarRating = regexp.MustCompile(`^[1-7]\* (?:(?:and|or|to) [1-7]\*|(?:hotels?|hostels?|inns?|resorts?|restaurants?|accommodation|service|reviews?|ratings?)\b)`)
+
+// isStarRating spots the "4*" of a "4* hotel".
+func (c *cleaner) isStarRating() bool {
+	return c.i > 0 && (c.i == 1 || strings.IndexByte(" (-", c.s[c.i-2]) >= 0) && reStarRating.MatchString(c.s[c.i-1:])
+}
+
+// opensHighlight looks for the partner of the "==" at the reading position. In
+// "a == b" there is none.
+func (c *cleaner) opensHighlight(before rune) bool {
+	from := c.i + 2
+	rest := c.s[from:min(len(c.s), from+longestBracket)]
+	n := strings.Index(rest, "==")
+	if n <= 0 || isWordRune(before) || rest[0] == ' ' || rest[n-1] == ' ' || isWordRune(firstRune(rest[n+2:])) {
+		return false
+	}
+	c.highlight = from + n
+	return true
 }
 
 // between reports whether the nearest non-space bytes around s[i] both pass ok.
@@ -307,12 +339,17 @@ func htmlTag(s string) int {
 	if end < 0 {
 		return 0
 	}
-	name := strings.TrimPrefix(s[1:end], "/")
-	if stop := strings.IndexAny(name, " /\t\n"); stop >= 0 {
-		name = name[:stop]
-	}
-	if !htmlNames[strings.ToLower(name)] {
+	if !htmlNames[tagName(s[:end])] {
 		return 0
 	}
 	return end + 1
+}
+
+// tagName returns the name of the HTML tag that s begins with, in lower case.
+func tagName(s string) string {
+	name := strings.TrimPrefix(s[1:], "/")
+	if stop := strings.IndexAny(name, " />\t\n"); stop >= 0 {
+		name = name[:stop]
+	}
+	return strings.ToLower(name)
 }

@@ -61,8 +61,8 @@ func Open(ctx context.Context, o core.LoadOptions, r Recipe) (*Engine, error) {
 }
 
 // Unsupported is core.EngineType.Unsupported for these models.
-func Unsupported(spec *core.ModelSpec, language, text string) []rune {
-	return misaki.Unsupported(nativeLanguage(spec, language), text)
+func Unsupported(spec *core.ModelSpec, c core.Choice, text string) []rune {
+	return misaki.Unsupported(nativeLanguage(spec, c.Language), text)
 }
 
 // nativeLanguage returns the name of a language for misaki.
@@ -98,7 +98,7 @@ func (e *Engine) Speak(ctx context.Context, in core.Input, emit func([]float32) 
 	length := min(max(1, int(in.Setting("part_length", float64(e.recipe.Longest)))), e.recipe.Longest)
 	parts := misaki.Split(sounds.Phonemes, length)
 	trace.Phonemes = strings.Join(parts, "\n")
-	pause := int(e.spec.Chunk.Gap * float64(e.spec.SampleRate))
+	pause := int(in.Gap * float64(e.spec.SampleRate))
 	for i, part := range parts {
 		if i > 0 && pause > 0 {
 			if err := emit(make([]float32, pause)); err != nil {

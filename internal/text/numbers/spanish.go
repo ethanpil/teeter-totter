@@ -211,6 +211,7 @@ var spanish = &grammar{
 		°F|grado Fahrenheit|grados Fahrenheit
 		°|grado|grados`),
 	halves:       pairs("1/2=medio, 1/3=un tercio, 2/3=dos tercios, 1/4=un cuarto, 3/4=tres cuartos, 1/8=un octavo, 24/7=veinticuatro siete"),
+	partWords:    "de del",
 	halfFeminine: "media",
 	shortForms:   pairs("n.º=número, nº=número, n°=número, N.º=número, Nº=número, N°=número, núm.=número"),
 	signs:        map[rune]string{'^': "elevado a", '±': "más menos", '&': "y", '+': "más", '=': "igual a", '@': "arroba", '#': "almohadilla", '×': "por"},

@@ -152,6 +152,7 @@ var dutch = &grammar{
 		°F|graad Fahrenheit|graden Fahrenheit
 		°|graad|graden`),
 	halves:     pairs("1/2=een half, 1/3=een derde, 2/3=twee derde, 1/4=een kwart, 3/4=driekwart, 1/8=een achtste, 24/7=vierentwintig zeven"),
+	partWords:  "van",
 	shortForms: pairs("nr.=nummer, Nr.=nummer, t/m=tot en met"),
 	signs:      map[rune]string{'^': "tot de macht", '±': "plusminus", '&': "en", '+': "plus", '=': "is", '@': "apenstaartje", '#': "hekje", '×': "keer"},
 	bareEnding: regexp.MustCompile(`^(?:ers?|tigers?)`),

@@ -75,11 +75,12 @@ func TestQuotations(t *testing.T) {
 		"„Guten Morgen“, sagte er, „wie geht es dir?“": `"Guten Morgen", sagte er, "wie geht es dir?"`,
 		"„Dzień dobry” i ‚cześć’":                      letters(`"Dzień dobry" i'cześć'`),
 		"‟One‟ and ‛two‛.":                             `"One" and'two'.`,
+		"E\u2011Mail\u2010Adresse.":                    "E-Mail-Adresse.",
 	} {
 		if got := prepare(text, "de"); got != want {
 			t.Errorf("got %q, want %q", got, want)
 		}
-		if left := unsupported(nil, "de", text); len(left) > 0 {
+		if left := unsupported(nil, core.Choice{Language: "de"}, text); len(left) > 0 {
 			t.Errorf("%q: %q should be readable", text, string(left))
 		}
 	}
@@ -165,7 +166,7 @@ func TestParts(t *testing.T) {
 
 func TestUnsupported(t *testing.T) {
 	const text = "Añ 한 日本 д س न ½ @ [x] # _ – ☺ ♥ © ↔ Ⴀ Ⴀ ก א \n\t"
-	if got := string(unsupported(nil, "en", text)); got != "☺♥©↔Ⴀกא" {
+	if got := string(unsupported(nil, core.Choice{Language: "en"}, text)); got != "☺♥©↔Ⴀกא" {
 		t.Errorf("got %q", got)
 	}
 }

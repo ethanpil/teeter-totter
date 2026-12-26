@@ -285,16 +285,19 @@ func speakable(r rune) bool { return unicode.IsLetter(r) || unicode.IsNumber(r) 
 const silent = "!?…"
 
 // unsupported reports the characters that a language has no token for. The lists
-// come from the tokenizers and are part of the model description.
-func unsupported(spec *core.ModelSpec, language, text string) []rune {
+// come from the tokenizers and are part of the model description. Latin letters are
+// never reported: the model gets the bytes of those without a token, such as the H
+// in Italian, and says "hotel" well.
+func unsupported(spec *core.ModelSpec, c core.Choice, text string) []rune {
 	lists, _ := spec.Options["characters"].(map[string]any)
-	known, _ := lists[language].(string)
+	known, _ := lists[c.Language].(string)
 	if known == "" {
 		return nil
 	}
 	var out []rune
 	for _, r := range text {
-		if !unicode.IsSpace(r) && !strings.ContainsRune(known+silent, r) && !slices.Contains(out, r) {
+		latin := r < 0x80 && unicode.IsLetter(r)
+		if !latin && !unicode.IsSpace(r) && !strings.ContainsRune(known+silent, r) && !slices.Contains(out, r) {
 			out = append(out, r)
 		}
 	}

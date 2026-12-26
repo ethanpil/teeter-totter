@@ -40,6 +40,9 @@ type Input struct {
 	Settings    map[string]float64 // every control of the spec is present
 	Seed        int64
 	KeepSilence bool // leave the silence before and after the speech
+	// Gap is the silence, in seconds, between parts that the engine divides a
+	// section into itself, for models that do not speak them in one go.
+	Gap float64
 }
 
 // Span has exactly one field set.
@@ -117,7 +120,7 @@ type EngineType struct {
 	New func(ctx context.Context, o LoadOptions) (Engine, error)
 	// Unsupported reports characters the model cannot read. It must be cheap and
 	// must not need the model to be loaded or installed. Nil means unknown.
-	Unsupported func(spec *ModelSpec, language, text string) []rune
+	Unsupported func(spec *ModelSpec, c Choice, text string) []rune
 	// PerVoice engines keep one file per voice, so changing voice reloads.
 	PerVoice bool
 	// PerLanguage engines keep one set of files per language.

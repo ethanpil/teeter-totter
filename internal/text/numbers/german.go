@@ -209,6 +209,7 @@ var german = &grammar{
 		°F|Grad Fahrenheit|Grad Fahrenheit
 		°|Grad|Grad`),
 	halves:       pairs("1/2=ein halb, 1/3=ein Drittel, 2/3=zwei Drittel, 1/4=ein Viertel, 3/4=drei Viertel, 1/8=ein Achtel, 24/7=vierundzwanzig sieben"),
+	partWords:    "der des vom von aller voll tasse becher pfund stunde",
 	halfFeminine: "eine halbe",
 	shortForms:   pairs("Nr.=Nummer, nr.=Nummer, §=Paragraf, §§=Paragrafen"),
 	signs:        map[rune]string{'^': "hoch", '±': "plus minus", '&': "und", '+': "plus", '=': "gleich", '@': "at", '#': "Raute", '×': "mal"},

@@ -30,11 +30,16 @@ func init() {
 	})
 }
 
-func unsupported(_ *core.ModelSpec, language, text string) []rune {
-	if base, _, _ := strings.Cut(language, "-"); base == "he" {
+func unsupported(spec *core.ModelSpec, c core.Choice, text string) []rune {
+	if base, _, _ := strings.Cut(c.Language, "-"); base == "he" {
 		return hebrew.Unsupported(text)
 	}
-	return enginekit.UnknownToEspeak(language, text)
+	if v := spec.Voice(c.Voice); v != nil {
+		if letters, _ := v.Options["letters"].(string); letters != "" {
+			return notIn(letters, text)
+		}
+	}
+	return enginekit.UnknownToEspeak(c.Language, text)
 }
 
 type engine struct {

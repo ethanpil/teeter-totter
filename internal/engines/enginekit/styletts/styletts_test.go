@@ -80,7 +80,7 @@ func TestFade(t *testing.T) {
 func TestUnsupported(t *testing.T) {
 	spec := &core.ModelSpec{Languages: []core.Language{{Code: "en-US", Native: "en-us"}, {Code: "ru-RU", Native: "ru"}}}
 	for language, want := range map[string]string{"en-US": "д漢", "ru-RU": "漢"} {
-		if got := string(Unsupported(spec, language, "Abc д 漢 é.")); got != want {
+		if got := string(Unsupported(spec, core.Choice{Language: language}, "Abc д 漢 é.")); got != want {
 			t.Errorf("%s: got %q, want %q", language, got, want)
 		}
 	}

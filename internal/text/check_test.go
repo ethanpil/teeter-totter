@@ -2,6 +2,7 @@ package text
 
 import (
 	"context"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -175,7 +176,7 @@ func TestCheckLimitsUnknownWords(t *testing.T) {
 func TestCheckUnreadable(t *testing.T) {
 	core.RegisterEngine("text-test", core.EngineType{
 		New: func(context.Context, core.LoadOptions) (core.Engine, error) { return nil, nil },
-		Unsupported: func(_ *core.ModelSpec, _, text string) []rune {
+		Unsupported: func(_ *core.ModelSpec, _ core.Choice, text string) []rune {
 			var bad []rune
 			for _, r := range text {
 				if r > 0x24F && r != '—' {
@@ -194,6 +195,33 @@ func TestCheckUnreadable(t *testing.T) {
 	issues = Check("The letters жщфыва and ջրայ are here with us, in the middle of this English text.", o)
 	if len(issues) != 1 || issues[0].Count != 10 {
 		t.Errorf("many characters: got %+v", issues)
+	}
+}
+
+// TestCheckVoiceThatKnowsOnlyLetters has a voice that leaves out numbers and Latin
+// letters, although another voice of the same model reads them.
+func TestCheckVoiceThatKnowsOnlyLetters(t *testing.T) {
+	core.RegisterEngine("text-letters", core.EngineType{
+		New: func(context.Context, core.LoadOptions) (core.Engine, error) { return nil, nil },
+		Unsupported: func(_ *core.ModelSpec, c core.Choice, text string) []rune {
+			return slices.DeleteFunc([]rune(text), func(r rune) bool { return c.Voice != "letters" || r > 0x7F || !isWordRune(r) })
+		},
+	})
+	o := checkOptions("uk", true)
+	o.Spec.Engine = "text-letters"
+	for voice, want := range map[string][]string{
+		"sounds":  nil,
+		"letters": {"Numbers are often misread. Write them as words. 2", "This model can't read “G” 1", "This model can't read “o” 1"},
+	} {
+		o.Voice = voice
+		var got []string
+		// The model does not see the letters of the pause and the IPA.
+		for _, is := range Check("У 2024 році прийшло 15 людей, і всі вони грали в Go. [pause 1s] А потім пішли в [Go](/ɡo/).", o) {
+			got = append(got, fmt.Sprint(is.Message, " ", is.Count))
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("%s: got %q", voice, got)
+		}
 	}
 }
 
@@ -234,7 +262,7 @@ func TestCheckMisreadNumbers(t *testing.T) {
 func TestCheckForeignWord(t *testing.T) {
 	core.RegisterEngine("text-latin", core.EngineType{
 		New: func(context.Context, core.LoadOptions) (core.Engine, error) { return nil, nil },
-		Unsupported: func(_ *core.ModelSpec, _, text string) []rune {
+		Unsupported: func(_ *core.ModelSpec, _ core.Choice, text string) []rune {
 			return slices.DeleteFunc([]rune(text), func(r rune) bool { return r < 0x3000 })
 		},
 	})

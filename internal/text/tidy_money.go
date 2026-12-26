@@ -117,7 +117,7 @@ func (t *tidier) money(c *currency, j int) bool {
 // moneyRange says "$5-10", "$5m–$10m" and "$4.50-$5".
 func (t *tidier) moneyRange(n amount, scale string, c *currency, end int) (words string, next int, ok bool) {
 	m := reMoneyRange.FindString(t.s[end:])
-	if m == "" {
+	if m == "" || strings.HasPrefix(m, " ") && t.isSum(end) { // $20 - $5 = $15
 		return "", 0, false
 	}
 	second := scanNumber(t.s, end+len(m)-1)

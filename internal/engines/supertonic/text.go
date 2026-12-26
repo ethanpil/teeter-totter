@@ -15,7 +15,7 @@ import (
 // out where the text can be English.
 
 var plainSymbols = strings.NewReplacer(
-	"–", "-", "\u2011", "-", "—", "-",
+	"–", "-", "\u2010", "-", "—", "-", // U+2011 has become U+2010 before
 	// Not in the makers' list, although German, Polish and Czech begin a quotation
 	// with them.
 	"„", `"`, "‟", `"`, "‚", "'", "‛", "'",

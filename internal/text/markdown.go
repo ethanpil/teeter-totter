@@ -52,7 +52,7 @@ func (s *stripper) block(n ast.Node) {
 	switch n := n.(type) {
 	case *ast.ThematicBreak:
 	case *ast.HTMLBlock:
-		s.paragraph(plainHTML(s.lines(n)))
+		s.paragraph(emptyLines.ReplaceAllString(plainHTML(s.lines(n)), "\n"))
 	case *ast.CodeBlock, *ast.FencedCodeBlock:
 		s.paragraph(s.lines(n))
 	case *ast.TextBlock: // a line of a tight list
@@ -87,7 +87,7 @@ func (s *stripper) table(t *extast.Table) {
 		var cells []string
 		for c := row.FirstChild(); c != nil; c = c.NextSibling() {
 			if text := strings.TrimSpace(s.inline(c)); text != "" {
-				cells = append(cells, text)
+				cells = append(cells, strings.ReplaceAll(text, "\n", " "))
 			}
 		}
 		if len(cells) > 0 {
@@ -107,6 +107,9 @@ func (s *stripper) lines(n ast.Node) string {
 		line := n.Lines().At(i)
 		b.Write(line.Value(s.source))
 	}
+	if block, ok := n.(*ast.HTMLBlock); ok && block.HasClosure() { // its last line is kept apart
+		b.Write(block.ClosureLine.Value(s.source))
+	}
 	return b.String()
 }
 
@@ -116,7 +119,7 @@ func (s *stripper) inline(parent ast.Node) string {
 		switch n := n.(type) {
 		case *ast.Text:
 			b.WriteString(plainText(string(n.Segment.Value(s.source))))
-			if n.SoftLineBreak() || n.HardLineBreak() {
+			if (n.SoftLineBreak() || n.HardLineBreak()) && !strings.HasSuffix(b.String(), "\n") { // no second one after <br>
 				b.WriteByte('\n')
 			}
 		case *ast.String:
@@ -174,11 +177,23 @@ func plainText(s string) string {
 	return html.UnescapeString(s)
 }
 
+var (
+	htmlComment = regexp.MustCompile(`(?s)<!--.*?-->`)
+	emptyLines  = regexp.MustCompile(`\n\s*\n`)
+	// lineTags begin or end a line.
+	lineTags = wordSet(`article aside blockquote br caption center dd details div dl dt figcaption figure footer form h1 h2
+		h3 h4 h5 h6 header hr li main nav ol option p pre section summary table td th title tr ul`)
+)
+
 func plainHTML(s string) string {
+	s = htmlComment.ReplaceAllString(s, "")
 	var b strings.Builder
 	for i := 0; i < len(s); {
 		if s[i] == '<' {
 			if n := htmlTag(s[i:]); n > 0 {
+				if lineTags[tagName(s[i:i+n])] {
+					b.WriteByte('\n')
+				}
 				i += n
 				continue
 			}

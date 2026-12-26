@@ -16,6 +16,8 @@ var benchTexts = []struct{ name, unit string }{
 	{"angles", "<a"},
 	{"dashes", "1 - "},
 	{"one word", "abcdefghij"},
+	{"picture as text", "iVBORw0KGgo/AAAA+NSUhEUgA"},
+	{"numbers without spaces", "1,2,"},
 	{"unknown words", "zqxv%d "},
 	{"Chinese", "今天天气很好，我们去公园吧。"},
 	{"emoji", "😀👍🏽 "},

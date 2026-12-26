@@ -214,6 +214,7 @@ var french = &grammar{
 		°F|degré Fahrenheit|degrés Fahrenheit
 		°|degré|degrés`),
 	halves:       pairs("1/2=un demi, 1/3=un tiers, 2/3=deux tiers, 1/4=un quart, 3/4=trois quarts, 1/8=un huitième, 24/7=vingt-quatre sept"),
+	partWords:    "de des du d",
 	halfFeminine: "une demi",
 	shortForms:   pairs("n°=numéro, nº=numéro, no.=numéro, N°=numéro, Nº=numéro, No.=numéro"),
 	signs:        map[rune]string{'^': "puissance", '±': "plus ou moins", '&': "et", '+': "plus", '=': "égale", '@': "arobase", '#': "dièse", '×': "fois"},
