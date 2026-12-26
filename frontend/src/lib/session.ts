@@ -298,14 +298,16 @@ export function buildRequest(s: Session, draft: Draft, m: Model, settings: Setti
 export function reuse(s: Session, r: Setup, spec: Spec): Session {
   const speed = spec.controls.find((c) => c.shared === 'speed')
   const mem = memoryOf(s, spec.id)
-  const voice = findVoice(spec, r.voice)
+  const blend = r.blend.filter((v) => findVoice(spec, v.voice))
+  // What is left of a blend speaks alone. Its voice was only remembered.
+  const only = r.blend.length && blend.length === 1 ? blend[0].voice : ''
+  const voice = findVoice(spec, only || r.voice)
   const variant = findVariant(spec, r.variant)
   const designs = designsVoice(spec, r.variant)
   const changed = (c: Control) => {
     const value = r.settings[c.id]
     return value === undefined || value === controlDefault(c, voice, variant) ? null : value
   }
-  const blend = r.blend.filter((v) => findVoice(spec, v.voice))
   const controls: Record<string, number> = {}
   for (const c of spec.controls) {
     const value = changed(c)
@@ -323,7 +325,7 @@ export function reuse(s: Session, r: Setup, spec: Spec): Session {
     variant: r.variant,
     language: r.language,
     voices: voice ? { ...mem.voices, [r.language]: voice.id } : mem.voices,
-    speakers: voice ? { ...mem.speakers, [voice.id]: r.speaker } : mem.speakers,
+    speakers: voice && !only ? { ...mem.speakers, [voice.id]: r.speaker } : mem.speakers,
     controls,
     blending: blend.length > 1,
     blend: blend.length > 1 ? blend : mem.blend,

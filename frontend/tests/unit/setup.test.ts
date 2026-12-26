@@ -49,12 +49,19 @@ it('names only what differs from the defaults', () => {
 describe('what is lost', () => {
   it('is nothing when all is there', () => expect(lostNotes(setup, setup, supertonic.spec)).toEqual([]))
   it('is said for the version, the language and voices of a blend', () => {
-    const wanted = { ...setup, variant: 'huge', language: 'xx', blend: [{ voice: 'F1', weight: 0.5 }, { voice: 'gone', weight: 0.5 }] } // prettier-ignore
+    const wanted = { ...setup, variant: 'huge', language: 'xx', blend: ['F1', 'M1', 'gone'].map((voice) => ({ voice, weight: 1 })) } // prettier-ignore
     const notes = lostNotes(wanted, setup, supertonic.spec)
     expect(notes).toHaveLength(3)
     expect(notes[0]).toContain('“Full” was chosen')
     expect(notes[1]).toContain('English was chosen')
     expect(notes[2]).toBe('gone: no longer available, so the blend goes on without it.')
+  })
+  it('names the voice that speaks when one is left of a blend', () => {
+    const [first, second] = kokoro.spec.voices!
+    const wanted = { ...setup, model: 'kokoro', variant: '', language: first.languages[0], voice: second.id, settings: {}, blend: [{ voice: first.id, weight: 0.5 }, { voice: 'gone', weight: 0.5 }] } // prettier-ignore
+    const now = buildRequest(reuse(newSession(), wanted, kokoro.spec), { text: '', filename: '' }, kokoro, settings)
+    expect(now).toMatchObject({ voice: first.id, blend: [] })
+    expect(lostNotes(wanted, now, kokoro.spec)).toEqual([`gone: no longer available, so ${first.name} was chosen.`])
   })
 })
 

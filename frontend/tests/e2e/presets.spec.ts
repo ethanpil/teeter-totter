@@ -70,6 +70,17 @@ test('renames, updates and deletes', async ({ page }) => {
   await expect(page.getByRole('dialog', { name: 'Presets' })).not.toContainText('Good night')
 })
 
+test('an updated preset does not keep the name of its old voice', async ({ page }) => {
+  await open(page, 'presets')
+  await choose(model(page, 'Qwen3-TTS'))
+  await page.getByLabel('Version').selectOption('voicedesign')
+  await manage(page)
+  await more(page, 'Bedtime', 'Update with the present settings')
+  await expect(page.getByText('now holds the settings from the main screen')).toBeVisible()
+  const [sent] = await lastCall(page, 'PresetService.Save')
+  expect(sent).toMatchObject({ modelName: 'Qwen3-TTS 1.7B', voiceName: 'Described voice', setup: { variant: 'voicedesign' } })
+})
+
 test('says what is missing and what can be done', async ({ page }) => {
   await open(page, 'presets&ready=pocket')
   await page.getByRole('button', { name: 'Show', exact: true }).click()

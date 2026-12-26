@@ -80,6 +80,14 @@ func (s *slot) holds(k engineKey) bool {
 	return s.engine != nil && s.key == k
 }
 
+// asleep reports whether the loaded engine needs all its memory again to speak.
+func (s *slot) asleep() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	e, ok := s.engine.(core.Sleeper)
+	return ok && e.Asleep()
+}
+
 // load returns the engine for o and the seconds it took; an engine that is
 // already there is used again.
 func (s *slot) load(ctx context.Context, o core.LoadOptions, t core.EngineType) (core.Engine, float64, error) {

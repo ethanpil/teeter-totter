@@ -45,7 +45,7 @@ export class Presets {
   async update(p: Preset) {
     if (!this.present) return
     const undo = () => void this.#save(p, 'The preset could not be changed back')
-    const done = await this.#save({ ...p, setup: this.present }, 'The preset could not be changed')
+    const done = await this.#save({ ...p, ...workspace.names, setup: this.present }, 'The preset could not be changed')
     if (done) ui.toast(`“${p.name}” now holds the settings from the main screen.`, { label: 'Undo', run: undo })
   }
 

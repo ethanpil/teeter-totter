@@ -116,6 +116,31 @@ test('goes on in the background and says when it is ready', async ({ page }) => 
   await expect(card(page, 2).getByRole('button', { name: 'Play choice 2' })).toBeVisible()
 })
 
+test('says in the background that a clip failed', async ({ page }) => {
+  await open(page, 'pace=60&fails=kitten')
+  await collectTwo(page)
+  await make(page).click()
+  await page.keyboard.press('Escape')
+  await expect(page.getByText("Couldn't generate 1 of 2 clips.")).toBeVisible()
+})
+
+test('making all again keeps the clip of a choice that cannot be made now', async ({ page }) => {
+  await open(page)
+  await collectTwo(page)
+  await make(page).click()
+  await expect(page.getByRole('button', { name: 'Make all again' })).toBeVisible()
+  await page.getByRole('button', { name: 'Back' }).click()
+  await page.getByRole('button', { name: 'Delete files' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete' }).click()
+  await expect(page.getByRole('alertdialog')).toHaveCount(0)
+  await header(page).click()
+  await expect(card(page, 2).getByRole('button', { name: /^Download/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Make all again' }).click()
+  await expect.poll(async () => (await lastCall(page, 'SynthService.Compare'))[1].length).toBe(1)
+  await expect(page.getByRole('button', { name: 'Make all again' })).toBeVisible()
+  await expect(card(page, 2).getByRole('button', { name: 'Play choice 2' })).toBeVisible()
+})
+
 test('switches between clips at the same place, with the keyboard', async ({ page }) => {
   await open(page, 'compared')
   await header(page).click()

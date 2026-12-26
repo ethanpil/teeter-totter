@@ -21,6 +21,12 @@ type Engine interface {
 	Close() error
 }
 
+// Sleeper is an engine that gives its memory back between sections and loads
+// its networks again when it speaks. Asleep says whether it has to do that now.
+type Sleeper interface {
+	Asleep() bool
+}
+
 // Input is one section, ready to speak: markup is parsed, text is tidied and
 // everything the model cannot do has been removed.
 type Input struct {

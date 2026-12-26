@@ -59,6 +59,9 @@ func (e *engine) load(ctx context.Context) error {
 
 func (e *engine) SampleRate(string) int { return sampleRate }
 
+// Asleep: the language model makes room for the decoder at the end of a section.
+func (e *engine) Asleep() bool { return e.writer == nil }
+
 func (e *engine) Close() error {
 	err := e.dropWriter()
 	if e.tables != nil {

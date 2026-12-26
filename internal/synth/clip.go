@@ -125,7 +125,7 @@ func (r *Runner) load(ctx context.Context, p *plan) (engine core.Engine, secs fl
 	if err != nil {
 		return nil, 0, 0, err
 	}
-	if !r.slot.holds(keyOf(o, p.engine)) {
+	if !r.slot.holds(keyOf(o, p.engine)) || r.slot.asleep() {
 		f, err := r.opt.Fit.Check(p.spec, p.choice.Variant, p.choice.Voice, r.slot.memory())
 		if err != nil {
 			return nil, 0, 0, err

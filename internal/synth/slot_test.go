@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/ethanpil/teeter-totter/internal/core"
@@ -63,5 +64,22 @@ func TestMemoryAdded(t *testing.T) {
 		if got := s.added(use); got != want {
 			t.Errorf("%d: %d, want %d", use, got, want)
 		}
+	}
+}
+
+// An engine that loads its networks for every section needs the memory again.
+func TestMemoryIsCheckedAgain(t *testing.T) {
+	l := newLab(t)
+	if u := l.speak(request("Hello.")); u.State != core.JobDone {
+		t.Fatal(u.Error)
+	}
+	l.memory = -1 << 30 // far less than the small model of this test needs
+	if u := l.speak(request("Loaded.")); u.State != core.JobDone {
+		t.Error("a loaded model needs no more memory:", u.Error)
+	}
+	engineAsleep = true
+	defer func() { engineAsleep = false }()
+	if u := l.speak(request("Asleep.")); u.State != core.JobFailed || !strings.Contains(u.Error, "memory") {
+		t.Errorf("%+v", u)
 	}
 }

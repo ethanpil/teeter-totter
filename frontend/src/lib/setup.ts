@@ -56,6 +56,10 @@ export function lostNotes(wanted: Setup, now: Setup, spec: Spec): string[] {
     notes.push(`${spec.name} no longer speaks ${languageName(spec, wanted.language)}, so ${languageName(spec, now.language)} was chosen.`)
   }
   const lost = wanted.blend.filter((v) => !findVoice(spec, v.voice)).map((v) => v.voice)
-  if (lost.length) notes.push(`${sentenceList(lost)}: no longer available, so the blend goes on without ${lost.length > 1 ? 'them' : 'it'}.`)
+  if (lost.length) {
+    const left = wanted.blend.length - lost.length
+    const instead = left > 1 ? `the blend goes on without ${lost.length > 1 ? 'them' : 'it'}` : `${findVoice(spec, now.voice)?.name ?? now.voice} was chosen`
+    notes.push(`${sentenceList(lost)}: no longer available, so ${instead}.`)
+  }
   return notes
 }

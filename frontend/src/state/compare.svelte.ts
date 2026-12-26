@@ -250,7 +250,8 @@ export class Compare {
     this.errors = {}
     const choices = todo.map((e) => ({ place: e.place, request: requestFor(e.setup, workspace.draft.text, workspace.settings) }))
     // A fair comparison has one text, so clips of another one leave the list.
-    this.#set(this.entries.map((e) => (fresh || places.includes(e.place) ? { ...e, clip: '' } : e)), fresh ? '' : undefined)
+    const kept = (e: Entry) => this.isMade(e) && !places.includes(e.place)
+    this.#set(this.entries.map((e) => (kept(e) ? e : { ...e, clip: '' })), fresh ? '' : undefined)
     this.run = this.waiting = places
     this.#expecting = true
     const group = await jobs.run('The comparison could not start', () => api.synth.compare(workspace.comparison.group, choices))
@@ -300,11 +301,14 @@ export class Compare {
 
   #allEnded() {
     const stopped = jobs.cancelling
+    const all = this.run.length
+    const failed = this.run.filter((place) => this.errors[place]).length
     this.run = []
     jobs.follow(undefined)
     if (this.open) return
     const show = { label: 'Show', run: () => this.show() }
-    ui.toast(stopped ? 'Stopped. The finished clips were saved.' : 'The comparison is ready.', show, 15_000)
+    const problem = failed && `Couldn't generate ${failed === all ? 'the clips' : `${failed} of ${all} clips`}.`
+    ui.toast(stopped ? 'Stopped. The finished clips were saved.' : problem || 'The comparison is ready.', show, 15_000)
   }
 
   // ---- listening -----------------------------------------------------------
