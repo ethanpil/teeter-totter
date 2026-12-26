@@ -11,7 +11,7 @@ body:
     id: version
     attributes:
       label: Version of Teeter Totter
-      description: It is in the app, in Settings under "Updates and about".
+      description: It is in the app, in Settings under "About".
       placeholder: 0.1.0-beta.1
     validations: { required: true }
   - type: input

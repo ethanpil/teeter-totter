@@ -19,6 +19,6 @@
   <key>NSHighResolutionCapable</key><true/>
   <key>NSSupportsAutomaticGraphicsSwitching</key><true/>
   <key>NSMicrophoneUsageDescription</key>
-  <string>Teeter Totter records your voice only when you press Record, to make a voice clone on this Mac.</string>
+  <string>Records only when you press Record, to clone a voice on this Mac.</string>
 </dict>
 </plist>

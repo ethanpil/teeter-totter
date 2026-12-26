@@ -33,7 +33,6 @@ VIAddVersionKey "LegalCopyright" "Teeter Totter contributors, GPL-3.0-or-later"
 !define MUI_ICON "${ICON}"
 !define MUI_UNICON "${ICON}"
 !define MUI_FINISHPAGE_RUN "$INSTDIR\${EXE}"
-!insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_LICENSE "${STAGE}\LICENSE.txt"
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
@@ -70,7 +69,6 @@ FunctionEnd
   RMDir /r "$INSTDIR\licences"
   RMDir /r "$INSTDIR\espeak-ng-data"
   RMDir /r "$INSTDIR\models"      ; only the one that comes with the program
-  RMDir /r "$INSTDIR\samples"
 !macroend
 
 Function .onInit
@@ -92,14 +90,14 @@ Function WebView2
   ${AndIf} $0 != "0.0.0.0"
     Return
   ${EndIf}
-  DetailPrint "Installing Microsoft Edge WebView2 (needs the internet)..."
+  DetailPrint "Installing Microsoft Edge WebView2..."
   InitPluginsDir
   SetOutPath "$PLUGINSDIR"
   File "/oname=wv2.exe" "${WEBVIEW2}"
   ExecWait '"$PLUGINSDIR\wv2.exe" /silent /install' $1
   ${If} $1 != 0
     DetailPrint "WebView2 setup returned $1"
-    MessageBox MB_OK|MB_ICONEXCLAMATION "Microsoft Edge WebView2 could not be installed (code $1). ${NAME} will offer the download again when you start it." /SD IDOK
+    MessageBox MB_OK|MB_ICONEXCLAMATION "Couldn't install Microsoft Edge WebView2. ${NAME} will ask again when you open it." /SD IDOK
   ${EndIf}
 FunctionEnd
 
@@ -147,7 +145,7 @@ Section "Uninstall"
   DeleteRegKey HKCU "${UNKEY}"
   RMDir /r "$LOCALAPPDATA\${NAME}\webview"   ; browser cache
   ${If} ${FileExists} "$LOCALAPPDATA\${NAME}\models\*"
-    MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 "Also delete the downloaded models? Your clips, voices and settings are kept either way." /SD IDNO IDNO keep
+    MessageBox MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2 "Also delete downloaded models? Your clips, voices and settings stay." /SD IDNO IDNO keep
     RMDir /r "$LOCALAPPDATA\${NAME}\models"
     keep:
   ${EndIf}

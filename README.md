@@ -4,12 +4,12 @@ Try text to speech models on your own computer. No graphics card, no account, an
 
 ![The main window: models and voices on the left, the text in the middle, the settings of the model on the right, the player and the history below](docs/screenshot.png)
 
-- **Eight models.** Kitten TTS 2 Nano comes with the app, so it speaks right away. The others are downloaded when you ask for them: Piper (183 voices, 61 languages and accents), Kokoro (41 voices, which can be blended), Supertonic (31 languages, and it can laugh), Pocket TTS (seven languages), Phonon (42 English voices, and it speaks almost at once), Chatterbox Nano (lively English with sounds such as a sigh, for faster computers) and Qwen3-TTS (ten languages, for faster computers with 6 GB of memory or more). You tell Qwen3-TTS in your own words how to speak, or describe a voice that it invents.
-- **Speaks with your voice.** Record 10 to 30 seconds or open a recording, and Pocket TTS and Chatterbox Nano copy the voice. The recording stays on your computer. Copy only your own voice, or one you have permission for.
+- **Eight models.** Kitten TTS 2 Nano comes with the app, so it speaks right away. The others are downloaded when you ask for them: Piper (183 voices, 61 languages and accents), Kokoro (41 voices, which can be blended), Supertonic (31 languages, and it can laugh), Pocket TTS (seven languages), Phonon (42 English voices, and it speaks almost at once), Chatterbox Nano (lively English with sound tags that do not always work, for faster computers) and Qwen3-TTS (ten languages, for faster computers with 6 GB of memory or more). You tell Qwen3-TTS in your own words how to speak, or describe a voice that it invents.
+- **Speaks with your voice.** Record 10 to 30 seconds or open a recording, and Pocket TTS and Chatterbox Nano clone the voice. The recording stays on your computer. Clone only your own voice, or one you have permission for, and never to deceive.
 - **Compares up to four voices.** They read the same text, one after another. Then you switch between the clips while they play, and see how long each took and how much memory it needed.
-- **Tells you what your computer can do.** Every model shows whether it fits in memory and how long it takes, and a built-in test measures the speed.
+- **Tells you what your computer can do.** Every model shows whether it fits in memory and about how long it takes, and a built-in test measures the speed.
 - **Checks your text** while you type: symbols a model cannot read, words it has to guess, sounds it does not have. Most findings have a button that fixes them.
-- **Every clip is kept** as an MP3 or WAV file with its text and settings. If one part of a long text sounds wrong, make only that part again.
+- **Every clip is kept** as an MP3 or WAV file with its text and settings. If one part of a long text sounds wrong, regenerate only that part.
 - **All controls of a model are there,** and each model gets its own settings back when you return to it. A voice with its settings can be saved as a preset.
 
 Why it is made this way is in [the design](docs/DESIGN.md).
@@ -25,7 +25,7 @@ Get the file for your computer from the [Releases page](https://github.com/ethan
 | Mac with Apple silicon, macOS 12 or later | `…-mac-apple-silicon.dmg` |
 | Mac with an Intel processor, macOS 12 or later | `…-mac-intel.dmg` |
 
-You need 4 GB of memory. The app is new and has been used on few computers so far, so please [report what does not work](https://github.com/ethanpil/teeter-totter/issues/new?template=bug_report.yml). The page of each release says what has not been tested yet.
+You need 4 GB of memory. The app is new and has only run on test servers so far, so please [report what does not work](https://github.com/ethanpil/teeter-totter/issues/new?template=bug_report.yml). The page of each release says what has not been tested yet.
 
 ### "Windows protected your PC" and other warnings
 
@@ -70,4 +70,4 @@ go build -tags production -o build/out/teeter-totter .
 
 ## Licence
 
-GPL-3.0-or-later, see [LICENSE](LICENSE). The app contains the work of many others, listed in [licences/NOTICE.md](licences/NOTICE.md). Models and voices have licences of their own. The app shows them before a download and marks voices that are for personal use only.
+GPL-3.0-or-later, see [LICENSE](LICENSE). The app contains the work of many others, listed in [licences/NOTICE.md](licences/NOTICE.md). Models and voices have licences of their own. The app shows them before a download and marks voices with "Personal use only".

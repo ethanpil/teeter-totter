@@ -1,8 +1,8 @@
 name: Release
 
 # Tests, builds and publishes a version. docs/RELEASING.md explains how to use
-# it. Nothing is published unless everything in ci.yml passed, and a version that
-# is published is never replaced.
+# it. Nothing is published unless everything in ci.yml passed and every model file
+# can be downloaded, and a version that is published is never replaced.
 on:
   push: { tags: ["v*"] }
   workflow_dispatch:
@@ -39,9 +39,23 @@ jobs:
     uses: ./.github/workflows/ci.yml
     with: { version: "${{ needs.version.outputs.version }}" }
 
+  # Without its files the app offers models that nobody can download.
+  models:
+    name: Model files
+    needs: version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env: { GOTOOLCHAIN: local }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with: { go-version-file: go.mod, cache-dependency-path: go.sum }
+      - name: Ask for every file as the app does
+        run: go run ./tools/mirror -check
+
   publish:
     name: Publish
-    needs: [version, packages]
+    needs: [version, packages, models]
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions: { contents: write, id-token: write, attestations: write }
@@ -85,29 +99,16 @@ jobs:
         env: { FILE: "${{ matrix.file }}" }
         run: build/darwin/try.sh "published/Teeter-Totter-$VERSION-$FILE"
 
-  models:
-    name: Model files
-    needs: publish
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    env: { GOTOOLCHAIN: local }
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with: { go-version-file: go.mod, cache-dependency-path: go.sum }
-      - name: Ask for every file as the app does
-        run: go run ./tools/mirror -check
-
   alarm:
     name: The release is public, but something is wrong
-    needs: [version, publish, try, models]
-    if: always() && needs.publish.result == 'success' && (needs.try.result != 'success' || needs.models.result != 'success')
+    needs: [version, publish, try]
+    if: always() && needs.publish.result == 'success' && needs.try.result != 'success'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     env: { VERSION: "${{ needs.version.outputs.version }}" }
     steps:
       - run: |
-          text="v$VERSION is public, but the files or the models did not pass the check afterwards. See \"If something goes wrong\" in docs/RELEASING.md."
+          text="v$VERSION is public, but the files did not pass the check afterwards. See \"If something goes wrong\" in docs/RELEASING.md."
           echo "$text" >> "$GITHUB_STEP_SUMMARY"
           echo "::error title=The release is public, but something is wrong::$text"
           exit 1

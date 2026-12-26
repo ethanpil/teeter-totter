@@ -1,6 +1,6 @@
 Teeter Totter speaks text with voice models that run on your own computer. No graphics card, no account, and nothing you type is sent anywhere. One small English model comes with the app, so it speaks right away. The app downloads the others when you ask for them.
 
-This is the first public test version. It works in our automatic tests, but few people have used it. Please expect faults, and tell us about them.
+This is the first public test version. It works in our automatic tests, but it has not run on anybody's own computer yet. Please expect faults, and tell us about them.
 
 ## What it can do
 
@@ -57,7 +57,7 @@ If you use the GitHub command line program, `gh attestation verify <file> --repo
 
 - Nobody has listened to the clips. A speech recognition program checked that the words are right, not that they sound good.
 - Nobody has recorded a voice with a real microphone. The tests used a pretended one.
-- The version for Apple silicon has only run on GitHub's build servers.
+- All versions, for Windows and for both kinds of Mac, have only run on GitHub's build servers. Nobody has tried them on a computer of their own.
 - Speed and memory of a model are estimates until you test the model on your computer in the app.
 
 ## Something does not work?
