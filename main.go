@@ -117,11 +117,9 @@ func run(dataDir string) error {
 	if err != nil {
 		return err
 	}
-	closeLog, err := openLog(data.Path("log.txt"))
-	if err != nil {
+	if err := openLog(data.Path("log.txt")); err != nil {
 		return err
 	}
-	defer closeLog()
 	slog.Info("start", "version", version, "os", runtime.GOOS, "arch", runtime.GOARCH, "data", data.Dir())
 	for _, w := range warnings {
 		slog.Warn("data folder", "problem", w)

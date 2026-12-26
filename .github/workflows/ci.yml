@@ -86,6 +86,7 @@ jobs:
           go vet ./...
           go vet -tags server ./...
           go test ./...
+          go test -tags server .
 
       - name: Browser
         working-directory: frontend
@@ -102,6 +103,7 @@ jobs:
         env: { TT_AUDIO_LOOPBACK: "1" }
         run: |
           pulseaudio -n --daemonize --exit-idle-time=-1 -L "module-null-sink sink_name=tt" -L module-native-protocol-unix
+          go test -run TestMicrophone ../internal/app
           npm ci
           npm run check
           npm test

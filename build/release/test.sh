@@ -13,7 +13,11 @@ cat > "$tmp/bin/git" << 'EOF'
 #!/bin/bash
 case $1 in
   rev-parse) echo here ;;
-  ls-remote) grep -F "$3" "$HUB/tags" || true ;;
+  ls-remote)
+    # The number in $HUB/offline says which question gets no answer.
+    echo x >> "$HUB/asked"
+    [ ! -e "$HUB/offline" ] || [ "$(wc -l < "$HUB/asked")" != "$(cat "$HUB/offline")" ] || exit 128
+    grep -F "$3" "$HUB/tags" || true ;;
   *) echo "unexpected: git $*" >&2; exit 1 ;;
 esac
 EOF
@@ -94,6 +98,8 @@ fresh; tag_at here; try ok "a tag at this commit" check
 fresh; tag_at object; printf 'here\trefs/tags/v%s^{}\n' $VERSION >> "$HUB/tags"; try ok "a tag with a message" check
 fresh; tag_at elsewhere; try refused "a tag at another commit" check
 
+fresh; tag_at elsewhere; echo 1 > "$HUB/offline"; try refused "a tag that GitHub does not tell" check
+
 make_files; try ok "all files" sums "$tmp/files"
 try ok "all files again" sums "$tmp/files"
 same "lines in the sums" "$(wc -l < "$tmp/files/SHA256SUMS.txt")" 8
@@ -115,6 +121,9 @@ try refused "publishing twice" publish "$tmp/files"
 
 fresh; touch "$HUB/damage"; try refused "a damaged upload" publish "$tmp/files"
 same "it stays a draft, without a tag" "$(cat "$HUB"/releases/*/draft "$HUB/tags")" true
+for n in 1 2 3; do
+  fresh; echo $n > "$HUB/offline"; try refused "publishing without the answer to question $n about the tag" publish "$tmp/files"
+done
 fresh; touch "$HUB/down"; try refused "GitHub does not answer" publish "$tmp/files"
 rm "$HUB/down"; try ok "the next try" publish "$tmp/files"
 

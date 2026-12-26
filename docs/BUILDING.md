@@ -52,7 +52,7 @@ After a change to a service in `internal/app`, install `wails3` with `scripts/wa
 ## Tests
 
 ```sh
-go vet ./... && go test ./...
+go vet ./... && go test ./... && go test -tags server .
 cd frontend && npm run check && npm test && npm run e2e   # the interface, with a pretended Go side
 ```
 
@@ -62,7 +62,7 @@ cd frontend && npm run check && npm test && npm run e2e   # the interface, with 
 ```sh
 pulseaudio -n --exit-idle-time=-1 -L "module-null-sink sink_name=tt" -L module-native-protocol-unix &
 pactl set-default-source tt.monitor
-TT_AUDIO_LOOPBACK=1 go test -run 'Loopback|Pause|Silent|Unplugged' ./internal/sound
+TT_AUDIO_LOOPBACK=1 go test -p 1 -run 'Loopback|Pause|Silent|Unplugged|Microphone' ./internal/sound ./internal/app   # one after another: they share the device
 ```
 
 - Windows tests can be cross-built and run with wine:

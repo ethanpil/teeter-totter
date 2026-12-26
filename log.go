@@ -15,8 +15,9 @@ import (
 const maxLog = 2 << 20
 
 // openLog sends the log to a file, and to the terminal when there is one. A
-// large file becomes the only older one. Crashes are written there too.
-func openLog(path string) (closeLog func(), err error) {
+// large file becomes the only older one. Crashes are written there too. The file
+// stays open, because the reason why the app stops is written last.
+func openLog(path string) error {
 	if st, err := os.Stat(path); err == nil && st.Size() > maxLog {
 		if err := store.Rename(path, path+".old"); err != nil {
 			slog.Warn("log not shortened", "error", err) // another copy may be using it
@@ -24,7 +25,7 @@ func openLog(path string) (closeLog func(), err error) {
 	}
 	f, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
 	if err != nil {
-		return nil, core.Userf(err, "Can't write to %s. Check its permissions.", path)
+		return core.Userf(err, "Can't write to %s. Check its permissions.", path)
 	}
 	// The file comes first: a Windows program without a console cannot write to
 	// the terminal, and the writer stops at the first error.
@@ -32,7 +33,7 @@ func openLog(path string) (closeLog func(), err error) {
 	if err := debug.SetCrashOutput(f, debug.CrashOptions{}); err != nil {
 		slog.Warn("crashes will not be in the log", "error", err)
 	}
-	return func() { f.Close() }, nil
+	return nil
 }
 
 // instanceSuffix lets a portable copy run beside an installed one.

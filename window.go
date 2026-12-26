@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"log/slog"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -21,28 +22,7 @@ const (
 
 func openWindow(a *application.App, stateFile string) *application.WebviewWindow {
 	place := loadPlace(stateFile)
-	o := application.WebviewWindowOptions{
-		Name:             "main",
-		Title:            appName,
-		URL:              "/",
-		Width:            place.W,
-		Height:           place.H,
-		MinWidth:         minWidth,
-		MinHeight:        minHeight,
-		EnableFileDrop:   true,
-		BackgroundColour: application.NewRGB(18, 20, 29),
-		Permissions: map[application.PermissionType]application.Permission{
-			application.PermissionMicrophone: application.PermissionAllow,
-		},
-		Windows: application.WindowsWindow{Theme: application.SystemDefault},
-	}
-	if place.Maximised {
-		o.StartState = application.WindowStateMaximised
-	}
-	if place.Known {
-		o.InitialPosition, o.X, o.Y = application.WindowXY, place.X, place.Y
-	}
-	w := a.Window.NewWithOptions(o)
+	w := a.Window.NewWithOptions(windowOptions(place))
 	rememberPlace(a, w, stateFile, place)
 	w.OnWindowEvent(events.Common.WindowFilesDropped, func(e *application.WindowEvent) {
 		dropped := app.FilesDropped{Files: e.Context().DroppedFiles()}
@@ -52,6 +32,44 @@ func openWindow(a *application.App, stateFile string) *application.WebviewWindow
 		a.Event.Emit(app.EventDropped, dropped)
 	})
 	return w
+}
+
+// windowOptions opens the window at its normal place, also when it was
+// maximised: Wails would maximise it first and then move it, which leaves a part
+// of it off the screen. See arrange.
+func windowOptions(p place) application.WebviewWindowOptions {
+	o := application.WebviewWindowOptions{
+		Name:             "main",
+		Title:            appName,
+		URL:              "/",
+		Width:            p.W,
+		Height:           p.H,
+		MinWidth:         minWidth,
+		MinHeight:        minHeight,
+		EnableFileDrop:   true,
+		BackgroundColour: application.NewRGB(18, 20, 29),
+		Permissions: map[application.PermissionType]application.Permission{
+			application.PermissionMicrophone: application.PermissionAllow,
+		},
+		Windows: application.WindowsWindow{Theme: application.SystemDefault},
+	}
+	if p.Known {
+		o.InitialPosition, o.X, o.Y = application.WindowXY, p.X, p.Y
+	}
+	return o
+}
+
+// arrange finishes the placing of a window that is open.
+func arrange(w application.Window, screens []*application.Screen, p place) {
+	if p.Known && !reachable(screens, w.Bounds()) {
+		w.Center()
+	}
+	if p.Maximised {
+		w.Maximise()
+		// Maximise also lifts the smallest size, and the green button of a Mac
+		// would not bring it back.
+		w.EnableSizeConstraints()
+	}
 }
 
 // place is where the window was, without the maximised state.
@@ -93,8 +111,10 @@ func rememberPlace(a *application.App, w *application.WebviewWindow, path string
 	}
 	later := time.AfterFunc(time.Hour, save)
 	later.Stop()
+	start := p
+	var arranged atomic.Bool
 	changed := func(*application.WindowEvent) {
-		if w.IsMinimised() || w.IsFullscreen() {
+		if !arranged.Load() || w.IsMinimised() || w.IsFullscreen() {
 			return
 		}
 		maximised, b := w.IsMaximised(), w.Bounds()
@@ -115,10 +135,9 @@ func rememberPlace(a *application.App, w *application.WebviewWindow, path string
 		later.Stop()
 		save()
 	})
-	known := p.Known
 	w.OnWindowEvent(events.Common.WindowRuntimeReady, func(*application.WindowEvent) {
-		if known && !reachable(a.Screen.GetAll(), w.Bounds()) {
-			w.Center()
+		if !arranged.Swap(true) { // the page may be loaded again
+			arrange(w, a.Screen.GetAll(), start)
 		}
 	})
 }

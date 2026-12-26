@@ -29,7 +29,8 @@ check() {
   local known at commit
   known=$(releases)
   [[ $known != *false* ]] || die "$tag is published already and is never replaced. Use a new version number."
-  at=$(tag_commit) commit=$(git rev-parse HEAD)
+  at=$(tag_commit) # on a line of its own, or a failure would go unnoticed
+  commit=$(git rev-parse HEAD)
   [[ -z $at || $at = "$commit" ]] || die "The tag $tag is at commit $at, not at $commit. See docs/RELEASING.md."
 }
 
@@ -51,7 +52,7 @@ LIST
 }
 
 publish() {
-  local tmp known id draft kind=(--latest)
+  local tmp known id draft at kind=(--latest)
   [[ $VERSION != *-* ]] || kind=(--prerelease --latest=false)
   tmp=$(mktemp -d)
   check
@@ -67,7 +68,8 @@ publish() {
   diff -r "$1" "$tmp/uploaded" || die "GitHub has other files than were uploaded. The draft was not published."
 
   check # the upload took a while
-  if [ -z "$(tag_commit)" ]; then
+  at=$(tag_commit)
+  if [ -z "$at" ]; then
     gh api "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/$tag" -f "sha=$(git rev-parse HEAD)" > /dev/null
   fi
   gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false "${kind[@]}"
