@@ -102,6 +102,12 @@ func ReadJSON(path string, v any) error {
 // TrimBOM drops the byte order mark that Windows Notepad may put in front.
 func TrimBOM(b []byte) []byte { return bytes.TrimPrefix(b, []byte("\xef\xbb\xbf")) }
 
+// IsFile reports whether a file stands where a folder should be.
+func IsFile(folder string) bool {
+	info, err := os.Stat(folder)
+	return err == nil && !info.IsDir()
+}
+
 // SaveError turns a failed write into a sentence for people: why it failed and
 // what to do. Whoever shows it says what could not be saved.
 func SaveError(err error, folder string) error {
@@ -115,6 +121,8 @@ func SaveError(err error, folder string) error {
 		return core.Userf(err, "The disk with %s is full. Free some space and try again.", folder)
 	case errors.Is(err, fs.ErrPermission), isReadOnly(err):
 		return core.Userf(err, "Can't write to %s. Check its permissions.", folder)
+	case IsFile(folder): // Windows would say that the folder does not exist
+		return core.Userf(err, "Can't write to %s. A file has that name.", folder)
 	case errors.Is(err, fs.ErrNotExist):
 		return core.Userf(err, "Can't find %s. Check that its drive is connected.", folder)
 	}

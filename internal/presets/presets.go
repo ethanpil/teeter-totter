@@ -57,7 +57,7 @@ func (s *Shelf) List() (core.Presets, error) {
 func (s *Shelf) list() (core.Presets, error) {
 	out := core.Presets{List: []core.Preset{}, Damaged: []string{}}
 	entries, err := os.ReadDir(s.dir)
-	if errors.Is(err, fs.ErrNotExist) {
+	if errors.Is(err, fs.ErrNotExist) && !store.IsFile(s.dir) {
 		return out, nil
 	}
 	if err != nil {

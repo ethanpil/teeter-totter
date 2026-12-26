@@ -215,6 +215,14 @@ func TestSaveErrorSaysWhatToDo(t *testing.T) {
 			t.Errorf("%v: %v", c.err, err)
 		}
 	}
+	file := filepath.Join(t.TempDir(), "file")
+	err := os.WriteFile(filepath.Join(file, "x"), nil, 0o600)
+	if errors.Join(os.WriteFile(file, nil, 0o600), os.MkdirAll(file, 0o700)) == nil || err == nil {
+		t.Fatal("a file must be in the way")
+	}
+	if err := SaveError(err, file); !strings.Contains(err.Error(), "A file has that name") {
+		t.Error(err)
+	}
 	if SaveError(nil, "y") != nil {
 		t.Error("no error must stay no error")
 	}
