@@ -36,7 +36,7 @@ VIAddVersionKey "LegalCopyright" "Teeter Totter contributors, GPL-3.0-or-later"
 !insertmacro MUI_PAGE_LICENSE "${STAGE}\LICENSE.txt"
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
-!define MUI_UNCONFIRMPAGE_TEXT_TOP "This removes ${NAME} from your computer. Your clips, your own voices and your settings are kept."
+!define MUI_UNCONFIRMPAGE_TEXT_TOP "Your clips, voices and settings stay."
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
@@ -111,7 +111,7 @@ Section "" Program
   ${GetRoot} "$INSTDIR" $1
   ${DriveSpace} "$1\" "/D=F /S=M" $2
   ${If} $2 < $0
-    MessageBox MB_OK|MB_ICONSTOP "${NAME} needs $0 MB of free space on drive $1, but only $2 MB are free. Nothing was changed." /SD IDOK
+    MessageBox MB_OK|MB_ICONSTOP "$0 MB is needed on drive $1, but only $2 MB is free. Free some space and try again." /SD IDOK
     SetErrorLevel 4
     Quit
   ${EndIf}

@@ -39,7 +39,7 @@ Teeter Totter
 │  ├─ Switching models ... settings kept and restored
 │  ├─ Tags ............... helper buttons, conversion, highlighting
 │  ├─ Text check + Debug
-│  └─ Compare ............ up to 4 choices
+│  └─ Compare ............ up to 4 voices
 ├─ Voice cloning ......... Pocket + Chatterbox share one recording
 ├─ Files
 │  ├─ In ................. .txt, .md
@@ -58,9 +58,9 @@ Teeter Totter
 | **Pocket TTS** | Voice cloning | 7 | 136 MB per language; the small and tiny ones (English only) 39 and 19 MB; 20 MB more for cloning | Cloning, blending, variety, steps, how it ends | No speed control or tags. We measured up to 700 MB of memory (small: 500 MB, tiny: 400 MB) |
 | **Phonon 31M** | Speaks almost at once; 42 voices with a manner of their own | English | 92 MB; the small one 69 MB | Speed from 0.85 to 1.35, blending, variety, seed | No tags or cloning. About 500 MB of memory (small: 370 MB) and 0.3 times the audio length. A second processor thread makes it slower, so it gets one |
 | **Chatterbox Nano** | Sound tags and cloning | English | 702 MB; the full one 1.3 GB. For cloning 167 MB more (full: 552 MB) | Cloning, seven tags, variety, fast mode, seed | No longer updated. The slowest: 1.5 times the audio length (full: 1.8). 1.4 GB of memory (full: 2.4 GB), also while it takes in a new recording. Most tags work only now and then. `[shush]` is the best; `[sigh]` fails about half of the time |
-| **Qwen3-TTS 1.7B** | Follows written instructions | 10 | 2.9 GB; both versions 5.3 GB | Instructions or a description of the voice, variety, seed | No tags or cloning. 2.7 GB of memory, so a computer with 4 GB cannot run it. About 3 times the audio length. No live sound: a part is heard when it is finished |
+| **Qwen3-TTS 1.7B** | Follows a written speaking style | 10 | 2.9 GB; both voice types 5.3 GB | Speaking style or voice description, variety, seed | No tags or cloning. 2.7 GB of memory, so a computer with 4 GB cannot run it. About 3 times the audio length. No live sound: a part is heard when it is finished |
 
-- **Qwen3-TTS** comes in two versions, which share some files. CustomVoice (9 voices that follow instructions) is suggested first; VoiceDesign invents a voice from a description. It invents it again for every part of a long text, so it suits short texts. The app keeps the instructions and the description apart. The language model and the decoder are loaded in turn, because both together would need much more memory.
+- **Qwen3-TTS** has two voice types, which share some files. "Ready-made voice" (9 voices that follow a speaking style) is suggested first; "Described voice" makes a voice from a description. It makes it again for every part of a long text, so the voice may change, and the text check says so. The app keeps the speaking style and the description apart. The language model and the decoder are loaded in turn, because both together would need much more memory.
 - **Chatterbox Nano stays only if** it takes no more than three times the audio length on your i5 and its main tags sound right to you. Both are still to be tried.
 - **The small Chatterbox** needs a processor with AVX2 (Intel and AMD, from about 2013 to 2015) or DOTPROD (Apple silicon). On others the app recommends the full one, which is faster there.
 - **Model size:** Full, Small or Tiny. The app recommends one from speed results on that computer, and you can choose another. Small files are not always faster.
@@ -105,7 +105,7 @@ Each model has a description file listing its downloads, memory needs, voices, c
 ### Every setting is reachable, nothing is filtered
 
 - **No word filter.** The app never blocks, bleeps, softens or warns about profanity or any other wording, and neither does the text check. The pronunciation check must not single out swear words.
-- If a model or its reference code limits or alters what is said (a word filter, a safety rule, a watermark), the app leaves that step out, or offers it as a switch and says what it does. A model that simply never learned a word cannot be fixed by a switch; the tips in its description file say so where we have measured it. The screen does not show those tips.
+- If a model or its reference code limits or alters what is said (a word filter, a safety rule, a watermark), the app leaves that step out, or offers it as a switch and says what it does. A model that simply never learned a word cannot be fixed by a switch.
 - **Every knob a model has becomes a control**, including the ones upstream hides in command-line flags or constants (temperature, top-k, top-p, repetition penalty, steps, end-of-speech threshold, noise, length limits, seed). Common ones are shown first, the rest under Advanced, each with its default, a safe range and a reset.
 - **Everything the app itself does to text or sound has a switch**: tidying text, converting tags, trimming silence, pauses between parts, and evening out the volume of a cloning recording. Off means the model gets exactly what was typed.
 
@@ -127,17 +127,18 @@ Updates as you type, needs no LLM, offers one-click fixes where possible, and wa
 - **Language:** doesn't match the voice (less reliable on short text)
 - **Pronunciation:** words not in the dictionary
 - **Awkward text:** web addresses, ALL CAPS, missing punctuation, too short or too long
+- **Voice:** a described voice that may change between parts
 - **Estimates:** audio length, time to generate, file size
 
 A **Debug** tab shows exactly what the model received, plus phonemes, settings, timing, memory and errors. It is for testers, so a switch in Settings turns it on, together with "Show debug report" for a clip, the folder for own model files and the switch "Keep sound tags".
 
 ### Compare and presets
 
-- **Compare** runs one text through up to four choices, one after another, and shows the clips side by side with speech length, time, speed and memory, all measured while they were made. A choice is a model with its version, language, voice, settings and instructions. It comes from the main screen, a preset or a clip in the history.
-- Before the start, each choice says what is missing and what can be done, and when the model gets a different text than the others. One that cannot be made or fails does not stop the rest. Stopping keeps what is finished.
+- **Compare** runs one text through up to four voices, one after another, and shows the clips side by side with speech length, speed and memory, all measured while they were made. Each is a model with its size or voice type, language, voice, settings and speaking style. It comes from the main screen, a preset or a clip in the history.
+- Before the start, each voice says what is missing and what can be done, and when the model gets a different text than the others. One that cannot be made or fails does not stop the rest. Stopping keeps what is finished.
 - Clips can be played one after another, or switched at about the same place in the text. Louder clips are turned down to the quietest one while listening. This is a switch, and the files stay as they are.
 - The clips are ordinary clips in the history. A comparison can be opened again from there, and the settings of the best one can be taken over to the main screen.
-- **Presets** store model, version, language, voice, settings and instructions under a name, never the text. One whose model or voice is gone says so. Every clip in the history can also reload its settings.
+- **Presets** store model, size or voice type, language, voice, settings and speaking style under a name, never the text. One whose model or voice is gone says so. Every clip in the history can also reload its settings.
 
 ### Long texts
 

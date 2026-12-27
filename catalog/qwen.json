@@ -3,8 +3,8 @@
   "name": "Qwen3-TTS 1.7B",
   "engine": "qwen",
   "order": 80,
-  "tagline": "Follows written instructions",
-  "description": "Tell it in your own words how to speak, or describe a voice that it then invents. It speaks ten languages. It is large, and even on a fast computer it takes longer than the speech lasts.",
+  "tagline": "Slow · 10 languages · Speaking style · Described voices",
+  "description": "Slow · 10 languages · Speaking style · Described voices",
   "homepage": "https://github.com/QwenLM/Qwen3-TTS",
   "licence": {
     "name": "Apache 2.0",
@@ -25,7 +25,7 @@
     {"code":"pt","name":"Portuguese"},
     {"code":"es","name":"Spanish"},
     {"code":"it","name":"Italian"},
-    {"code":"und","name":"Auto (the model finds out)","chunkMax":400}
+    {"code":"und","name":"Automatic","chunkMax":400}
   ],
   "defaultLanguage": "en",
   "capabilities": {
@@ -42,7 +42,7 @@
     {
       "id": "temperature",
       "label": "Variety",
-      "help": "How freely the model chooses its sounds. Low values sound more even, high values differ more from clip to clip.",
+      "help": "How much results differ",
       "type": "range",
       "min": 0.1,
       "max": 1.5,
@@ -53,7 +53,7 @@
     {
       "id": "section_silence",
       "label": "Pause between parts",
-      "help": "Silence between the parts that a long text is divided into.",
+      "help": "",
       "type": "range",
       "min": 0,
       "max": 2,
@@ -64,8 +64,8 @@
     },
     {
       "id": "top_k",
-      "label": "Number of choices",
-      "help": "At every step the model chooses from at most this many sounds. Fewer sound more even.",
+      "label": "Top K",
+      "help": "",
       "type": "range",
       "min": 1,
       "max": 100,
@@ -75,8 +75,8 @@
     },
     {
       "id": "top_p",
-      "label": "Choose from the likeliest",
-      "help": "At every step the model only chooses from the likeliest sounds that together have this share. 1 allows all.",
+      "label": "Top P",
+      "help": "",
       "type": "range",
       "min": 0.1,
       "max": 1,
@@ -86,8 +86,8 @@
     },
     {
       "id": "repetition_penalty",
-      "label": "Avoid repeats",
-      "help": "Makes sounds that were used before less likely. 1 turns it off.",
+      "label": "Repetition penalty",
+      "help": "",
       "type": "range",
       "min": 1,
       "max": 1.5,
@@ -97,8 +97,8 @@
     },
     {
       "id": "detail_temperature",
-      "label": "Detail: variety",
-      "help": "Like Variety, but for the fine detail of the voice. A small second network makes it after every step.",
+      "label": "Detail variety",
+      "help": "Only for the fine detail of the voice",
       "type": "range",
       "min": 0.1,
       "max": 1.5,
@@ -108,8 +108,8 @@
     },
     {
       "id": "detail_top_k",
-      "label": "Detail: number of choices",
-      "help": "Like Number of choices, but for the fine detail.",
+      "label": "Detail Top K",
+      "help": "",
       "type": "range",
       "min": 1,
       "max": 100,
@@ -119,8 +119,8 @@
     },
     {
       "id": "detail_top_p",
-      "label": "Detail: choose from the likeliest",
-      "help": "Like Choose from the likeliest, but for the fine detail.",
+      "label": "Detail Top P",
+      "help": "",
       "type": "range",
       "min": 0.1,
       "max": 1,
@@ -131,7 +131,7 @@
     {
       "id": "length_limit",
       "label": "Length limit",
-      "help": "The model is stopped if it speaks much longer than the text should take. Raise this if slow speech is cut off.",
+      "help": "Raise it if slow speech is cut off",
       "type": "range",
       "min": 0.5,
       "max": 3,
@@ -143,19 +143,19 @@
     {
       "id": "section_length",
       "label": "Longest part",
-      "help": "Longer text is divided into parts of at most this many letters. Short parts are ready sooner. Long ones flow better, and VoiceDesign keeps one voice within a part.",
+      "help": "",
       "type": "range",
       "min": 50,
       "max": 800,
       "step": 10,
       "default": 400,
-      "unit": "letters",
+      "unit": "characters",
       "advanced": true
     },
     {
       "id": "prepare",
-      "label": "Prepare the text",
-      "help": "Makes one ellipsis of several in a row. The model likes to add an “uh” or a laugh there. One alone can cause it too, but does so less often.",
+      "label": "Prepare text",
+      "help": "Adapts punctuation to the model",
       "type": "toggle",
       "min": 0,
       "max": 1,
@@ -165,8 +165,8 @@
     },
     {
       "id": "decode_block",
-      "label": "Frames to decode at once",
-      "help": "The speech becomes sound in blocks of this many frames of 80 ms. More need more memory. The difference in sound is very small.",
+      "label": "Decoding block",
+      "help": "Larger blocks need more memory",
       "type": "range",
       "min": 25,
       "max": 300,
@@ -177,8 +177,8 @@
     },
     {
       "id": "decode_before",
-      "label": "Frames to hear again",
-      "help": "How much of the block before is decoded again, so that the blocks fit together. 0 can be heard as a click.",
+      "label": "Block overlap",
+      "help": "Raise it if you hear clicks",
       "type": "range",
       "min": 0,
       "max": 100,
@@ -189,19 +189,10 @@
     }
   ],
   "tags": null,
-  "tips": [
-    "Say in plain words how it should sound. In our tests, “Speak extremely slowly and sadly, with long pauses.” made speech about 40 % longer, and “Speak very fast, excited and cheerful.” about 15 % shorter.",
-    "“Shout in a furious, very angry voice.” raised the voice in three of four tries. If an instruction has no effect, generate again. Do not count on whispering, or on laughter on request.",
-    "For VoiceDesign, describe age, pitch and mood: “A gravelly, very deep voice of an old sea captain.”, “A bright, high-pitched voice of a young girl, excited.” or “A calm British woman in her forties, reading an audiobook.”",
-    "VoiceDesign invents the voice again for every part, and it may not be the same one. A part has up to 800 letters, fewer in Chinese, Japanese, Korean and with Auto. A pause that you type begins a new one. CustomVoice keeps its voices.",
-    "Every voice speaks every language. The makers recommend the one that the list shows beside the voice.",
-    "Leave out words in round brackets, such as (sighs). They garbled a clip in our tests."
-  ],
   "variants": [
     {
       "id": "customvoice",
-      "label": "CustomVoice",
-      "help": "Nine ready-made voices that follow your instructions.",
+      "label": "Ready-made voice",
       "peakMemoryMB": 2700,
       "rtf": 3,
       "recommended": true,
@@ -212,8 +203,7 @@
     },
     {
       "id": "voicedesign",
-      "label": "VoiceDesign",
-      "help": "Invents a voice from your description. Every part of a long text may get a different voice, so this version is best for short texts.",
+      "label": "Described voice",
       "peakMemoryMB": 2700,
       "rtf": 3,
       "recommended": false,
@@ -228,15 +218,15 @@
     }
   ],
   "voices": [
-    {"id":"ryan","name":"Ryan","languages":null,"gender":"male","description":"Dynamic, with a strong rhythm. His own language is English.","quality":"English","nonCommercial":false,"licenceUnsure":false,"default":true,"featured":false},
-    {"id":"aiden","name":"Aiden","languages":null,"gender":"male","description":"A sunny American voice with a clear middle range. His own language is English.","quality":"English","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"vivian","name":"Vivian","languages":null,"gender":"female","description":"Young, bright and slightly edgy. Her own language is Chinese.","quality":"Chinese","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"serena","name":"Serena","languages":null,"gender":"female","description":"Young, warm and gentle. Her own language is Chinese.","quality":"Chinese","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"uncle_fu","name":"Uncle Fu","languages":null,"gender":"male","description":"Seasoned, low and mellow. His own language is Chinese.","quality":"Chinese","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"dylan","name":"Dylan","languages":null,"gender":"male","description":"Young, clear and natural. His own language is Chinese, which he speaks in the Beijing dialect.","quality":"Chinese, Beijing","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"eric","name":"Eric","languages":null,"gender":"male","description":"Lively and slightly husky. His own language is Chinese, which he speaks in the Sichuan dialect.","quality":"Chinese, Sichuan","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"ono_anna","name":"Ono Anna","languages":null,"gender":"female","description":"Playful and light. Her own language is Japanese.","quality":"Japanese","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
-    {"id":"sohee","name":"Sohee","languages":null,"gender":"female","description":"Warm, with rich emotion. Her own language is Korean.","quality":"Korean","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false}
+    {"id":"ryan","name":"Ryan","languages":null,"gender":"male","description":"Dynamic and rhythmic","quality":"English","nonCommercial":false,"licenceUnsure":false,"default":true,"featured":false},
+    {"id":"aiden","name":"Aiden","languages":null,"gender":"male","description":"American · Sunny and clear","quality":"English","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"vivian","name":"Vivian","languages":null,"gender":"female","description":"Young · Bright and slightly edgy","quality":"Chinese","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"serena","name":"Serena","languages":null,"gender":"female","description":"Young · Warm and gentle","quality":"Chinese","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"uncle_fu","name":"Uncle Fu","languages":null,"gender":"male","description":"Mature · Low and mellow","quality":"Chinese","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"dylan","name":"Dylan","languages":null,"gender":"male","description":"Young · Clear and natural","quality":"Chinese (Beijing)","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"eric","name":"Eric","languages":null,"gender":"male","description":"Lively and slightly husky","quality":"Chinese (Sichuan)","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"ono_anna","name":"Ono Anna","languages":null,"gender":"female","description":"Playful and light","quality":"Japanese","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false},
+    {"id":"sohee","name":"Sohee","languages":null,"gender":"female","description":"Warm and emotional","quality":"Korean","nonCommercial":false,"licenceUnsure":false,"default":false,"featured":false}
   ],
   "sources": {
     "customvoice": {

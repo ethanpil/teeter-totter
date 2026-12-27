@@ -3,7 +3,7 @@ import { comparisons, distinctNotes, freePlace, gainFor, isMadeFrom, lowest, max
 import { debounce } from '../lib/debounce'
 import { problem } from '../lib/errors'
 import { fetchFile } from '../lib/fetch'
-import { count } from '../lib/format'
+import { sentences } from '../lib/format'
 import { maxWaveformSeconds, readPeaks } from '../lib/peaks'
 import { requestFor, sameSetup, setupOf } from '../lib/setup'
 import type { Clip, Job, Outlook, Setup } from '../lib/types'
@@ -61,10 +61,10 @@ export class Compare {
   able = $derived(this.entries.filter((e) => !this.looks[e.place]?.trouble))
   /** Why no clip can be made right now, or "". */
   blocker = $derived.by(() => {
-    if (this.entries.length < 2) return 'Add at least two choices first.'
-    if (!workspace.draft.text.trim()) return 'Type or paste some text first.'
-    if (jobs.busy) return 'A clip is being made. Wait until it is finished.'
-    return this.able.length ? '' : 'None of these choices can be made yet. Each one says what is missing.'
+    if (this.entries.length < 2) return 'Add at least 2 voices'
+    if (!workspace.draft.text.trim()) return 'Add some text'
+    if (jobs.busy) return 'Wait for the clip to finish'
+    return this.able.length ? '' : 'No voice is ready yet'
   })
   /** Seconds until everything is finished, or undefined when there is no telling. */
   remaining = $derived.by(() => {
@@ -129,15 +129,14 @@ export class Compare {
   /** Puts a choice on the list and says so. Without any text yet, that of the clip is taken. */
   add(from: Setup, { modelName, voiceName }: Names, text = '') {
     const setup = setupOf(from)
-    const twin = this.entries.find((e) => sameSetup(e.setup, setup))
-    if (twin) return this.#say(`This is choice ${twin.place} in Compare already.`)
+    if (this.entries.some((e) => sameSetup(e.setup, setup))) return this.#say('Already in Compare')
     const place = freePlace(this.entries)
-    if (!place) return this.#say(`Compare has room for ${maxChoices} choices. Remove one to add another.`)
+    if (!place) return this.#say(`Compare holds ${maxChoices} voices. Remove one first.`)
     ui.dismiss(this.#news) // its Undo could want the same place
     this.#forget(place)
     this.#set([...this.entries, { place, setup, modelName, voiceName, clip: '' }])
     if (text && !workspace.draft.text.trim()) workspace.edit({ text })
-    if (!this.open) this.#say(`Added to Compare, ${this.entries.length} of ${maxChoices}.`)
+    if (!this.open) this.#say(`Added to Compare · ${this.entries.length} of ${maxChoices}`)
   }
 
   /** One message about the list is enough, so the newest replaces the one before. */
@@ -157,15 +156,14 @@ export class Compare {
   }
 
   remove(e: Entry) {
-    const kept = e.clip ? ' Its clip stays in the history.' : ''
     this.#forget(e.place)
     this.#set(this.entries.filter((x) => x.place !== e.place))
     // Another clip may be finished before Undo, so only this choice is put back.
-    this.#say(`Choice ${e.place} was removed.${kept}`, { label: 'Undo', run: () => this.#set([...this.entries, e]) })
+    this.#say('Removed from Compare', { label: 'Undo', run: () => this.#set([...this.entries, e]) })
   }
 
   clear() {
-    this.#replace([], '', 'The list is empty. The clips stay in the history.')
+    this.#replace([], '', 'All removed from Compare')
   }
 
   /** Changes the list in a way that can be undone. */
@@ -187,9 +185,9 @@ export class Compare {
     const { text } = clips[0].request
     const shown = text === workspace.draft.text && clips.every((c) => this.entries.some((e) => e.clip === c.id))
     if (shown) return
-    if (this.busy) return this.#say('Wait until the clips are finished.')
+    if (this.busy) return this.#say('Wait for the clips to finish')
     const entries = clips.map((c) => ({ place: c.place!, setup: setupOf(c.request), modelName: c.modelName, voiceName: c.voiceName, clip: c.id }))
-    this.#replace(entries, group, `This comparison has ${count(entries.length, 'choice')}. Its text is back too.`, text)
+    this.#replace(entries, group, 'Comparison and text restored', text)
   }
 
   /** Finds the clips that Go rescued after the app was closed in the middle of a comparison. */
@@ -202,7 +200,7 @@ export class Compare {
 
   /** Takes the settings of a choice over to the main screen. */
   choose(e: Entry) {
-    if (workspace.apply(e.setup, e, `Choice ${e.place} from Compare`)) this.close()
+    if (workspace.apply(e.setup, e, 'Settings')) this.close()
   }
 
   // ---- before the start ----------------------------------------------------
@@ -228,9 +226,9 @@ export class Compare {
       return await api.synth.outlook(requestFor(e.setup, workspace.draft.text, workspace.settings))
     } catch (err) {
       console.error('A choice could not be checked:', err)
-      const { message, details } = problem(err, 'This choice could not be checked.')
-      const nothing = { missingBytes: 0, modelName: '', voiceName: '', sent: '', audioSecs: 0, spentSecs: -1, measured: false }
-      return { ...nothing, trouble: 'choice' as Outlook['trouble'], problem: `${message} ${details}`.trim(), notes: [] }
+      const { message, details } = problem(err, "Couldn't check this voice")
+      const nothing = { missingBytes: 0, modelName: '', voiceName: '', sent: '', audioSecs: 0, spentSecs: -1 }
+      return { ...nothing, trouble: 'choice' as Outlook['trouble'], problem: sentences(message, details), notes: [] }
     }
   }
 
@@ -254,7 +252,7 @@ export class Compare {
     this.#set(this.entries.map((e) => (kept(e) ? e : { ...e, clip: '' })), fresh ? '' : undefined)
     this.run = this.waiting = places
     this.#expecting = true
-    const group = await jobs.run('The comparison could not start', () => api.synth.compare(workspace.comparison.group, choices))
+    const group = await jobs.run("Couldn't start the comparison", () => api.synth.compare(workspace.comparison.group, choices))
     this.#expecting = false
     if (group !== undefined) return this.#set(this.entries, group)
     this.run = this.waiting = []
@@ -264,7 +262,7 @@ export class Compare {
   /** Leaves out one clip. What is finished of it is kept. */
   async skip(place: number) {
     const job = this.making[place]
-    if (job) await ui.try('The work could not be stopped', () => api.synth.cancel(job.id))
+    if (job) await ui.try("Couldn't stop generating", () => api.synth.cancel(job.id))
   }
 
   onUpdate(j: Job) {
@@ -308,7 +306,7 @@ export class Compare {
     if (this.open) return
     const show = { label: 'Show', run: () => this.show() }
     const problem = failed && `Couldn't generate ${failed === all ? 'the clips' : `${failed} of ${all} clips`}.`
-    ui.toast(stopped ? 'Stopped. The finished clips were saved.' : problem || 'The comparison is ready.', show, 15_000)
+    ui.toast(stopped ? 'Stopped. Finished clips saved.' : problem || 'Comparison ready', show, 15_000)
   }
 
   // ---- listening -----------------------------------------------------------

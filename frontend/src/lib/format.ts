@@ -77,10 +77,10 @@ function decimals(step: number): number {
   return (String(step).split('.')[1] ?? '').length
 }
 
-export function controlValue(c: Control, value: number): string {
-  const unit = c.unit ? (/^[a-z]{2,}/i.test(c.unit) ? ` ${c.unit}` : c.unit) : ''
-  return value.toFixed(decimals(c.step)) + unit
-}
+/** What follows the number. A word needs a space before it, a sign does not. */
+export const unitOf = ({ unit = '' }: Control) => (/^[a-z]{2,}/i.test(unit) ? ` ${unit}` : unit)
+
+export const controlValue = (c: Control, value: number) => value.toFixed(decimals(c.step)) + unitOf(c)
 
 /** The help of a control with its default and range, for people who like to turn every knob. */
 export function controlHelp(c: Control, normal: number): string {

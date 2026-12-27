@@ -17,7 +17,6 @@ function spec(s: core.ModelSpec): Spec {
     languages: list(s.languages),
     controls: list(s.controls).map((c) => ({ ...c, options: list(c.options) })),
     tags: list(s.tags),
-    tips: list(s.tips),
     variants: list(s.variants).map((v) => ({ ...v, languages: list(v.languages), needs: list(v.needs), defaults: map(v.defaults) })),
     voices: list(s.voices).map((v) => ({
       ...v,

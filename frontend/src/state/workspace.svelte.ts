@@ -23,7 +23,6 @@ import {
   speakerNames,
   switchBlend,
   switchNotes,
-  variantNotes,
   type Draft,
   type Memory,
   type Session,
@@ -217,9 +216,7 @@ class Workspace {
     this.#change((s, m, hide) => pickLanguage(s, m, code, hide))
   }
   chooseVariant(id: string) {
-    const { model, selection } = this
-    if (!model || !selection) return
-    this.notes = variantNotes(this.session, model.spec, selection.choice.variant, id)
+    this.notes = []
     this.remember({ variant: id })
   }
   chooseVoice(v: Voice) {
@@ -283,12 +280,9 @@ class Workspace {
 
   /** Takes over a preset or a choice from Compare. what names it in the message. The text stays. */
   apply(setup: Setup, names: Names, what: string): boolean {
-    const from = this.model?.spec
     const before = this.#adopt(setup, names)
     if (!before) return false
-    const to = this.model!.spec
-    const other = from && from.id !== to.id ? `, with ${to.name} instead of ${from.name}` : ''
-    ui.toast(`${what} is set${other}.`, { label: 'Undo', run: () => Object.assign(this, { session: before, notes: [] }) })
+    ui.toast(`${what} applied`, { label: 'Undo', run: () => Object.assign(this, { session: before, notes: [] }) })
     return true
   }
 

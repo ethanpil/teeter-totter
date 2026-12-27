@@ -130,7 +130,11 @@ func checkRequest(spec *core.ModelSpec, req core.SynthRequest) error {
 	designs := spec.DesignsVoice(req.Variant)
 	switch {
 	case spec.Variant(req.Variant) == nil:
-		return core.Userf(nil, "This model size isn't available. Choose another one.")
+		kind := "model size"
+		if slices.ContainsFunc(spec.Variants, func(v core.Variant) bool { return v.VoiceDesign }) {
+			kind = "voice type"
+		}
+		return core.Userf(nil, "This %s isn't available. Choose another one.", kind)
 	case language == nil:
 		return core.Userf(nil, "%s doesn't speak this language. Choose another language or model.", spec.Name)
 	case req.Clone != "":
@@ -343,7 +347,7 @@ func (p *plan) describe() string {
 	if p.req.Instruction != "" {
 		label := "Speaking style: "
 		if p.spec.DesignsVoice(p.choice.Variant) {
-			label = "Description of the voice: "
+			label = "Voice description: "
 		}
 		parts = append(parts, label+p.req.Instruction)
 	}

@@ -118,7 +118,7 @@ func (v *voice) openFrontend(ctx context.Context, o core.LoadOptions, helper str
 		return v.openEspeak(ctx, o, helper)
 	}
 	return core.Userf(fmt.Errorf("phoneme_type %q", v.config.PhonemeType),
-		"This voice needs a newer version of Teeter Totter. Choose another voice.")
+		"Voice needs a newer Teeter Totter. Choose another voice.")
 }
 
 func (v *voice) openEspeak(ctx context.Context, o core.LoadOptions, helper string) error {

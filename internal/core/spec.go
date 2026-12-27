@@ -29,7 +29,6 @@ type ModelSpec struct {
 	Capabilities Capabilities `json:"capabilities"`
 	Controls     []Control    `json:"controls"`
 	Tags         []Tag        `json:"tags"`
-	Tips         []string     `json:"tips"` // advice for users; the screen has no place for it now
 
 	Variants []Variant         `json:"variants"` // at least one
 	Voices   []Voice           `json:"voices"`
@@ -115,7 +114,6 @@ type Tag struct {
 type Variant struct {
 	ID           string  `json:"id"` // "full", "small"
 	Label        string  `json:"label"`
-	Help         string  `json:"help"`
 	PeakMemoryMB int     `json:"peakMemoryMB"` // published or measured by us; an estimate elsewhere
 	RTF          float64 `json:"rtf"`          // time to generate / audio length on our test machine
 	Recommended  bool    `json:"recommended"`

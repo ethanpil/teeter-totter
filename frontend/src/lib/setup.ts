@@ -1,5 +1,5 @@
 import { controlValue, sentenceList } from './format'
-import { baseLanguage, controlDefault, findVariant, findVoice, languageName } from './spec'
+import { baseLanguage, controlDefault, findVariant, findVoice, languageName, variantsDiffer } from './spec'
 import type { Request, Settings, Setup, Spec } from './types'
 
 /** Who speaks and how, without the text and the switches of the app. */
@@ -34,7 +34,8 @@ export function changesOf(s: Setup, spec: Spec): string[] {
   const voice = findVoice(spec, s.voice)
   const out: string[] = []
   const variant = findVariant(spec, s.variant)
-  if (variant && spec.variants.length > 1) out.push(variant.label)
+  // The name of the voice tells already whether it is a ready-made one.
+  if (variant && spec.variants.length > 1 && !variantsDiffer(spec)) out.push(`${variant.label} size`)
   for (const c of spec.controls) {
     const value = s.settings[c.id]
     if (value === undefined || Math.abs(value - controlDefault(c, voice, variant)) < 1e-6) continue
@@ -50,16 +51,16 @@ export function lostNotes(wanted: Setup, now: Setup, spec: Spec): string[] {
   const notes: string[] = []
   if (wanted.variant && wanted.variant !== now.variant) {
     const label = findVariant(spec, now.variant)?.label ?? now.variant
-    notes.push(`The version “${wanted.variant}” of ${spec.name} is no longer available, so “${label}” was chosen.`)
+    notes.push(`The saved ${variantsDiffer(spec) ? 'voice type' : 'model size'} isn't available. Using ${label}.`)
   }
   if (wanted.language && baseLanguage(wanted.language) !== baseLanguage(now.language)) {
-    notes.push(`${spec.name} no longer speaks ${languageName(spec, wanted.language)}, so ${languageName(spec, now.language)} was chosen.`)
+    notes.push(`${languageName(spec, wanted.language)} isn't available. Using ${languageName(spec, now.language)}.`)
   }
   const lost = wanted.blend.filter((v) => !findVoice(spec, v.voice)).map((v) => v.voice)
   if (lost.length) {
-    const left = wanted.blend.length - lost.length
-    const instead = left > 1 ? `the blend goes on without ${lost.length > 1 ? 'them' : 'it'}` : `${findVoice(spec, now.voice)?.name ?? now.voice} was chosen`
-    notes.push(`${sentenceList(lost)}: no longer available, so ${instead}.`)
+    const blended = wanted.blend.length - lost.length > 1
+    const instead = blended ? 'Blend changed.' : `Using ${findVoice(spec, now.voice)?.name ?? now.voice}.`
+    notes.push(`${sentenceList(lost)} ${lost.length > 1 ? "aren't" : "isn't"} available. ${instead}`)
   }
   return notes
 }

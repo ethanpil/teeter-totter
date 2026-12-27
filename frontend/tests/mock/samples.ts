@@ -96,7 +96,7 @@ export function samplePresets(): core.Presets {
   return {
     list: [
       preset('p-anna', 'Anna reads the news', 'Pocket TTS', 'Anna', { model: 'pocket', variant: '', clone: 'voice-gone', voice: '', settings: {} }),
-      preset('p-bedtime', 'Bedtime', 'Kitten TTS 2 Nano', 'Danny', { voice: 'danny', settings: { speed: 0.8 } }),
+      preset('p-bedtime', 'Bedtime', 'Kitten TTS 2 Nano', 'Danny', { voice: 'danny', settings: { speed: 0.8, part_length: 350 } }),
       preset('p-old', 'From an old version', 'Dodo TTS', 'Dora', { model: 'dodo', voice: 'dora' }),
     ],
     damaged: ['20260301-1c2d'],

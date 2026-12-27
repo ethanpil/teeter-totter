@@ -21,10 +21,10 @@ async function collectFour(page: Page) {
   await write(page, 'The ferry leaves at nine. Bring a warm coat, because the wind out there is cold. [laugh]')
   for (const name of ['Kitten TTS', 'Piper', 'Kokoro', 'Qwen3-TTS']) {
     await choose(model(page, name))
-    await page.locator('.tt-generate').getByRole('button', { name: 'Compare' }).click()
+    await page.locator('.tt-generate').getByRole('button', { name: 'Add to Compare' }).click()
   }
   await page.locator('.tt-header').getByRole('button', { name: /^Compare/ }).click()
-  await expect(page.getByRole('listitem', { name: 'Choice 4' })).toContainText('Needs about 8 GB')
+  await expect(page.getByRole('listitem', { name: 'Voice 4' })).toContainText('Needs about 8 GB')
 }
 
 /** Each scene is looked at by a person and checked for contrast, names and roles. */
@@ -90,6 +90,24 @@ const scenes: Record<string, { options?: string; act: (page: Page) => Promise<vo
       await expect(page.getByRole('tabpanel')).toContainText('Part 1')
     },
   },
+  qwen: {
+    options: 'ready=qwen',
+    act: async (page) => {
+      await choose(model(page, 'Qwen3-TTS'))
+      await page.getByRole('button', { name: 'Advanced' }).click()
+      await page.getByLabel('Block overlap', { exact: true }).scrollIntoViewIfNeeded()
+    },
+  },
+  'described-voice': {
+    options: 'ready=qwen',
+    act: async (page) => {
+      await write(page, `${text} `.repeat(2))
+      await choose(model(page, 'Qwen3-TTS'))
+      await page.getByLabel('Voice type').selectOption('Described voice')
+      await page.getByLabel('Describe the voice').fill('A gravelly, very deep voice of an old sea captain.')
+      await expect(page.getByRole('tabpanel')).toContainText('Voice may change between parts')
+    },
+  },
   blocked: { act: (page) => choose(model(page, 'Qwen3-TTS')) },
   pronounce: { act: (page) => page.getByRole('button', { name: 'Pronunciation', exact: true }).click() },
   settings: { act: settings },
@@ -98,14 +116,31 @@ const scenes: Record<string, { options?: string; act: (page: Page) => Promise<vo
     act: async (page) => {
       await page.getByRole('button', { name: /^Presets/ }).click()
       await page.getByRole('menuitem', { name: 'Manage presets' }).click()
-      await expect(page.getByRole('dialog')).toContainText('You can only delete this preset')
+      await expect(page.getByRole('dialog')).toContainText("This model isn't available")
     },
   },
   'preset-menu': { options: 'presets', act: (page) => page.getByRole('button', { name: /^Presets/ }).click() },
+  'preset-in-use': {
+    options: 'presets',
+    act: async (page) => {
+      await page.getByRole('button', { name: /^Presets/ }).click()
+      await page.getByRole('menuitem', { name: 'Bedtime' }).click()
+      await expect(page.getByRole('button', { name: 'Presets: Bedtime' })).toBeVisible()
+    },
+  },
+  'delete-preset': {
+    options: 'presets',
+    act: async (page) => {
+      await page.getByRole('button', { name: /^Presets/ }).click()
+      await page.getByRole('menuitem', { name: 'Manage presets' }).click()
+      await page.getByRole('button', { name: 'More for Bedtime' }).click()
+      await page.getByRole('menuitem', { name: 'Delete' }).click()
+    },
+  },
   'save-preset': {
     act: async (page) => {
       await page.getByRole('button', { name: /^Presets/ }).click()
-      await page.getByRole('menuitem', { name: 'Save as a preset' }).click()
+      await page.getByRole('menuitem', { name: 'Save as preset' }).click()
     },
   },
   'compare-empty': { options: 'presets', act: (page) => page.getByRole('button', { name: 'Compare' }).first().click() },
@@ -114,19 +149,19 @@ const scenes: Record<string, { options?: string; act: (page: Page) => Promise<vo
     options: 'ready=kokoro&pace=300',
     act: async (page) => {
       await collectFour(page)
-      await page.getByRole('button', { name: /^Make/ }).click()
-      await expect(page.getByRole('listitem', { name: 'Choice 1' }).getByRole('button', { name: 'Play choice 1' })).toBeVisible({ timeout: 30_000 })
+      await page.getByRole('button', { name: /^(Generate|Regenerate) / }).click()
+      await expect(page.getByRole('listitem', { name: 'Voice 1' }).getByRole('button', { name: 'Play voice 1' })).toBeVisible({ timeout: 30_000 })
     },
   },
   compare: {
     options: 'ready=kokoro&pace=5',
     act: async (page) => {
       await collectFour(page)
-      await page.getByRole('button', { name: /^Make/ }).click()
-      await expect(page.getByRole('button', { name: 'Play choice 3' })).toBeVisible({ timeout: 30_000 })
-      await expect(page.getByRole('button', { name: /^Make/ })).toBeVisible()
+      await page.getByRole('button', { name: /^(Generate|Regenerate) / }).click()
+      await expect(page.getByRole('button', { name: 'Play voice 3' })).toBeVisible({ timeout: 30_000 })
+      await expect(page.getByRole('button', { name: /^(Generate|Regenerate) / })).toBeVisible()
       await page.keyboard.press('2')
-      await expect(page.getByRole('button', { name: 'Pause choice 2' })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Pause voice 2' })).toBeVisible()
       await page.waitForTimeout(1200)
       await page.keyboard.press('2')
     },

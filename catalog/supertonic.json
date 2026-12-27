@@ -155,12 +155,10 @@
       "tested": false
     }
   ],
-  "tips": null,
   "variants": [
     {
       "id": "small",
       "label": "Small",
-      "help": "",
       "peakMemoryMB": 400,
       "rtf": 0.35,
       "recommended": true
@@ -168,7 +166,6 @@
     {
       "id": "full",
       "label": "Full",
-      "help": "",
       "peakMemoryMB": 700,
       "rtf": 0.38,
       "recommended": false

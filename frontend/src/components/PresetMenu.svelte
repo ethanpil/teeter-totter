@@ -10,7 +10,7 @@
   const items = $derived<MenuItem[]>([
     ...presets.list.map((p): MenuItem => ({ label: p.name, hint: p.modelName, icon: p === active ? 'check' : 'bookmark', run: () => presets.apply(p) })),
     {
-      label: 'Save as a preset',
+      label: 'Save as preset',
       icon: 'plus',
       apart: true,
       disabled: !presets.present || active !== undefined,
@@ -18,8 +18,9 @@
     },
     { label: 'Manage presets', icon: 'sliders', disabled: !presets.list.length && !presets.damaged.length && !presets.problem, run: () => ui.open({ kind: 'presets' }) },
   ])
+  const label = $derived(active ? `Presets: ${active.name}` : 'Presets')
 </script>
 
-<Menu {items} label="Presets: a voice with its settings, saved under a name" class="btn btn-quiet btn-sm preset">
+<Menu {items} {label} tooltip={active ? label : ''} class="btn btn-quiet btn-sm preset">
   <Icon name="bookmark" size={11} /><span class="text">{active?.name ?? 'Presets'}</span><Icon name="chevronDown" size={9} />
 </Menu>

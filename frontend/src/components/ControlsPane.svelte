@@ -28,7 +28,6 @@
   const note = $derived(workspace.fit?.level === 'slow' && !workspace.fit.suggestion ? '' : (workspace.fit?.message ?? ''))
   const heard = $derived(player.clip?.request.model === spec.id ? player.clip.sections[0]?.seed : undefined)
   let showAdvanced = $state(false)
-  const unknownLanguage = 'und' // the code for text that nobody named the language of
 
   const open = (url: string) => ui.try("Couldn't open the link", () => api.system.openLink(url))
 </script>
@@ -45,12 +44,11 @@
 
 {#snippet versions()}
   <div class="tt-control">
-    <label for="{id}-variant">{different ? 'Version' : 'Model size'}</label>
+    <label for="{id}-variant">{different ? 'Voice type' : 'Model size'}</label>
     <select
       id="{id}-variant"
       class="form-select form-select-sm"
       value={selection.choice.variant}
-      aria-describedby={different ? `${id}-variant-help` : undefined}
       onchange={(e) => workspace.chooseVariant(e.currentTarget.value)}
     >
       {#each spec.variants as v (v.id)}
@@ -60,7 +58,6 @@
         </option>
       {/each}
     </select>
-    {#if different}<small id="{id}-variant-help">{variant?.help}</small>{/if}
   </div>
 {/snippet}
 
@@ -116,9 +113,6 @@
       >
         {#each spec.languages as l (l.code)}<option value={l.code}>{l.name}</option>{/each}
       </select>
-      {#if selection.choice.language === unknownLanguage}
-        <small>The model finds the language out from the text. Choose it yourself if words sound wrong.</small>
-      {/if}
     </div>
   {:else}
     <p class="tt-fact"><span>Language</span><span>{languageName(spec, selection.choice.language)}</span></p>

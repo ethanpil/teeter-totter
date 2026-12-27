@@ -748,19 +748,15 @@ test('a version that invents voices has a description of its own', async ({ page
   await settings.getByRole('textbox', { name: 'Speaking style' }).fill('Speak slowly.')
   await expect(voices.getByRole('radio')).toHaveCount(9)
 
-  await settings.getByLabel('Version').selectOption('VoiceDesign')
-  await expect(settings.getByRole('status')).toHaveText('Speaking style: kept, but VoiceDesign does not use it.')
+  await settings.getByLabel('Voice type').selectOption('Described voice')
   const description = settings.getByRole('textbox', { name: 'Describe the voice' })
   await expect(description).toHaveValue('')
   await description.fill('An old man.')
   await expect(voices).toContainText('No ready-made voices')
 
-  await settings.getByLabel('Version').selectOption('CustomVoice')
+  await settings.getByLabel('Voice type').selectOption('Ready-made voice')
   await expect(settings.getByRole('textbox', { name: 'Speaking style' })).toHaveValue('Speak slowly.')
   await expect(voices.getByRole('radio')).toHaveCount(9)
-
-  await settings.getByLabel('Language', { exact: true }).selectOption('und')
-  await expect(settings.getByText('The model finds the language out from the text.')).toBeVisible()
 })
 
 test('a switch that was just turned on looks like it', async ({ page }) => {

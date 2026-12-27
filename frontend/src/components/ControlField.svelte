@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { controlHelp, controlValue } from '../lib/format'
+  import { controlHelp, controlValue, unitOf } from '../lib/format'
   import { fitToControl } from '../lib/spec'
   import { tip } from '../lib/tip'
   import type { Control } from '../lib/types'
@@ -81,7 +81,7 @@
           bind:value={text}
           onchange={typed}
           onkeydown={(e) => e.key === 'Enter' && typed()}
-        />{control.unit ?? ''}
+        />{unitOf(control)}
       </span>
     </div>
     <input

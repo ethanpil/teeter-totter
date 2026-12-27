@@ -22,7 +22,6 @@ import {
   speakerNames,
   switchBlend,
   switchNotes,
-  variantNotes,
   type Session,
 } from '../../src/lib/session'
 import { findVoice } from '../../src/lib/spec'
@@ -286,14 +285,6 @@ describe('versions that do different things', () => {
     expect(isChanged(designed, both.spec)).toBe(false)
     const s = resetControls(setMemory(designed, 'both', { seed: 1 }), both.spec)
     expect(memoryOf(s, 'both')).toMatchObject({ variant: 'design', seed: null })
-  })
-
-  it('tell what they do not use', () => {
-    expect(variantNotes(styled, both.spec, 'ready', 'design')).toEqual(['Speaking style: kept, but Design does not use it.'])
-    expect(variantNotes(designed, both.spec, 'design', 'ready')).toEqual(['Voice description: kept, but Ready does not use it.'])
-    expect(variantNotes(styled, both.spec, 'ready', 'ready')).toEqual([])
-    expect(variantNotes(start(both), both.spec, 'ready', 'design')).toEqual([])
-    expect(switchNotes(designed, both.spec, qwen.spec)).toEqual([])
   })
 })
 

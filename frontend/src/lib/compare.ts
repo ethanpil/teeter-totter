@@ -43,15 +43,18 @@ export function comparisons(clips: Clip[]): Comparison[] {
   return [...groups].map(([group, list]) => ({ group, clips: list.sort((a, b) => a.place! - b.place!) }))
 }
 
+const mayChange = 'Voice may change between parts' // same as in internal/text/check.go
+
 const words = (s: string) => s.replace(/\s+/g, ' ').trim()
 
 /**
  * What is worth knowing about each choice, by place. A note that all of them
- * share says nothing about the difference and is left out.
+ * share says nothing about the difference and is left out, except the warning
+ * that a clip may be made for nothing.
  */
 export function distinctNotes(looks: Record<number, Outlook>): Record<number, string[]> {
   const all = Object.values(looks)
-  const everywhere = (note: string) => all.length > 1 && all.every((o) => o.notes.includes(note))
+  const everywhere = (note: string) => note !== mayChange && all.length > 1 && all.every((o) => o.notes.includes(note))
   return Object.fromEntries(Object.entries(looks).map(([place, o]) => [place, o.notes.filter((n) => !everywhere(n))]))
 }
 

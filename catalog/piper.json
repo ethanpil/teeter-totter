@@ -160,12 +160,10 @@
     }
   ],
   "tags": [],
-  "tips": null,
   "variants": [
     {
       "id": "standard",
       "label": "Standard",
-      "help": "",
       "peakMemoryMB": 350,
       "rtf": 0.14,
       "recommended": true

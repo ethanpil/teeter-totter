@@ -60,7 +60,7 @@ describe('voiceFacts', () => {
     [voice('a', 'female', ['en-GB'], { quality: 'high' }), false, 'Female · High quality'],
     [voice('a', '', [], { quality: 'low', rtf: 0.6 }), true, 'Low quality'],
     [voice('a', 'male', [], { name: 'Ryan (high)', quality: 'high', rtf: 2.6 }), false, 'Male · Slow'],
-    [voice('a', 'male', [], { quality: 'Chinese, Beijing' }), false, 'Male · Chinese, Beijing'],
+    [voice('a', 'male', [], { quality: 'Chinese (Beijing)' }), false, 'Male · Chinese (Beijing)'],
   ])('%o', (v, withLanguage, text) => expect(voiceFacts(spec, v, 'full', withLanguage)).toBe(text))
 }) // prettier-ignore
 
@@ -162,7 +162,7 @@ it.each([
 ])('fitToControl(%o, %s)', (control, value, result) => expect(fitToControl(control, value)).toBe(result))
 
 describe('variants', () => {
-  const variant = (id: string, recommended = false) => ({ id, label: id, help: '', peakMemoryMB: 10, rtf: 0.5, recommended, languages: [] as string[], needs: [] as string[], defaults: {} })
+  const variant = (id: string, recommended = false) => ({ id, label: id, peakMemoryMB: 10, rtf: 0.5, recommended, languages: [] as string[], needs: [] as string[], defaults: {} })
   const variants = [variant('a'), variant('b', true), variant('c')]
   it('prefers what is best on this computer', () => {
     expect(recommendedVariant(model('m', { variants }, { bestVariant: 'c' }))).toBe('c')

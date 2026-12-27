@@ -37,7 +37,7 @@
     { label: 'Show in folder', icon: 'folder', disabled: c.missing, run: () => history.showInFolder(c) },
     { label: 'Rename', icon: 'pencil', disabled: c.missing, run: () => ui.open({ kind: 'rename', clip: c }) },
     { label: 'Add to Compare', icon: 'plus', run: () => compare.add(c.request, c, c.request.text) },
-    ...(c.group ? [{ label: 'Show the comparison', icon: 'columns' as const, run: () => compare.reopen(comparisons(history.clips).find((x) => x.group === c.group)!) }] : []),
+    ...(c.group ? [{ label: 'Open comparison', icon: 'columns' as const, run: () => compare.reopen(comparisons(history.clips).find((x) => x.group === c.group)!) }] : []),
     ...(workspace.settings.debugTab ? [{ label: 'Show debug report', icon: 'info' as const, run: () => explain(c) }] : []),
     { label: c.missing ? 'Remove' : 'Delete', icon: 'trash', danger: true, run: () => ui.open({ kind: 'delete', clip: c }) },
   ]
@@ -108,7 +108,7 @@
           <div class="what">
             <strong {@attach tip(c.name)}><span>{title.start}</span>{title.end}</strong>
             <span>
-              {(c.missing ? ['File not found'] : [c.modelName, c.voiceName, c.group && 'Compared', c.partial && 'Stopped early', incompleteParts(c.sections) && 'Words may be missing'])
+              {(c.missing ? ['File not found'] : [c.modelName, c.voiceName, c.partial && 'Stopped early', incompleteParts(c.sections) && 'Words may be missing'])
                 .filter(Boolean)
                 .join(' · ')}
             </span>

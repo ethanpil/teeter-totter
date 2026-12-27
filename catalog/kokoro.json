@@ -62,12 +62,10 @@
     }
   ],
   "tags": [],
-  "tips": null,
   "variants": [
     {
       "id": "full",
       "label": "Full",
-      "help": "",
       "peakMemoryMB": 1300,
       "rtf": 0.75,
       "recommended": true
@@ -75,7 +73,6 @@
     {
       "id": "small",
       "label": "Small",
-      "help": "",
       "peakMemoryMB": 1030,
       "rtf": 0.75,
       "recommended": false

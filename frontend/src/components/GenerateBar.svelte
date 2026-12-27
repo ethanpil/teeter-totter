@@ -28,8 +28,7 @@
       type="button"
       class="btn btn-quiet btn-sm"
       disabled={!workspace.request}
-      onclick={() => compare.addPresent()}
-      {@attach tip('Add this voice with its settings to Compare, to hear it beside others')}><Icon name="plus" size={11} />Compare</button
+      onclick={() => compare.addPresent()}><Icon name="plus" size={11} />Add to Compare</button
     >
   </div>
   <input

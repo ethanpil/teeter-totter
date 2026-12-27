@@ -193,9 +193,9 @@ func TestOutlook(t *testing.T) {
 		{"not described", func(r *core.SynthRequest) { r.Model, r.Voice = "design", "" }, core.TroubleDescribe, "Describe the voice"},
 		{"described", func(r *core.SynthRequest) { r.Model, r.Voice, r.Instruction = "design", "", "An old man" }, "", ""},
 		{"too large", func(r *core.SynthRequest) { r.Model = "huge" }, core.TroubleMemory, "memory"},
-		{"not downloaded", func(r *core.SynthRequest) { r.Voice = "b" }, core.TroubleDownload, "downloaded"},
+		{"not downloaded", func(r *core.SynthRequest) { r.Voice = "b" }, core.TroubleDownload, "Not downloaded"},
 		{"no text", func(r *core.SynthRequest) { r.Text = " \n" }, core.TroubleText, "nothing to read"},
-		{"no text and not downloaded", func(r *core.SynthRequest) { r.Voice, r.Text = "b", "" }, core.TroubleDownload, "downloaded"},
+		{"no text and not downloaded", func(r *core.SynthRequest) { r.Voice, r.Text = "b", "" }, core.TroubleDownload, "Not downloaded"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			out, err := l.Outlook(t.Context(), with(request(tagged), c.change))
@@ -209,6 +209,31 @@ func TestOutlook(t *testing.T) {
 				t.Error("missing", out.MissingBytes)
 			}
 		})
+	}
+}
+
+func TestDescribedVoiceMayChange(t *testing.T) {
+	l := newLab(t)
+	const one, two = "Hello there, my friend.", "Hello there, my friend. [pause 1s] How are you today?"
+	described := func(r *core.SynthRequest) { r.Model, r.Voice, r.Instruction = "design", "", "An old man" }
+	for _, c := range []struct {
+		name string
+		req  core.SynthRequest
+		want bool
+	}{
+		{"one part", with(request(one), described), false},
+		{"two parts", with(request(two), described), true},
+		{"ready-made voice", request(two), false},
+	} {
+		out, err := l.Outlook(t.Context(), c.req)
+		if err != nil || out.Trouble != "" || slices.Contains(out.Notes, "Voice may change between parts") != c.want {
+			t.Errorf("%s: %+v %v", c.name, out, err)
+		}
+		check, err := l.Check(c.req)
+		found := slices.ContainsFunc(check.Issues, func(is core.Issue) bool { return is.Message == "Voice may change between parts" })
+		if err != nil || found != c.want {
+			t.Errorf("%s: %+v %v", c.name, check, err)
+		}
 	}
 }
 

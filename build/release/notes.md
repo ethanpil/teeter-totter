@@ -1,13 +1,13 @@
-Teeter Totter speaks text with voice models that run on your own computer. No graphics card, no account, and nothing you type is sent anywhere. One small English model comes with the app, so it speaks right away. The app downloads the others when you ask for them.
+Teeter Totter turns text into speech on your own computer. Your text stays there. You need no account and no graphics card. One small English model is included.
 
-This is the first public test version. It works in our automatic tests, but it has not run on anybody's own computer yet. Please expect faults, and tell us about them.
+This is the first test version. It passed our automatic tests on GitHub's servers, but nobody has tried it on their own computer yet.
 
 ## What it can do
 
-- **Eight models**, from a tiny one that speaks at once to Qwen3-TTS, which follows written instructions. The app says which of them your computer can run.
-- **Compare** up to four voices with the same text, and see how long each took and how much memory it needed.
-- **Your own voice**, copied from a recording of 10 to 30 seconds. The recording stays on your computer.
-- **Presets** keep a voice with its settings under a name.
+- **Eight models**, from small and fast to Qwen3-TTS, which follows a written speaking style
+- **Compare** up to four voices with the same text
+- **Voice cloning** from a recording of 10 to 30 seconds. The recording stays on your computer.
+- **Presets** for a voice with its settings
 
 ## Which file do I need?
 
@@ -18,18 +18,18 @@ This is the first public test version. It works in our automatic tests, but it h
 | Mac with Apple silicon (M1 or later), macOS 12 or later | `Teeter-Totter-@VERSION@-mac-apple-silicon.dmg` |
 | Mac with an Intel processor, macOS 12 or later | `Teeter-Totter-@VERSION@-mac-intel.dmg` |
 
-You need 4 GB of memory, and 6 GB for Qwen3-TTS. Not sure which Mac you have? Choose **About This Mac** in the Apple menu: it names either an Apple chip or an Intel processor. The other files below are only for programmers.
+You need 4 GB of memory, and 6 GB for Qwen3-TTS. Not sure which Mac you have? Choose **About This Mac** in the Apple menu.
 
 ## The first start
 
-The app is not signed with a paid certificate, so Windows and macOS warn you about it. That is expected. Go on only if you got the file from this page.
+The app isn't signed, so Windows and macOS show a warning. Continue only if you got the file from this page.
 
 **Windows 10 and 11**
 1. The browser may say that the file is not commonly downloaded. Choose to keep it.
 2. Open the file. When "Windows protected your PC" appears, choose **More info**, then **Run anyway**.
 3. The setup needs no administrator rights. For the ZIP: unpack all of it first, then open `teeter-totter.exe`.
 
-Some computers with Windows 11 have Smart App Control switched on. It blocks every app that is not signed, and it has no exception for a single app. Teeter Totter cannot run there unless you turn Smart App Control off in the app Windows Security. We do not advise that just for this app.
+If Smart App Control is on in Windows 11, Teeter Totter can't run. We don't advise turning it off just for this app.
 
 **macOS 15 or later**
 1. Open the dmg and drag Teeter Totter to Applications.
@@ -41,8 +41,6 @@ Some computers with Windows 11 have Smart App Control switched on. It blocks eve
 1. Open the dmg and drag Teeter Totter to Applications.
 2. In the Applications folder in the Finder, hold Control and click the app, then choose **Open**.
 3. Choose **Open** once more.
-
-macOS remembers your answer until you install another version.
 
 ## Is my file complete?
 
@@ -56,13 +54,12 @@ If you use the GitHub command line program, `gh attestation verify <file> --repo
 ## Not tested yet
 
 - Nobody has listened to the clips. A speech recognition program checked that the words are right, not that they sound good.
-- Nobody has recorded a voice with a real microphone. The tests used a pretended one.
-- All versions, for Windows and for both kinds of Mac, have only run on GitHub's build servers. Nobody has tried them on a computer of their own.
-- Speed and memory of a model are estimates until you test the model on your computer in the app.
+- Nobody has recorded a voice with a real microphone.
+- Speed and memory figures are estimates until you choose **Test speed** in the app.
 
-## Something does not work?
+## Report a problem
 
-[Report it here](https://github.com/ethanpil/teeter-totter/issues/new?template=bug_report.yml). Please attach the log. It may contain names of files and folders, and with them your user name, so have a look at it first.
+[Report it here](https://github.com/ethanpil/teeter-totter/issues/new?template=bug_report.yml). Please attach the log. It may show file names and your user name, so check it first.
 
 - Windows: press Windows+R and enter `%LOCALAPPDATA%\Teeter Totter`. The file is `log.txt`.
 - Without installing: `data\log.txt` beside the program.

@@ -29,6 +29,8 @@ const fitOf: Record<string, string> = { supertonic: 'slow', chatterbox: 'slow', 
 
 const matches = (filter: string[] | null | undefined, v: string) => !filter?.length || filter.includes(v)
 
+const designsVoice = (s: core.ModelSpec, variant: string) => s.capabilities.voiceDesign || !!s.variants?.find((v) => v.id === variant)?.voiceDesign
+
 /** A clip on its way. */
 interface Task {
   id: string
@@ -43,7 +45,7 @@ interface Task {
  * A stand-in for the Go side with believable timing. The address can ask for
  * special situations: ?first (first run), ?empty (no clips), ?full (disk almost
  * full), ?rescued (closed while working), ?update and ?source (new version), ?broken (the app cannot start), ?busy (little free
- * memory), ?pace=<ms>, ?ready=<model id> (downloaded), ?nocloning (without the
+ * memory), ?pace=<ms>, ?ready=<model id> (downloaded, and not too large for this computer), ?nocloning (without the
  * file for copying voices), ?voices (some copied voices), ?mic=ask, denied or none, ?presets (some presets, two of
  * them with problems, and a damaged file), ?compared (a comparison in the history), ?fails=<model id> (its clips fail).
  */
@@ -91,9 +93,10 @@ export class Backend implements Service {
   }
 
   #status(spec: core.ModelSpec): core.ModelStatus {
-    const level = this.options.has('busy') ? 'busy' : (fitOf[spec.id] ?? 'good')
     const starter = spec.id.startsWith('kitten')
     const ready = this.options.get('ready') === spec.id
+    const usual = ready && fitOf[spec.id] === 'blocked' ? 'slow' : (fitOf[spec.id] ?? 'good')
+    const level = this.options.has('busy') ? 'busy' : usual
     const installed = (spec.files ?? [])
       .filter(
         (f) =>
@@ -165,13 +168,17 @@ export class Backend implements Service {
       add(m, { message: 'Capitals may be spelled out', fix: 'Use small letters', replace: m[0].toLowerCase() })
     for (const m of r.text.matchAll(/\bquokka\b/gi)) add(m, { kind: 'pronunciation', severity: 'info', message: `“${m[0]}” may be mispronounced` })
 
+    const sections = Math.ceil(r.text.length / 300)
+    if (sections > 1 && designsVoice(spec, r.variant))
+      issues.push({ kind: 'length', severity: 'warning', message: 'Voice may change between parts', fix: '', count: 1, more: null, start: 0, end: 0, replace: '' })
+
     const preview = r.text.replace(/\$5\.50/g, 'five dollars fifty').replace(/\[(?!pause)[^\]]+\](?!\()/g, (t) => (own.has(t.slice(1, -1)) ? t : '')).trim()
     const audioSecs = r.text.trim().length / 15 / (r.settings?.speed || 1)
     const measured = this.#model(r.model).measured?.[r.variant]
     const fileBytes = audioSecs * 16000
     const workBytes = fileBytes + audioSecs * 48000
     return {
-      issues: issues.length ? issues : null, preview, sections: Math.ceil(r.text.length / 300), audioSecs,
+      issues: issues.length ? issues : null, preview, sections, audioSecs,
       spentSecs: audioSecs * (measured?.rtf ?? spec.variants?.[0]?.rtf ?? 1), measured: Boolean(measured),
       fileBytes, workBytes, freeBytes: this.free, fits: workBytes < this.free,
     } // prettier-ignore
@@ -251,7 +258,7 @@ export class Backend implements Service {
   }
 
   #outlook(r: core.SynthRequest): core.Outlook {
-    const nothing = { missingBytes: 0, modelName: '', voiceName: '', sent: '', notes: null, audioSecs: 0, spentSecs: -1, measured: false }
+    const nothing = { missingBytes: 0, modelName: '', voiceName: '', sent: '', notes: null, audioSecs: 0, spentSecs: -1 }
     const m = this.models.find((x) => x.spec.id === r.model)
     if (!m) return { ...nothing, trouble: Trouble.TroubleModel, problem: "This model isn't available. Choose another model." }
     const { spec } = m
@@ -259,12 +266,12 @@ export class Backend implements Service {
     const check = this.#check(r)
     const found: core.Outlook = {
       ...nothing, trouble: Trouble.$zero, problem: '', modelName: spec.name, voiceName: voice?.name ?? '', sent: check.preview,
-      notes: (check.issues ?? []).filter((i) => i.message.startsWith('This model')).map((i) => i.message),
-      audioSecs: check.audioSecs, spentSecs: check.spentSecs, measured: check.measured,
+      notes: (check.issues ?? []).filter((i) => /^(This model|Voice) /.test(i.message)).map((i) => i.message),
+      audioSecs: check.audioSecs, spentSecs: check.spentSecs,
     } // prettier-ignore
     const fit = m.fit?.[r.variant]
     const missing = this.#missing(r.model, { variant: r.variant, language: r.language, voice: r.voice, cloning: r.clone !== '' })
-    const designs = spec.capabilities.voiceDesign || spec.variants?.find((v) => v.id === r.variant)?.voiceDesign
+    const designs = designsVoice(spec, r.variant)
     if (designs && !r.instruction) return { ...found, trouble: Trouble.TroubleDescribe, problem: 'Describe the voice' }
     if (!voice && !designs) {
       const problem = "This voice isn't available. Choose another voice."
@@ -273,7 +280,7 @@ export class Backend implements Service {
     if (fit?.level === 'blocked') return { ...found, trouble: Trouble.TroubleMemory, problem: fit.message }
     if (missing.length) {
       const missingBytes = missing.reduce((n, f) => n + f.bytes, 0)
-      return { ...found, trouble: Trouble.TroubleDownload, problem: `${Math.round(missingBytes / 1e6)} MB still have to be downloaded.`, missingBytes }
+      return { ...found, trouble: Trouble.TroubleDownload, problem: 'Not downloaded', missingBytes }
     }
     return r.text.trim() ? found : { ...found, trouble: Trouble.TroubleText, problem: "There's nothing to read aloud. Add some text." }
   }
@@ -464,7 +471,7 @@ export class Backend implements Service {
     'PresetService.List': () => this.presets,
     'PresetService.Save': (p: core.Preset): core.Preset => {
       const others = (this.presets.list ?? []).filter((x) => x.id !== p.id)
-      if (others.some((x) => x.name.toLowerCase() === p.name.toLowerCase())) throw userError(`There is already a preset called ${p.name}.`)
+      if (others.some((x) => x.name.toLowerCase() === p.name.toLowerCase())) throw userError(`${p.name} already exists. Choose another name.`)
       const now = Date.now()
       const saved = { ...p, id: p.id || `preset-${now}`, created: p.created || now, changed: now, ...this.#namesOf(p) }
       this.presets = { ...this.presets, list: [...others, saved].sort((a, b) => a.name.localeCompare(b.name)) }

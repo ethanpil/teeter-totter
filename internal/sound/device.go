@@ -31,7 +31,7 @@ const releaseTime = 2 * time.Second
 func Open() (*System, error) {
 	ctx, err := malgo.InitContext(backends(), malgo.ContextConfig{}, nil)
 	if err != nil {
-		return nil, core.Userf(err, "The sound system of this computer did not respond.")
+		return nil, core.Userf(err, "Sound system isn't responding.")
 	}
 	return &System{ctx: ctx}, nil
 }

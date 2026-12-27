@@ -27,7 +27,7 @@
       .slice(0, maxEarlier)
       .map((c) => ({
         label: shortened(c.clips[0].request.text),
-        hint: `${when(Math.max(...c.clips.map((x) => x.created)))}, ${count(c.clips.length, 'clip')}`,
+        hint: `${when(Math.max(...c.clips.map((x) => x.created)))} · ${count(c.clips.length, 'clip')}`,
         icon: c.group === workspace.comparison.group ? 'check' : 'columns',
         run: () => compare.reopen(c),
       })),
@@ -36,13 +36,12 @@
 
   const makeLabel = $derived.by(() => {
     const n = compare.pending.length
-    if (!n && compare.able.length) return 'Make all again'
-    return n && n < entries.length ? `Make ${count(n, 'clip')}` : 'Make the clips'
+    if (!n && compare.able.length) return 'Regenerate all'
+    return n && n < entries.length ? `Generate ${count(n, 'clip')}` : 'Generate all'
   })
   const status = $derived.by(() => {
-    if (jobs.cancelling) return 'Stopping'
-    if (!compare.busy) return ''
-    return compare.remaining === undefined ? compare.progress : `${compare.progress}, about ${duration(compare.remaining)} left`
+    if (!compare.busy || jobs.cancelling) return ''
+    return compare.remaining === undefined ? compare.progress : `${compare.progress} · About ${duration(compare.remaining)} left`
   })
 
   function shortened(text: string): string {
@@ -93,10 +92,10 @@
     <button bind:this={back} type="button" class="btn btn-quiet" onclick={() => compare.close()}><Icon name="arrowLeft" size={14} />Back</button>
     <h2 id="{id}-title">Compare</h2>
     {#if earlier.length}
-      <Menu items={earlier} label="Earlier comparisons from the history">Earlier<Icon name="chevronDown" size={9} /></Menu>
+      <Menu items={earlier} label="Earlier comparisons">Earlier<Icon name="chevronDown" size={9} /></Menu>
     {/if}
     {#if entries.length}
-      <button type="button" class="btn btn-quiet" disabled={compare.busy} onclick={() => compare.clear()}>Empty the list</button>
+      <button type="button" class="btn btn-quiet" disabled={compare.busy} onclick={() => compare.clear()}>Remove all</button>
     {/if}
     <span class="status" role="status">{status}</span>
     {#if compare.busy}
@@ -104,7 +103,7 @@
         <div class="progress-bar" style:width="{compare.percent}%"></div>
       </div>
       <button type="button" class="btn btn-outline-secondary main" disabled={!jobs.current || jobs.cancelling} onclick={() => jobs.cancel()}>
-        {jobs.cancelling ? 'Stopping' : 'Stop'}
+        {jobs.cancelling ? 'Stopping…' : 'Stop'}
       </button>
     {:else}
       <!-- aria-disabled keeps the button reachable, so that the tip can say why it does nothing. -->
@@ -113,34 +112,30 @@
         class={['btn btn-primary main', { disabled: compare.blocker }]}
         aria-disabled={compare.blocker !== ''}
         onclick={() => compare.start()}
-        {@attach tip(compare.blocker || 'One after another, with only one model in memory')}>{makeLabel}</button
+        {@attach tip(compare.blocker)}>{makeLabel}</button
       >
     {/if}
   </div>
 
-  <label class="text">
-    <span>All choices read this text, which is also the one on the main screen.</span>
-    <textarea
-      class="form-control"
-      rows="2"
-      placeholder="Type or paste a sentence or two"
-      disabled={compare.busy}
-      value={workspace.draft.text}
-      oninput={(e) => workspace.edit({ text: e.currentTarget.value })}
-    ></textarea>
-  </label>
+  <textarea
+    class="form-control"
+    rows="2"
+    placeholder="Type or paste text"
+    aria-label="Text"
+    disabled={compare.busy}
+    value={workspace.draft.text}
+    oninput={(e) => workspace.edit({ text: e.currentTarget.value })}
+  ></textarea>
 
   <ul class="cards">
     {#each entries as e (e.place)}<CompareCard entry={e} />{/each}
     {#if entries.length < maxChoices}
       <li class="tt-choice add">
-        <h3>{entries.length ? 'Add another choice' : 'Add your first choice'}</h3>
-        <button type="button" class="btn btn-soft" onclick={() => compare.addPresent()}><Icon name="plus" size={12} />From the main screen</button>
-        <p class="tt-hint">{workspace.speaker}, {workspace.model?.spec.name}</p>
+        <button type="button" class="btn btn-soft" onclick={() => compare.addPresent()}><Icon name="plus" size={12} />Add current voice</button>
+        <p class="tt-hint">{workspace.speaker} · {workspace.model?.spec.name}</p>
         {#if fromPresets.length}
-          <Menu items={fromPresets} label="Add a preset" class="btn btn-soft"><Icon name="bookmark" size={12} />From a preset<Icon name="chevronDown" size={9} /></Menu>
+          <Menu items={fromPresets} label="Add preset" tooltip="" class="btn btn-soft"><Icon name="bookmark" size={12} />Add preset<Icon name="chevronDown" size={9} /></Menu>
         {/if}
-        <p class="tt-hint">You can also add a clip from the menu beside it in the history.</p>
       </li>
     {/if}
   </ul>
@@ -149,19 +144,16 @@
     <button type="button" class="tt-play" aria-label={playing ? 'Pause' : 'Play'} aria-disabled={!audible.length} onclick={() => compare.toggle()}>
       <Icon name={playing ? 'pause' : 'play'} size={20} />
     </button>
-    <button type="button" class="btn btn-soft" disabled={audible.length < 2} onclick={() => compare.playInTurn()}>Play one after another</button>
-    <span class="time">
-      {#if compare.current}{clock(player.position)} / {clipLength(player.duration)}, choice {compare.current}{/if}
-    </span>
-    <span class="tt-hint keys">{audible.length > 1 ? 'Keys 1 to 4 switch at the same place in the text.' : ''}</span>
-    <div class="form-check form-switch" {@attach tip('Models differ in loudness, and louder seems better. This turns the louder ones down while you listen. The files stay as they are.')}>
+    <button type="button" class="btn btn-soft" disabled={audible.length < 2} onclick={() => compare.playInTurn()}>Play all</button>
+    {#if compare.current}<span class="time">{clock(player.position)} / {clipLength(player.duration)}</span>{/if}
+    <div class="form-check form-switch" {@attach tip('Only while you listen. Files stay unchanged.')}>
       <input id="{id}-match" class="form-check-input" type="checkbox" role="switch" bind:checked={ui.layout.matchLoudness} />
-      <label for="{id}-match">Same loudness</label>
+      <label for="{id}-match">Even out volume</label>
     </div>
     <Icon name="volume" />
     <input type="range" class="form-range" min="0" max="1" step="0.05" aria-label="Volume" style:--at="{100 * ui.layout.volume}%" bind:value={ui.layout.volume} />
   </div>
   {#if ui.layout.matchLoudness && audible.some((c) => compare.unmeasured.includes(c.url))}
-    <p class="tt-hint warn unmeasured">The loudness of a clip could not be measured, so it plays as it is.</p>
+    <p class="tt-hint warn unmeasured">Couldn't even out the volume of every clip</p>
   {/if}
 </main>

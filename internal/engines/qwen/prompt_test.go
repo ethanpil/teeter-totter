@@ -112,7 +112,7 @@ func TestWrongRequests(t *testing.T) {
 	}{
 		{"unknown voice", false, core.Input{Language: "en", Voice: "zoe"}, "zoe"},
 		{"no voice", false, core.Input{Language: "en"}, "voice"},
-		{"unknown language", false, core.Input{Language: "tlh", Voice: "ryan"}, "tlh"},
+		{"unknown language", false, core.Input{Language: "tlh", Voice: "ryan"}, "doesn't speak this language"},
 		{"no description", true, core.Input{Language: "en", Instruction: " "}, "Describe the voice"},
 	} {
 		e := &engine{options: core.LoadOptions{Spec: spec}, designs: c.designs, tokenizer: testTokenizer(t)}

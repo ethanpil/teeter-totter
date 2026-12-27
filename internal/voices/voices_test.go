@@ -426,7 +426,7 @@ func TestAddRefused(t *testing.T) {
 	}
 	for path, want := range map[string]string{
 		filepath.Join(dir, "gone.wav"): "gone.wav still exists", dir: "Use a WAV or MP3", huge: "larger than",
-		file("notes.txt", "Hello, this is a text."): "Use a WAV or MP3", file("empty.mp3", ""): "Use a WAV or MP3", long: "5 minutes or less",
+		file("notes.txt", "Hello, this is a text."): "Use a WAV or MP3", file("empty.mp3", ""): "Use a WAV or MP3", long: "Use up to 5 minutes",
 	} {
 		_, err := s.Add(path)
 		wantMessage(t, err, want)

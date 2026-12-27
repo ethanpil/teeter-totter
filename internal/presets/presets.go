@@ -61,7 +61,7 @@ func (s *Shelf) list() (core.Presets, error) {
 		return out, nil
 	}
 	if err != nil {
-		return out, core.Userf(err, "The folder %s with your presets cannot be opened.", s.dir)
+		return out, core.Userf(err, "Can't open %s. Check its permissions.", s.dir)
 	}
 	for _, e := range entries {
 		id, isPreset := strings.CutSuffix(e.Name(), extension)
@@ -109,10 +109,10 @@ func (s *Shelf) Save(p core.Preset) (core.Preset, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if p.Setup.Model == "" {
-		return p, core.Userf(nil, "Choose a model first.")
+		return p, core.Userf(nil, "Choose a model")
 	}
 	if voices.IsTake(p.Setup.Clone) { // it will not stay
-		return p, core.Userf(nil, "Save this recording as a voice first.")
+		return p, core.Userf(nil, "Save the recording as a voice first")
 	}
 	all, err := s.list()
 	if err != nil {
@@ -135,20 +135,20 @@ func (s *Shelf) Save(p core.Preset) (core.Preset, error) {
 }
 
 func noPreset(id string) error {
-	return core.Userf(fmt.Errorf("%w: %q", ErrNoPreset, id), "This preset is no longer there.")
+	return core.Userf(fmt.Errorf("%w: %q", ErrNoPreset, id), "This preset no longer exists")
 }
 
 // freeName cleans a typed name and refuses one that another preset has.
 func freeName(typed, id string, all []core.Preset) (string, error) {
 	name := store.CleanTitle(typed)
 	if name == "" {
-		return "", core.Userf(nil, "Type a name for the preset.")
+		return "", core.Userf(nil, "Enter a name")
 	}
 	if utf8.RuneCountInString(name) > maxName {
-		return "", core.Userf(nil, "This name is too long. Use %d characters at most.", maxName)
+		return "", core.Userf(nil, "Name is too long. Use up to %d characters.", maxName)
 	}
 	if slices.ContainsFunc(all, func(p core.Preset) bool { return p.ID != id && strings.EqualFold(store.CleanTitle(p.Name), name) }) {
-		return "", core.Userf(nil, "You already have a preset called %s. Choose another name.", name)
+		return "", core.Userf(nil, "%s already exists. Choose another name.", name)
 	}
 	return name, nil
 }
@@ -163,7 +163,7 @@ func (s *Shelf) Delete(id string) error {
 	}
 	err := os.Remove(s.file(id))
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return core.Userf(err, "The preset could not be deleted. Close other programs that use it and try again.")
+		return core.Userf(err, "The file may be in use. Close other apps and try again.")
 	}
 	return nil
 }

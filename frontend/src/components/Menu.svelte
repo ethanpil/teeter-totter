@@ -19,11 +19,12 @@
 
   interface Props {
     items: MenuItem[]
-    label: string // for screen readers, and the tip
+    label: string // for screen readers
+    tooltip?: string // "" when the button shows the label
     class?: string
     children: Snippet
   }
-  let { items, label, class: classes = 'btn btn-quiet', children }: Props = $props()
+  let { items, label, tooltip = label, class: classes = 'btn btn-quiet', children }: Props = $props()
 
   let open = $state(false)
   let button: HTMLButtonElement
@@ -75,7 +76,7 @@
   aria-expanded={open}
   aria-label={label}
   onclick={() => (open = !open)}
-  {@attach tip(open ? '' : label)}
+  {@attach tip(open ? '' : tooltip)}
 >
   {@render children()}
 </button>

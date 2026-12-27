@@ -78,5 +78,4 @@ type Outlook struct {
 	Notes     []string `json:"notes"`
 	AudioSecs float64  `json:"audioSecs"`
 	SpentSecs float64  `json:"spentSecs"` // below 0 = unknown
-	Measured  bool     `json:"measured"`  // SpentSecs comes from this computer
 }

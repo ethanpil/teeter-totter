@@ -6,19 +6,19 @@ import { addVoice, openSound, openTake, readAloud, save, usePocket } from './own
 import { level, readWav } from './sound.ts'
 import { expectWords, joke } from './words.ts'
 
-const card = (page: Page, place: number) => page.getByRole('listitem', { name: `Choice ${place}:` })
+const card = (page: Page, place: number) => page.getByRole('listitem', { name: `Voice ${place}:` })
 const openPane = (page: Page) => page.locator('.tt-header').getByRole('button', { name: /^Compare/ }).click()
 const button = (page: Page, name: string) => page.getByRole('main', { name: 'Compare' }).getByRole('button', { name, exact: true })
 
 async function collect(page: Page, ...names: string[]) {
   for (const name of names) {
     await choose(model(page, name))
-    await page.locator('.tt-generate').getByRole('button', { name: 'Compare' }).click()
+    await page.locator('.tt-generate').getByRole('button', { name: 'Add to Compare' }).click()
   }
   await openPane(page)
 }
 
-const facts = /Speech\s*\d.*Made in\s*\d.*10 s take\s*\d.*Memory\s*\d.* [MG]B/
+const facts = /Length\s*\d.*Speed\s*(Fastest\s*)?10 s clip in \d.*Memory\s*(Lowest\s*)?\d.* [MG]B/
 
 test.use({ before: { models: [piper, kokoro] } })
 
@@ -26,9 +26,9 @@ test('three models say the same words, and are found again after a restart', asy
   await write(page, joke)
   await collect(page, 'Kitten', 'Piper', 'Kokoro', 'Supertonic')
   await expect(card(page, 4).getByRole('button', { name: /^Download/ })).toBeVisible()
-  await button(page, 'Make 3 clips').click()
-  await expect(button(page, 'Play choice 3')).toBeVisible({ timeout: 3 * 60_000 })
-  await expect(button(page, 'Make all again')).toBeVisible()
+  await button(page, 'Generate 3 clips').click()
+  await expect(button(page, 'Play voice 3')).toBeVisible({ timeout: 3 * 60_000 })
+  await expect(button(page, 'Regenerate all')).toBeVisible()
 
   const files = fs.readdirSync(app.history).filter((f) => f.endsWith('.wav'))
   expect(files).toHaveLength(3)
@@ -37,23 +37,23 @@ test('three models say the same words, and are found again after a restart', asy
     expectWords(app.clip(f), joke)
   }
   for (const place of [1, 2, 3]) await expect(card(page, place)).toContainText(facts)
-  await expect(page.getByText('could not be measured')).toHaveCount(0)
+  await expect(page.getByText("Couldn't even out the volume")).toHaveCount(0)
 
-  await button(page, 'Play choice 1').click()
+  await button(page, 'Play voice 1').click()
   await expect(card(page, 1).locator('.time')).toHaveText('0:02')
   await page.keyboard.press('3')
-  await expect(button(page, 'Pause choice 3')).toBeVisible()
+  await expect(button(page, 'Pause voice 3')).toBeVisible()
   await expect(card(page, 3).locator('.time')).not.toHaveText('0:00')
 
   await restart(page, app)
   await openPane(page)
-  await expect(button(page, 'Play choice 2')).toBeVisible()
-  await expect(button(page, 'Make all again')).toBeVisible()
-  await button(page, 'Empty the list').click()
-  await button(page, 'Earlier comparisons from the history').click()
+  await expect(button(page, 'Play voice 2')).toBeVisible()
+  await expect(button(page, 'Regenerate all')).toBeVisible()
+  await button(page, 'Remove all').click()
+  await button(page, 'Earlier comparisons').click()
   await page.getByRole('menuitem', { name: /^That was a damn good fucking joke/ }).click()
   await expect(card(page, 3)).toContainText('Kokoro')
-  await card(page, 2).getByRole('button', { name: 'Use this one' }).click()
+  await card(page, 2).getByRole('button', { name: 'Use this voice' }).click()
   await expect(model(page, 'Piper')).toBeChecked()
   await expect(voice(page, 'Kristin')).toBeChecked()
 })
@@ -61,12 +61,12 @@ test('three models say the same words, and are found again after a restart', asy
 test('stopping keeps the clips that are finished', async ({ page, app }) => {
   await write(page, 'A rather long sentence keeps the slow model busy for a while, so that there is time to stop it. '.repeat(12))
   await collect(page, 'Piper', 'Kokoro')
-  await button(page, 'Make the clips').click()
-  await expect(button(page, 'Play choice 1')).toBeVisible({ timeout: 2 * 60_000 })
+  await button(page, 'Generate all').click()
+  await expect(button(page, 'Play voice 1')).toBeVisible({ timeout: 2 * 60_000 })
   await expect(card(page, 2)).toContainText(/Generating part/)
   const start = Date.now()
-  await button(page, 'Stop').click()
-  await expect(button(page, 'Make 1 clip')).toBeVisible()
+  await page.locator('.tt-compare .bar').getByRole('button', { name: 'Stop', exact: true }).click()
+  await expect(button(page, 'Generate 1 clip')).toBeVisible()
   expect(Date.now() - start).toBeLessThan(3000)
   expect(fs.readdirSync(app.history).some((f) => f.startsWith('Piper'))).toBe(true)
 })
@@ -74,17 +74,17 @@ test('stopping keeps the clips that are finished', async ({ page, app }) => {
 test('a crash in the middle leaves every clip on its card', async ({ page, app }) => {
   await write(page, 'A rather long sentence keeps the slow model busy for a while, so that there is time to stop it. '.repeat(12))
   await collect(page, 'Piper', 'Kokoro')
-  await button(page, 'Make the clips').click()
+  await button(page, 'Generate all').click()
   await expect(card(page, 2)).toContainText(/Generating part [2-9]/, { timeout: 2 * 60_000 })
   await page.goto('about:blank')
   await app.crash()
   await app.start()
   await open(page, app)
   await openPane(page)
-  await expect(button(page, 'Play choice 1')).toBeVisible()
+  await expect(button(page, 'Play voice 1')).toBeVisible()
   await expect(card(page, 2)).toContainText('Stopped early')
-  await expect(button(page, 'Play choice 2')).toBeVisible()
-  await expect(button(page, 'Make 1 clip')).toBeVisible()
+  await expect(button(page, 'Play voice 2')).toBeVisible()
+  await expect(button(page, 'Generate 1 clip')).toBeVisible()
 })
 
 test.describe('with an own voice and the largest model', () => {
@@ -104,16 +104,16 @@ test.describe('with an own voice and the largest model', () => {
     await fixSeed(page, '7') // with some seeds it really laughs
     await collect(page, 'Qwen3-TTS', 'Pocket', 'Kitten', 'Piper')
     await expect(card(page, 2)).toContainText('Zoë')
-    await button(page, 'Make the clips').click()
-    await expect(button(page, 'Make all again')).toBeVisible({ timeout: 4 * 60_000 })
+    await button(page, 'Generate all').click()
+    await expect(button(page, 'Regenerate all')).toBeVisible({ timeout: 4 * 60_000 })
     for (const place of [1, 2, 3, 4]) await expect(card(page, place)).toContainText(facts)
     await expect(card(page, 1)).toContainText(/Memory\s*[12]\.\d GB/)
-    for (const place of [2, 3, 4]) await expect(card(page, place), 'without the memory of the model before').toContainText(/Memory\s*\d{3} MB/)
+    for (const place of [2, 3, 4]) await expect(card(page, place), 'without the memory of the model before').toContainText(/Memory\s*(Lowest\s*)?\d{3} MB/)
     const clips = fs.readdirSync(app.history).filter((f) => f.endsWith('.wav') && f !== 'recording.wav')
     expect(clips).toHaveLength(4)
     for (const f of clips) expectWords(app.clip(f), joke)
 
-    await card(page, 2).getByRole('button', { name: 'Use this one' }).click()
+    await card(page, 2).getByRole('button', { name: 'Use this voice' }).click()
     await expect(voice(page, 'Zoë')).toBeChecked()
     await choose(model(page, 'Kitten'))
     await generate(page, 'small again')

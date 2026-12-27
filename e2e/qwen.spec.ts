@@ -6,12 +6,12 @@ import { expectWords, joke, story } from './words.ts'
 
 const instructions = (page: Page) => page.getByRole('textbox', { name: 'Speaking style' })
 const description = (page: Page) => page.getByRole('textbox', { name: 'Describe the voice' })
-const version = (page: Page, name: string) => page.getByLabel('Version').selectOption(name)
+const voiceType = (page: Page, name: string) => page.getByLabel('Voice type').selectOption(name)
 
-test.skip(() => !have(qwen, qwenDesign), 'needs both versions of Qwen3-TTS')
+test.skip(() => !have(qwen, qwenDesign), 'needs both voice types of Qwen3-TTS')
 test.use({ before: { models: [qwen, qwenDesign] } })
 
-test('instructions and descriptions are kept apart, and both versions say what was typed', async ({ page, app }) => {
+test('instructions and descriptions are kept apart, and both voice types say what was typed', async ({ page, app }) => {
   const calm = 'Speak calmly, in a low voice.'
   const captain = 'A gravelly, very deep voice of an old sea captain.'
   const player = page.getByRole('region', { name: 'Player' })
@@ -27,8 +27,7 @@ test('instructions and descriptions are kept apart, and both versions say what w
   await page.getByRole('tab', { name: 'Debug' }).click()
   await expect(debug).toContainText(`Speaking style: ${calm}`)
 
-  await version(page, 'VoiceDesign')
-  await expect(page.getByText('Speaking style: kept, but VoiceDesign does not use it.')).toBeVisible()
+  await voiceType(page, 'Described voice')
   await expect(description(page)).toHaveValue('')
   await expect(instructions(page)).toBeHidden()
   await expect(page.getByRole('button', { name: 'Generate', exact: true })).toBeDisabled()
@@ -40,14 +39,26 @@ test('instructions and descriptions are kept apart, and both versions say what w
   const [girl, old] = ['girl', 'captain'].map((name) => pitch(readWav(app.clip(`${name}.wav`))))
   expect(girl / old, `${girl} Hz and ${old} Hz`).toBeGreaterThan(1.3)
   await expect(player).toContainText('Described voice')
-  await expect(debug).toContainText(`Description of the voice: ${captain}`)
+  await expect(debug).toContainText(`Voice description: ${captain}`)
   await expect(debug).not.toContainText(calm)
 
   await restart(page, app)
   await expect(description(page)).toHaveValue(captain)
-  await version(page, 'CustomVoice')
+  await voiceType(page, 'Ready-made voice')
   await expect(instructions(page)).toHaveValue(calm)
   await expect(voice(page, 'Ryan')).toBeChecked()
+})
+
+test('Compare warns that described voices may change in a long text', async ({ page }) => {
+  await write(page, `${story} `.repeat(12))
+  await choose(model(page, 'Qwen3-TTS'))
+  await voiceType(page, 'Described voice')
+  for (const words of ['An old man.', 'A young girl.']) {
+    await description(page).fill(words)
+    await page.locator('.tt-generate').getByRole('button', { name: 'Add to Compare' }).click()
+  }
+  await page.locator('.tt-header').getByRole('button', { name: /^Compare/ }).click()
+  for (const place of [1, 2]) await expect(page.getByRole('listitem', { name: `Voice ${place}:` })).toContainText('Voice may change between parts')
 })
 
 test('it is stopped at once in every phase, and gives its memory back', async ({ page, app }) => {

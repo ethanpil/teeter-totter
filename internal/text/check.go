@@ -512,6 +512,10 @@ func (c *checker) lengths(sections []Section) {
 			Message: "Nothing to read aloud"})
 		return
 	}
+	if c.o.FewSections && len(sections) > 1 {
+		c.add("voice", 0, 0, core.Issue{Kind: kindLength, Severity: warning, OfModel: true,
+			Message: "Voice may change between parts"})
+	}
 	limit := shortText
 	if isUnspaced(lastWordRune(sections[0].Text())) {
 		limit = shortWideText

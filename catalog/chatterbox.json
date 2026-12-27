@@ -243,12 +243,10 @@
       "tested": true
     }
   ],
-  "tips": null,
   "variants": [
     {
       "id": "int8",
       "label": "Small",
-      "help": "",
       "peakMemoryMB": 1400,
       "rtf": 1.45,
       "recommended": true,
@@ -260,7 +258,6 @@
     {
       "id": "full",
       "label": "Full",
-      "help": "",
       "peakMemoryMB": 2400,
       "rtf": 1.8,
       "recommended": false

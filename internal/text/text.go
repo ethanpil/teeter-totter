@@ -25,7 +25,8 @@ type Options struct {
 	// NoGaps leaves out the silence between sections, apart from typed pauses.
 	NoGaps bool
 	// FewSections keeps paragraphs together as long as a section has room, for
-	// models that may take another voice for every section.
+	// voices that may change with every section. The text check then warns about
+	// a text with more than one.
 	FewSections    bool
 	Pronunciations []core.Pronunciation
 }

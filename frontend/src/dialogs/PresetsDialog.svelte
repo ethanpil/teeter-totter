@@ -3,7 +3,7 @@
   import Icon from '../components/Icon.svelte'
   import Menu, { type MenuItem } from '../components/Menu.svelte'
   import { api } from '../lib/api'
-  import { count, sentences } from '../lib/format'
+  import { count } from '../lib/format'
   import { changesOf, requestFor } from '../lib/setup'
   import { languageName } from '../lib/spec'
   import type { Outlook, Preset } from '../lib/types'
@@ -19,7 +19,7 @@
     void examine(presets.list)
   })
   async function examine(list: Preset[]) {
-    const found = await ui.try('The presets could not be checked', () =>
+    const found = await ui.try("Couldn't check the presets", () =>
       Promise.all(list.map(async (p) => [p.id, await api.synth.outlook(requestFor(p.setup, '', workspace.settings))] as const)),
     )
     if (found && list === presets.list) looks = Object.fromEntries(found)
@@ -28,30 +28,23 @@
   const known = (p: Preset) => workspace.models.find((m) => m.spec.id === p.setup.model)?.spec
   const summary = (p: Preset) => {
     const spec = known(p)
-    return [looks[p.id]?.voiceName || p.voiceName, p.modelName, ...(spec ? [languageName(spec, p.setup.language), ...changesOf(p.setup, spec)] : [])].filter(Boolean).join(', ')
+    return [looks[p.id]?.voiceName || p.voiceName, p.modelName, ...(spec ? [languageName(spec, p.setup.language), ...changesOf(p.setup, spec)] : [])].filter(Boolean).join(' · ')
   }
 
-  /** What is in the way, and what happens then. */
+  /** What is in the way. */
   function trouble(p: Preset): string {
     const look = looks[p.id]
     if (!look?.trouble || look.trouble === 'text') return ''
-    const advice: Partial<Record<Outlook['trouble'], string>> = {
-      model: 'You can only delete this preset, or keep it in case the model comes back.',
-      choice: 'Use it to get the rest, choose something else, and update the preset.',
-      describe: 'Use it, describe the voice, and update the preset.',
-      download: 'Use it to go on to the download.',
-    }
-    const instead = advice[look.trouble]
-    if (!instead) return look.problem
-    if (look.trouble === 'describe') return instead // it says the same as the problem
-    // A second sentence of a problem gives advice for the main screen, such as "Choose another model."
+    if (look.trouble === 'describe') return 'No voice description'
+    if (look.trouble === 'memory') return look.problem
+    // A second sentence gives advice for the main screen, such as "Choose another model."
     const end = look.problem.lastIndexOf('. ')
-    return sentences(end < 0 ? look.problem : look.problem.slice(0, end + 1), instead)
+    return end < 0 ? look.problem : look.problem.slice(0, end)
   }
 
   const actions = (p: Preset): MenuItem[] => [
     { label: 'Add to Compare', icon: 'columns', run: () => compare.add(p.setup, p) },
-    { label: 'Update with the present settings', icon: 'arrowRepeat', disabled: p === presets.active, run: () => presets.update(p) },
+    { label: 'Update to current settings', icon: 'arrowRepeat', disabled: p === presets.active, run: () => presets.update(p) },
     { label: 'Rename', icon: 'pencil', run: () => ui.open({ kind: 'rename-preset', preset: p }) },
     { label: 'Delete', icon: 'trash', danger: true, run: () => ui.open({ kind: 'delete-preset', preset: p }) },
   ]
@@ -78,25 +71,25 @@
         <Menu items={actions(p)} label="More for {p.name}" class="btn btn-quiet btn-icon"><Icon name="dots" size={14} /></Menu>
       </li>
     {:else}
-      {#if !presets.problem}<li class="tt-empty">No presets yet. Set up a voice on the main screen and save it from the Presets menu.</li>{/if}
+      {#if !presets.problem}<li class="tt-empty">No presets yet</li>{/if}
     {/each}
   </ul>
   {#if presets.damaged.length}
     <div class="tt-note">
       <Icon name="warning" size={14} />
       <div>
-        <p>{count(presets.damaged.length, 'preset file')} cannot be read. The other presets are fine.</p>
+        <p>Couldn't read {count(presets.damaged.length, 'preset file')}</p>
         <ul>
           {#each presets.damaged as id (id)}
-            <li>{id}.json <button type="button" class="btn btn-link" onclick={() => presets.remove(id)}>Delete this file</button></li>
+            <li>{id}.json <button type="button" class="btn btn-link" onclick={() => presets.remove(id)}>Delete file</button></li>
           {/each}
         </ul>
       </div>
     </div>
   {/if}
   {#snippet footer()}
-    <button type="button" class="btn btn-quiet first" onclick={() => ui.try('The folder could not be opened', () => api.presets.openFolder())}>
-      <Icon name="folder" size={14} />Open the folder
+    <button type="button" class="btn btn-quiet first" onclick={() => ui.try("Couldn't open the folder", () => api.presets.openFolder())}>
+      <Icon name="folder" size={14} />Open folder
     </button>
     <button type="button" class="btn btn-soft" data-autofocus onclick={() => ui.close()}>Close</button>
   {/snippet}

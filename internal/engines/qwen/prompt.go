@@ -66,12 +66,12 @@ type prompt struct {
 func (e *engine) newPrompt(in core.Input, t text) (prompt, error) {
 	language, ok := languages[in.Language]
 	if !ok {
-		return prompt{}, core.Userf(nil, "%s does not speak this language (%s).", e.options.Spec.Name, in.Language)
+		return prompt{}, core.Userf(nil, "%s doesn't speak this language. Choose another language or model.", e.options.Spec.Name)
 	}
 	p := prompt{words: t.ids, language: language, instruction: e.tokenizer.instruction(in.Instruction)}
 	if e.designs {
 		if len(p.instruction) == 0 {
-			return prompt{}, core.Userf(nil, "Describe the voice you want first.")
+			return prompt{}, core.Userf(nil, "Describe the voice")
 		}
 		return p, nil
 	}

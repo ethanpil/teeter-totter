@@ -132,6 +132,39 @@ func TestCheckStaysQuiet(t *testing.T) {
 	}
 }
 
+func TestCheckVoiceMayChange(t *testing.T) {
+	const message = "Voice may change between parts"
+	one := "This text is short enough for one part."
+	two := one + " [pause 1s] And this is the second part of it."
+	for _, c := range []struct {
+		name, src string
+		described bool
+		want      int
+	}{
+		{"one part", one, true, 0},
+		{"two parts", two, true, 1},
+		{"many parts", strings.Repeat(one+" ", 20), true, 1},
+		{"no text", "", true, 0},
+		{"ready-made voice", two, false, 0},
+	} {
+		o := checkOptions("en-US", true)
+		o.FewSections = c.described
+		got := 0
+		for _, is := range Check(c.src, o) {
+			if is.Message != message {
+				continue
+			}
+			got += is.Count
+			if !is.OfModel || is.Severity != warning || is.Fix != "" || is.Start != 0 || is.End != 0 {
+				t.Errorf("%s: %+v", c.name, is)
+			}
+		}
+		if got != c.want {
+			t.Errorf("%s: %d issues, want %d", c.name, got, c.want)
+		}
+	}
+}
+
 func TestCheckAnyLanguage(t *testing.T) {
 	o := testOptions()
 	o.Language = "und"

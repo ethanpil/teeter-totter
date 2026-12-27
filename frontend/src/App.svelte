@@ -111,7 +111,7 @@
     await Promise.all([history.load(), presets.load()])
     compare.adopt()
     player.load(history.clips[0])
-    if (presets.damaged.length) ui.toast(`${count(presets.damaged.length, 'preset')} cannot be read.`, { label: 'Show', run: () => ui.open({ kind: 'presets' }) }, 15_000)
+    if (presets.damaged.length) ui.toast(`Couldn't read ${count(presets.damaged.length, 'preset')}`, { label: 'Show', run: () => ui.open({ kind: 'presets' }) }, 15_000)
     if (!workspace.settings.firstRunDone) ui.open({ kind: 'welcome' })
     if (workspace.info?.rescued) ui.toast('Unfinished clip saved in History', undefined, 15_000)
     if (workspace.settings.checkUpdates) await checkUpdate()

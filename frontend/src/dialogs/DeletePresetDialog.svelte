@@ -16,8 +16,8 @@
   }
 </script>
 
-<Dialog title="Delete this preset?" onclose={back} size="small" alert>
-  <p><strong>{preset.name}</strong> will be deleted from this computer. The model, the voice and your clips stay.</p>
+<Dialog title="Delete {preset.name}?" onclose={back} size="small" alert>
+  <p>This can't be undone.</p>
   {#snippet footer()}
     <button type="button" class="btn btn-soft" data-autofocus onclick={back}>Keep</button>
     <button type="button" class="btn btn-danger" disabled={working} onclick={remove}>Delete</button>

@@ -31,7 +31,7 @@ func Init(libPath string) error {
 	}
 	path, err := locate(libPath)
 	if err != nil {
-		return core.Userf(err, "A part of Teeter Totter is missing (%s). Install the app again to repair it.", LibraryName())
+		return core.Userf(err, "%s is missing. Install Teeter Totter again.", LibraryName())
 	}
 	if loaded == path {
 		return nil
@@ -40,7 +40,7 @@ func Init(libPath string) error {
 		return fmt.Errorf("ort: already using %s, cannot switch to %s", loaded, path)
 	}
 	if err := loadLibrary(path); err != nil {
-		return core.Userf(err, "The speech engine could not start. Install Teeter Totter again to repair it.")
+		return core.Userf(err, "Speech engine couldn't start. Install Teeter Totter again.")
 	}
 	loaded = path
 	return nil

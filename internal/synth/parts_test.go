@@ -204,8 +204,9 @@ func TestVariantThatDesignsVoices(t *testing.T) {
 		{core.SynthRequest{Variant: "ready", Voice: "a"}, "a", "Ann", 4, "", ""},
 		{core.SynthRequest{Variant: "ready", Voice: "a", Instruction: "Angry."}, "a", "Ann", 4, "", "Speaking style: Angry."},
 		{core.SynthRequest{Variant: "ready"}, "", "", 4, "voice", ""},
+		{core.SynthRequest{Variant: "gone", Voice: "a"}, "", "", 4, "This voice type isn't available", ""},
 		{core.SynthRequest{Variant: "design", Voice: "a", Instruction: " "}, "", "", 8, "Describe the voice", ""},
-		{core.SynthRequest{Variant: "design", Voice: "a", Instruction: "An old man."}, "", "Described voice", 8, "", "Description of the voice: An old man."},
+		{core.SynthRequest{Variant: "design", Voice: "a", Instruction: "An old man."}, "", "Described voice", 8, "", "Voice description: An old man."},
 	} {
 		c.req.Language = "en"
 		err := checkRequest(spec, c.req)

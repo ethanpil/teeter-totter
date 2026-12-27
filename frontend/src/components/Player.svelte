@@ -26,7 +26,7 @@
   const progress = $derived.by(() => {
     if (!job) return 'Starting…'
     if (jobs.cancelling) return 'Stopping…'
-    return job.group ? `${compare.progress}. ${jobStep(job)}` : jobStep(job)
+    return job.group ? `${compare.progress} · ${jobStep(job)}` : jobStep(job)
   })
   const remaining = $derived.by(() => {
     const left = job?.group ? compare.remaining : job?.state === 'running' && job.remainSecs >= 0 ? job.remainSecs : undefined

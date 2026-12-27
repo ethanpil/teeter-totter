@@ -26,7 +26,7 @@
 <Dialog title="Delete {voice.name}?" onclose={() => ui.close()} size="small" alert>
   <p>Its recording is deleted too. This can't be undone.</p>
   {#if users.length}
-    <p>{users.length > 1 ? 'The presets' : 'The preset'} {sentenceList(users)} {users.length > 1 ? 'use' : 'uses'} this voice and will need another one.</p>
+    <p>Used by {users.length > 1 ? 'presets' : 'preset'} {sentenceList(users)}</p>
   {/if}
   {#snippet footer()}
     <button type="button" class="btn btn-soft" data-autofocus onclick={() => ui.close()}>Keep</button>

@@ -29,21 +29,22 @@
   const current = $derived(compare.current === place)
   const playing = $derived(current && player.playing)
   const download = $derived(downloads.active[setup.model])
-  const changes = $derived(model ? changesOf(setup, model.spec).join(', ') : '')
+  const changes = $derived(model ? changesOf(setup, model.spec).join(' · ') : '')
   const notes = $derived(compare.notes[place] ?? [])
   const sentOther = $derived(compare.otherTexts.includes(place))
   /** The clip is from before the text was changed. */
   const outdated = $derived(clip !== undefined && !clip.partial && !clip.missing && !compare.isMade(entry))
 
-  const step = $derived(!job || job.state === 'queued' ? 'Waiting for its turn' : jobStep(job))
+  const step = $derived(!job || job.state === 'queued' ? 'Waiting…' : jobStep(job))
+  const stop = $derived(job?.state === 'running' ? 'Stop' : 'Skip')
 
   const items = $derived<MenuItem[]>([
     {
-      label: 'Save as a preset',
+      label: 'Save as preset',
       icon: 'bookmark',
       run: () => ui.open({ kind: 'save-preset', setup, modelName: entry.modelName, voiceName }),
     },
-    { label: 'Remove from the list', icon: 'close', disabled: waiting, run: () => compare.remove(entry) },
+    { label: 'Remove', icon: 'close', disabled: waiting, run: () => compare.remove(entry) },
   ])
 
   /** The voices of a blend can be downloads of their own; the first one that is missing comes first. */
@@ -55,18 +56,18 @@
   }
 </script>
 
-<li class={['tt-choice', { current }]} aria-label="Choice {place}: {voiceName}, {entry.modelName}">
+<li class={['tt-choice', { current }]} aria-label="Voice {place}: {voiceName}, {entry.modelName}">
   <div>
     <header>
       <span class="number" aria-hidden="true">{place}</span>
       <div class="who">
         <strong {@attach tip(voiceName)}>{voiceName}</strong>
-        <span>{look?.modelName || entry.modelName}{model ? `, ${languageName(model.spec, setup.language)}` : ''}</span>
+        <span>{look?.modelName || entry.modelName}{model ? ` · ${languageName(model.spec, setup.language)}` : ''}</span>
       </div>
-      <Menu {items} label="More for choice {place}" class="btn btn-quiet btn-icon"><Icon name="dots" size={14} /></Menu>
+      <Menu {items} label="More for voice {place}" class="btn btn-quiet btn-icon"><Icon name="dots" size={14} /></Menu>
     </header>
 
-    <p class="changes">{changes || 'Usual settings'}</p>
+    {#if changes}<p class="changes">{changes}</p>{/if}
     {#if setup.instruction}<p class="changes instruction" {@attach tip(setup.instruction)}>“{setup.instruction}”</p>{/if}
   </div>
   <div>
@@ -76,7 +77,7 @@
         <div
           class={['progress', { waiting: job?.state !== 'running' }]}
           role="progressbar"
-          aria-label="Progress of choice {place}"
+          aria-label="Progress of voice {place}"
           aria-valuemin="0"
           aria-valuemax="100"
           aria-valuenow={Math.round(job?.percent ?? 0)}
@@ -86,7 +87,7 @@
         <p class="tt-hint">{job?.state === 'running' && job.remainSecs >= 0 ? `About ${duration(job.remainSecs)} left` : ''}</p>
       </div>
     {:else if clip?.missing}
-      <p class="tt-note bad"><Icon name="warning" size={13} /><span>The file of this clip was moved or deleted outside the app.</span></p>
+      <p class="tt-note bad"><Icon name="warning" size={13} /><span>File not found</span></p>
     {:else if clip}
       <Waveform
         peaks={compare.peaks[clip.url] ?? []}
@@ -95,29 +96,23 @@
         duration={clip.seconds}
         current={current ? (player.section?.index ?? 0) : 0}
         disabled={false}
-        label="Position in choice {place}"
+        label="Position in voice {place}"
         onseek={(s) => compare.seek(place, s)}
         ontoggle={() => compare.listen(place)}
       />
       <dl class="facts">
-        <dt>Speech</dt>
-        <dd>{duration(clip.seconds)}</dd>
-        <dt>Made in</dt>
-        <dd>{duration(clip.spentSecs)}</dd>
-        <dt {@attach tip('How long this computer works on 10 seconds of speech, without loading the model.')}>10 s take</dt>
-        <dd>{duration(clip.rtf * 10)}{#if compare.fastest === place}<span class="best">fastest</span>{/if}</dd>
+        <div><dt>Length</dt><dd>{duration(clip.seconds)}</dd></div>
+        <div><dt>Speed {#if compare.fastest === place}<span class="best">Fastest</span>{/if}</dt><dd>10 s clip in {duration(clip.rtf * 10)}</dd></div>
         {#if clip.peakMemory}
-          <dt {@attach tip('Most memory this model used')}>Memory</dt>
-          <dd>{memory(clip.peakMemory)}{#if compare.smallest === place}<span class="best">least</span>{/if}</dd>
+          <div><dt>Memory {#if compare.smallest === place}<span class="best">Lowest</span>{/if}</dt><dd>{memory(clip.peakMemory)}</dd></div>
         {/if}
       </dl>
-      {#if clip.partial}<p class="tt-hint warn">Stopped early, so a part of the text is missing.</p>{/if}
-      {#if incompleteParts(clip.sections)}<p class="tt-hint warn">Words may be missing {incompleteParts(clip.sections)}.</p>{/if}
-      {#if outdated}<p class="tt-hint warn">Made from another text, or with other text settings.</p>{/if}
+      {#if clip.partial}<p class="tt-hint warn">Stopped early</p>{/if}
+      {#if incompleteParts(clip.sections)}<p class="tt-hint warn">Words may be missing {incompleteParts(clip.sections)}</p>{/if}
+      {#if outdated}<p class="tt-hint warn">Text or settings differ</p>{/if}
     {:else if look && !look.trouble}
       <p class="tt-hint">
-        {look.spentSecs >= 0 ? `About ${duration(look.audioSecs)} of speech in about ${duration(look.spentSecs)}.` : `About ${duration(look.audioSecs)} of speech.`}
-        {look.measured ? '' : 'Not measured on this computer yet.'}
+        {look.spentSecs >= 0 ? `About ${duration(look.audioSecs)} long · about ${duration(look.spentSecs)} to generate` : `About ${duration(look.audioSecs)} long`}
       </p>
     {/if}
 
@@ -128,42 +123,42 @@
       <div class="tt-note">
         <Icon name="warning" size={13} />
         <div>
-          <p>{look.problem}</p>
           {#if look.trouble === 'download' && download}
-            <p>{#if download.state === 'waiting'}{noServer}{:else}Downloading, {download.total > 0 ? Math.floor((100 * download.done) / download.total) : 0} %{/if}</p>
-          {:else if look.trouble === 'download'}
-            <button type="button" class="btn btn-soft btn-sm" onclick={getFiles}><Icon name="download" size={12} />Download {bytes(look.missingBytes)}</button>
-          {:else if look.trouble === 'describe' || (look.trouble === 'choice' && model)}
-            <button type="button" class="btn btn-soft btn-sm" onclick={() => compare.choose(entry)}>Change on the main screen</button>
+            <p>{#if download.state === 'waiting'}{noServer}{:else}Downloading… {download.total > 0 ? Math.floor((100 * download.done) / download.total) : 0}%{/if}</p>
+          {:else}
+            <p>{look.problem}</p>
+            {#if look.trouble === 'download'}
+              <button type="button" class="btn btn-soft btn-sm" onclick={getFiles}><Icon name="download" size={12} />Download {bytes(look.missingBytes)}</button>
+            {:else if look.trouble === 'describe' || (look.trouble === 'choice' && model)}
+              <button type="button" class="btn btn-soft btn-sm" onclick={() => compare.choose(entry)}>Edit settings</button>
+            {/if}
           {/if}
         </div>
       </div>
     {/if}
     {#if sentOther || notes.length}
       <ul class="notes tt-hint">
-        {#if sentOther}<li {@attach tip(`It gets: ${look!.sent.slice(0, 400)}`)}>Gets a slightly different text than the first choice.</li>{/if}
+        {#if sentOther}<li {@attach tip(look!.sent.slice(0, 400))}>Model input differs</li>{/if}
         {#each notes as note, i (i)}<li>{note}</li>{/each}
       </ul>
     {/if}
 
     {#if waiting}
       <footer>
-        <button type="button" class="btn btn-soft" disabled={!job} onclick={() => compare.skip(place)}>{job?.state === 'running' ? 'Stop this one' : 'Leave out'}</button>
+        <button type="button" class="btn btn-soft" aria-label="{stop} voice {place}" disabled={!job} onclick={() => compare.skip(place)}>{stop}</button>
       </footer>
     {:else if clip && !clip.missing}
       <footer>
         <button
           type="button"
           class="btn btn-soft listen"
-          aria-label="{playing ? 'Pause' : 'Play'} choice {place}"
+          aria-label="{playing ? 'Pause' : 'Play'} voice {place}"
           onclick={() => compare.listen(place)}
           {@attach tip(`${playing ? 'Pause' : 'Play'} (key ${place})`)}
         >
           <Icon name={playing ? 'pause' : 'play'} size={16} /><span class="time">{clock(current ? player.position : 0)}</span>
         </button>
-        <button type="button" class="btn btn-soft" onclick={() => compare.choose(entry)} {@attach tip('Take the model, the voice and the settings over to the main screen')}>
-          Use this one
-        </button>
+        <button type="button" class="btn btn-soft" onclick={() => compare.choose(entry)}>Use this voice</button>
       </footer>
     {/if}
   </div>

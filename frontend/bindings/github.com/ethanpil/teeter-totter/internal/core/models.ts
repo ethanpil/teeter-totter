@@ -590,11 +590,6 @@ export interface ModelSpec {
     "tags": Tag[] | null;
 
     /**
-     * advice for users; the screen has no place for it now
-     */
-    "tips": string[] | null;
-
-    /**
      * at least one
      */
     "variants": Variant[] | null;
@@ -731,11 +726,6 @@ export interface Outlook {
      * below 0 = unknown
      */
     "spentSecs": number;
-
-    /**
-     * SpentSecs comes from this computer
-     */
-    "measured": boolean;
 }
 
 /**
@@ -1142,7 +1132,6 @@ export interface Variant {
      */
     "id": string;
     "label": string;
-    "help": string;
 
     /**
      * published or measured by us; an estimate elsewhere

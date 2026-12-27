@@ -26,27 +26,27 @@ export class Presets {
       this.problem = undefined
     } catch (e) {
       console.warn('The presets could not be read:', e)
-      this.problem = problem(e, 'Your presets could not be read.')
+      this.problem = problem(e, "Couldn't load your presets")
     }
   }
 
   async create(name: string, setup: Setup, names: Names): Promise<boolean> {
     const { modelName, voiceName } = names
-    const made = await this.#save({ id: '', name, created: 0, changed: 0, modelName, voiceName, setup }, 'The preset could not be saved')
-    if (made) ui.toast(`Saved the preset “${made.name}”.`)
+    const made = await this.#save({ id: '', name, created: 0, changed: 0, modelName, voiceName, setup }, "Couldn't save the preset")
+    if (made) ui.toast('Preset saved')
     return made !== undefined
   }
 
   async rename(p: Preset, name: string): Promise<boolean> {
-    return (await this.#save({ ...p, name }, 'The preset could not be renamed')) !== undefined
+    return (await this.#save({ ...p, name }, "Couldn't rename the preset")) !== undefined
   }
 
   /** Replaces what a preset holds with what is set on the main screen. */
   async update(p: Preset) {
     if (!this.present) return
-    const undo = () => void this.#save(p, 'The preset could not be changed back')
-    const done = await this.#save({ ...p, ...workspace.names, setup: this.present }, 'The preset could not be changed')
-    if (done) ui.toast(`“${p.name}” now holds the settings from the main screen.`, { label: 'Undo', run: undo })
+    const undo = () => void this.#save(p, "Couldn't undo the update")
+    const done = await this.#save({ ...p, ...workspace.names, setup: this.present }, "Couldn't update the preset")
+    if (done) ui.toast('Preset updated', { label: 'Undo', run: undo })
   }
 
   async #save(p: Preset, title: string): Promise<Preset | undefined> {
@@ -60,7 +60,7 @@ export class Presets {
     try {
       await api.presets.remove(id)
     } catch (e) {
-      ui.fail(e, 'The preset could not be deleted')
+      ui.fail(e, "Couldn't delete the preset")
       return false
     } finally {
       await this.load()

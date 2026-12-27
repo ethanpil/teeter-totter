@@ -52,8 +52,8 @@ A model that misreads digits sets `spellNumbers` in its catalog options. `intern
 
 1. A `core.Setup` is a `SynthRequest` without the text and without the switches of the app. A preset is a `Setup` with a name, one file each in the folder `presets` of the data folder. A file that cannot be read stays where it is and is listed as damaged.
 2. `Runner.Outlook` says whether a request can be made, what is in the way (`core.Trouble`), what the model would receive and how long it would take. Compare and the list of presets both use it.
-3. `Runner.Compare` queues one clip for each choice. They share a group id, which is in every `JobUpdate` and `Clip` along with the place from 1 to 4. `Cancel` takes a job or a group. There is no other record of a comparison: the history has all of it.
-4. A model that the next clip cannot use is unloaded before its memory is measured, and what the app used before the load does not count. The figure still changes by up to a third from run to run, because freed memory is used again, so only a large difference gets the badge "least".
+3. `Runner.Compare` queues one clip for each voice. They share a group id, which is in every `JobUpdate` and `Clip` along with the place from 1 to 4. `Cancel` takes a job or a group. There is no other record of a comparison: the history has all of it.
+4. A model that the next clip cannot use is unloaded before its memory is measured, and what the app used before the load does not count. The figure still changes by up to a third from run to run, because freed memory is used again, so only a large difference gets the badge "Lowest".
 5. In the frontend `state/compare.svelte.ts` gets the updates that have a group, `state/jobs.svelte.ts` all others.
 
 ## From recording to voice
@@ -94,7 +94,9 @@ For everybody who adds a model or a screen.
 | clip, part, model, Text check, issue | audio, section, engine, linter, finding |
 | Generate, Regenerate part | make, create, make again |
 | History, History folder, Models folder | library, output folder |
-| Model size: Full, Small, Tiny | version, quality, compressed. "Version" is for releases of the app, and for a model whose versions do different things, such as Qwen3-TTS |
+| Model size: Full, Small, Tiny | version, quality, compressed. "Version" is only for releases of the app |
+| Voice type: Ready-made voice, Described voice (Qwen3-TTS) | version, CustomVoice, VoiceDesign, invented voice |
+| Voice 1 to 4 (in Compare) | choice |
 | Low, Medium, High quality | lowest, x_low |
 | Ready-made voices, My voices, Add voice | own voices |
 | clone a voice, recording | copy a voice, take |

@@ -42,7 +42,7 @@ func Load(path string, limit time.Duration) (Clip, error) {
 	case errors.As(err, &known):
 		return Clip{}, err
 	case errors.Is(err, errTooLong):
-		return Clip{}, core.Userf(err, "This recording is too long. Choose one of %s or less.", inWords(limit))
+		return Clip{}, core.Userf(err, "Recording is too long. Use up to %s.", inWords(limit))
 	case errors.Is(err, os.ErrNotExist):
 		return Clip{}, core.Userf(err, "The file was moved or deleted")
 	}

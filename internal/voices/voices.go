@@ -268,7 +268,7 @@ func (s *Shelf) freeName(typed, id string) (string, error) {
 		return "", core.Userf(nil, "Enter a name")
 	}
 	if utf8.RuneCountInString(name) > maxName {
-		return "", core.Userf(nil, "This name is too long. Use %d characters at most.", maxName)
+		return "", core.Userf(nil, "Name is too long. Use up to %d characters.", maxName)
 	}
 	all, err := s.list()
 	if err != nil {

@@ -48,7 +48,7 @@ func (r *Runner) Compare(group string, choices []core.CompareChoice) (string, er
 
 func checkPlaces(choices []core.CompareChoice) error {
 	if len(choices) == 0 {
-		return core.Userf(nil, "Add a choice to compare first.")
+		return core.Userf(nil, "Add a voice first")
 	}
 	taken := map[int]bool{}
 	for _, c := range choices {
@@ -106,7 +106,7 @@ func (r *Runner) Outlook(ctx context.Context, req core.SynthRequest) (core.Outlo
 		return out, err
 	}
 	if out.MissingBytes > 0 {
-		return stopped(core.TroubleDownload, core.Userf(nil, "%s still have to be downloaded.", core.Size(out.MissingBytes)))
+		return stopped(core.TroubleDownload, core.Userf(nil, "Not downloaded"))
 	}
 	if len(p.sections) == 0 {
 		return stopped(core.TroubleText, nothingToRead())
@@ -129,5 +129,5 @@ func (r *Runner) readText(p *plan, out *core.Outlook) {
 	}
 	out.AudioSecs = estimate(p.spec, p.req, sections)
 	loaded, _ := r.Loaded()
-	out.SpentSecs, out.Measured = r.opt.Fit.Estimate(p.spec, p.choice, out.AudioSecs, loaded != p.spec.ID)
+	out.SpentSecs, _ = r.opt.Fit.Estimate(p.spec, p.choice, out.AudioSecs, loaded != p.spec.ID)
 }

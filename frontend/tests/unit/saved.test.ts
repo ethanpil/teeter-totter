@@ -166,7 +166,7 @@ it('looks at the presets again when one could not be changed', async () => {
   const presets = new Presets()
   await presets.load()
   expect(await presets.rename(p, 'B')).toBe(false)
-  expect(ui.error?.title).toBe('The preset could not be renamed')
+  expect(ui.error?.title).toBe("Couldn't rename the preset")
   expect(presets.list, 'its file is gone').toEqual([])
 })
 

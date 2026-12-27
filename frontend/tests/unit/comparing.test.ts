@@ -43,10 +43,10 @@ it('takes four different choices, and the text of a clip only when there is none
   c.add(setup('a'), names, 'Text of the clip')
   expect(workspace.draft.text).toBe('Hello')
   c.add(setup('a'), names)
-  expect(said()).toEqual(['This is choice 1 in Compare already.'])
+  expect(said()).toEqual(['Already in Compare'])
   for (const v of ['b', 'c', 'd', 'e']) c.add(setup(v), names)
   expect(workspace.comparison.entries.map((e) => [e.place, e.setup.voice])).toEqual([[1, 'a'], [2, 'b'], [3, 'c'], [4, 'd']]) // prettier-ignore
-  expect(said()).toEqual(['Compare has room for 4 choices. Remove one to add another.'])
+  expect(said()).toEqual(['Compare holds 4 voices. Remove one first.'])
   workspace.draft = { text: ' ', filename: '' }
   c.remove(workspace.comparison.entries[1])
   c.add(setup('f'), names, 'Text of the clip')
@@ -149,7 +149,7 @@ it('keeps the clips that are finished when one fails and the rest is stopped', a
   expect(workspace.comparison.entries.map((e) => e.clip)).toEqual(['c1', '', ''])
   expect(c.errors).toEqual({ 2: 'No memory.' })
   expect(ui.error).toBeNull()
-  expect(said()).toEqual(['Stopped. The finished clips were saved.'])
+  expect(said()).toEqual(['Stopped. Finished clips saved.'])
 })
 
 it('makes only what is missing into the same comparison, and all of it for another text', async () => {
@@ -173,7 +173,16 @@ it('changes nothing when it cannot start', async () => {
   workspace.comparison = before
   const c = new Compare()
   await c.start()
-  expect(ui.error?.title).toBe('The comparison could not start')
+  expect(ui.error?.title).toBe("Couldn't start the comparison")
   expect(workspace.comparison).toBe(before)
   expect(c.busy).toBe(false)
+})
+
+it('says on the card that a check failed, and why', async () => {
+  calls.outlook.mockRejectedValue(new Error('Out of paper'))
+  vi.spyOn(console, 'error').mockImplementation(() => {})
+  workspace.comparison = { group: '', entries: [{ place: 1, setup: setup('a'), ...names, clip: '' }] }
+  const c = new Compare()
+  c.look()
+  await vi.waitFor(() => expect(c.looks[1]?.problem).toBe("Couldn't check this voice. Out of paper"))
 })

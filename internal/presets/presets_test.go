@@ -102,7 +102,7 @@ func TestChange(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, err := s.Save(other)
-	wantMessage(t, err, "no longer there")
+	wantMessage(t, err, "no longer exists")
 	if err := s.Delete(other.ID); err != nil {
 		t.Error("deleted already:", err)
 	}
@@ -119,15 +119,15 @@ func TestSaveRefuses(t *testing.T) {
 		change func(*core.Preset)
 		want   string
 	}{
-		{"no name", func(p *core.Preset) { p.Name = " \t" }, "Type a name"},
-		{"only control characters", func(p *core.Preset) { p.Name = "\x00\x07" }, "Type a name"},
+		{"no name", func(p *core.Preset) { p.Name = " \t" }, "Enter a name"},
+		{"only control characters", func(p *core.Preset) { p.Name = "\x00\x07" }, "Enter a name"},
 		{"long name", func(p *core.Preset) { p.Name = strings.Repeat("ä", maxName+1) }, "too long"},
-		{"same name", func(p *core.Preset) { p.Name = "Märchen" }, "already have"},
-		{"other case", func(p *core.Preset) { p.Name = "MÄRCHEN" }, "already have"},
-		{"accent apart", func(p *core.Preset) { p.Name = "Ma\u0308rchen" }, "already have"},
+		{"same name", func(p *core.Preset) { p.Name = "Märchen" }, "already exists"},
+		{"other case", func(p *core.Preset) { p.Name = "MÄRCHEN" }, "already exists"},
+		{"accent apart", func(p *core.Preset) { p.Name = "Ma\u0308rchen" }, "already exists"},
 		{"no model", func(p *core.Preset) { p.Setup.Model = "" }, "Choose a model"},
 		{"a take", func(p *core.Preset) { p.Setup.Clone = "take:abc" }, "as a voice first"},
-		{"outside the folder", func(p *core.Preset) { p.ID = "../settings" }, "no longer there"},
+		{"outside the folder", func(p *core.Preset) { p.ID = "../settings" }, "no longer exists"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			p := preset("New")
@@ -136,7 +136,7 @@ func TestSaveRefuses(t *testing.T) {
 			wantMessage(t, err, c.want)
 		})
 	}
-	wantMessage(t, s.Delete("../settings"), "no longer there")
+	wantMessage(t, s.Delete("../settings"), "no longer exists")
 	if got := names(list(t, s)); len(got) != 1 {
 		t.Error(got)
 	}
@@ -196,7 +196,7 @@ func TestSameNameAtTheSameTime(t *testing.T) {
 	for range 8 {
 		all.Go(func() {
 			if _, err := s.Save(preset("Same")); err != nil {
-				wantMessage(t, err, "already have")
+				wantMessage(t, err, "already exists")
 			}
 		})
 	}
@@ -212,7 +212,7 @@ func TestFolderThatIsAFile(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, err := Open(dir).Save(preset("Mine"))
-	wantMessage(t, err, "cannot be opened")
+	wantMessage(t, err, "Can't open")
 }
 
 // TestNoText makes sure that a preset cannot hold what somebody wrote.

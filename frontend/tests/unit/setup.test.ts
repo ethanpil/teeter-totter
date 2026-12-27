@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { buildRequest, newSession, reuse } from '../../src/lib/session'
 import { changesOf, lostNotes, requestFor, sameSetup, setupOf } from '../../src/lib/setup'
 import type { Setup } from '../../src/lib/types'
-import { kokoro, qwen, settings, supertonic } from './fixtures'
+import { kokoro, model, qwen, settings, supertonic } from './fixtures'
 
 const setup: Setup = {
   model: 'supertonic', variant: 'full', language: 'en', voice: 'F1', speaker: 0, blend: [], clone: '', instruction: '', settings: { speed: 1, steps: 8 }, seed: -1,
@@ -46,22 +46,37 @@ it('names only what differs from the defaults', () => {
   expect(changesOf({ ...setup, settings: {} }, supertonic.spec)).toEqual([])
 })
 
+it('names the size of a model, but not which kind of voice it is', () => {
+  const [usual] = supertonic.spec.variants
+  const small = { ...usual, id: 'small', label: 'Small' }
+  const sizes = model('sizes', { ...supertonic.spec, variants: [usual, small] }).spec
+  expect(changesOf({ ...setup, variant: 'small' }, sizes)).toEqual(['Small size'])
+  const kinds = model('kinds', { ...supertonic.spec, variants: [usual, { ...small, voiceDesign: true }] }).spec
+  expect(changesOf({ ...setup, variant: 'small' }, kinds)).toEqual([])
+})
+
 describe('what is lost', () => {
   it('is nothing when all is there', () => expect(lostNotes(setup, setup, supertonic.spec)).toEqual([]))
   it('is said for the version, the language and voices of a blend', () => {
     const wanted = { ...setup, variant: 'huge', language: 'xx', blend: ['F1', 'M1', 'gone'].map((voice) => ({ voice, weight: 1 })) } // prettier-ignore
     const notes = lostNotes(wanted, setup, supertonic.spec)
-    expect(notes).toHaveLength(3)
-    expect(notes[0]).toContain('“Full” was chosen')
-    expect(notes[1]).toContain('English was chosen')
-    expect(notes[2]).toBe('gone: no longer available, so the blend goes on without it.')
+    expect(notes).toEqual([
+      "The saved model size isn't available. Using Full.",
+      "xx isn't available. Using English.",
+      "gone isn't available. Blend changed.",
+    ])
+  })
+  it('is a voice type when the choices differ in that', () => {
+    const [usual] = supertonic.spec.variants
+    const kinds = model('kinds', { ...supertonic.spec, variants: [usual, { ...usual, id: 'design', voiceDesign: true }] }).spec
+    expect(lostNotes({ ...setup, variant: 'gone' }, setup, kinds)).toEqual(["The saved voice type isn't available. Using Full."])
   })
   it('names the voice that speaks when one is left of a blend', () => {
     const [first, second] = kokoro.spec.voices!
     const wanted = { ...setup, model: 'kokoro', variant: '', language: first.languages[0], voice: second.id, settings: {}, blend: [{ voice: first.id, weight: 0.5 }, { voice: 'gone', weight: 0.5 }] } // prettier-ignore
     const now = buildRequest(reuse(newSession(), wanted, kokoro.spec), { text: '', filename: '' }, kokoro, settings)
     expect(now).toMatchObject({ voice: first.id, blend: [] })
-    expect(lostNotes(wanted, now, kokoro.spec)).toEqual([`gone: no longer available, so ${first.name} was chosen.`])
+    expect(lostNotes(wanted, now, kokoro.spec)).toEqual([`gone isn't available. Using ${first.name}.`])
   })
 })
 

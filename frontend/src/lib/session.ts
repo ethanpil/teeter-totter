@@ -237,16 +237,6 @@ export function switchNotes(s: Session, from: Spec, to: Spec, cloneName = ''): s
   return notes
 }
 
-/** The same as switchNotes for two versions of a model. A style is not a voice, so neither takes over the words of the other. */
-export function variantNotes(s: Session, spec: Spec, from: string, to: string): string[] {
-  const designs = designsVoice(spec, to)
-  if (designsVoice(spec, from) === designs) return []
-  const { instruction, description } = memoryOf(s, spec.id)
-  const label = findVariant(spec, to)?.label ?? to
-  const kept = designs ? instruction.trim() && 'Speaking style' : description.trim() && 'Voice description'
-  return kept ? [`${kept}: kept, but ${label} does not use it.`] : []
-}
-
 /** Names the voice or voices that will speak. */
 export function speakerNames(s: Session, m: Model, hideNonCommercial: boolean): string {
   const mem = memoryOf(s, m.spec.id)

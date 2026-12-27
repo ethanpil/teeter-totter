@@ -50,6 +50,10 @@ describe('notes', () => {
     expect(distinctNotes({ 1: look({ notes: ['all', 'one'] }), 3: look({ notes: ['all'] }) })).toEqual({ 1: ['one'], 3: [] })
     expect(distinctNotes({ 1: look({ notes: ['alone'] }) })).toEqual({ 1: ['alone'] })
   })
+  it('keeps the warning about described voices, also when all are', () => {
+    const notes = ['all', 'Voice may change between parts']
+    expect(distinctNotes({ 1: look({ notes }), 2: look({ notes }) })).toEqual({ 1: [notes[1]], 2: [notes[1]] })
+  })
   it('names the choices that get other words than the first', () => {
     expect(otherTexts({ 1: look({ sent: 'Hi  there\nyou' }), 2: look({ sent: 'Hi there you ' }), 3: look({ sent: 'Hi you' }), 4: look({}) })).toEqual([3])
     expect(otherTexts({})).toEqual([])
