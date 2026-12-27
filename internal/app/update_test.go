@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -48,7 +49,8 @@ func TestCheckUpdate(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		asked++
 		w.WriteHeader(status)
-		w.Write([]byte(`[{"tag_name":"v0.1.0-beta.2","html_url":"` + releasesPage + `tag/v0.1.0-beta.2","body":"Better.","prerelease":true}]`))
+		// The release with the model files has a long list of them.
+		w.Write([]byte(`[{"tag_name":"models-v1","assets":"` + strings.Repeat("x", 8<<20) + `"},{"tag_name":"v0.1.0-beta.2","html_url":"` + releasesPage + `tag/v0.1.0-beta.2","body":"Better.","prerelease":true}]`))
 	}))
 	defer server.Close()
 	a, _ := newTestApp(t)

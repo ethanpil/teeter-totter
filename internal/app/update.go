@@ -24,7 +24,7 @@ const (
 	releasesPage  = "https://github.com/ethanpil/teeter-totter/releases/"
 	updateEvery   = 24 * time.Hour
 	updateTimeout = 15 * time.Second
-	maxAnswer     = 4 << 20
+	maxAnswer     = 32 << 20
 	maxNotes      = 5000 // characters
 )
 

@@ -1,8 +1,6 @@
 module github.com/ethanpil/teeter-totter
 
-go 1.26.0
-
-toolchain go1.26.12
+go 1.26.12
 
 require (
 	github.com/abadojack/whatlanggo v1.0.1

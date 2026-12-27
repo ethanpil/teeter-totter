@@ -9,7 +9,7 @@ out=$1 name=Teeter-Totter-$VERSION; mkdir -p "$out"
 
 git archive --format=tar.gz --prefix="$name/" -o "$out/$name-source.tar.gz" HEAD
 git archive --format=zip --prefix="$name-licences/" -o "$out/$name-licences.zip" HEAD \
-  LICENSE licences/NOTICE.md licences/go licences/native licences/web licences/data
+  LICENSE licences/NOTICE.md licences/go licences/native licences/web licences/data tools/mirror/notices/kitten
 
 # Exactly the archives that the libraries in the packages were built from.
 for part in espeak-ng lame; do
